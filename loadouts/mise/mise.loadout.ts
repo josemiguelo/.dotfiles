@@ -1,8 +1,8 @@
 // mise: the tool-version manager, the tools config.toml pins, the default
 // packages inside them, and what depends on those tools.
 import { program, script } from "loadout";
-import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
-import { omarchyAurInstaller, omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { brewInstaller } from "#installers/brew";
+import { omarchyAurInstaller, omarchyInstaller } from "#installers/omarchy";
 
 export const mise = program("mise", {
   description: "mise tool-version manager",

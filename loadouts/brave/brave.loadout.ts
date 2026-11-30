@@ -1,5 +1,5 @@
 import { program, script } from "loadout";
-import { omarchyAurInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyAurInstaller } from "#installers/omarchy";
 
 // The AUR's brave-bin (Brave's own build, repackaged), what Omarchy's
 // `omarchy install browser brave` adds. The omarchy-brave script runs that

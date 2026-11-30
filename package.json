@@ -1,8 +1,15 @@
 {
   "name": "dotfiles-scripts",
   "private": true,
-  "description": "loadout's Bun scripts: their shared modules by name (imports, read by Bun and by the editor), and types for the editor and the pre-commit hook (bun install); the scripts run without installing anything.",
+  "description": "the manifests and loadout's Bun scripts: imports by name (read by loadout's Bun and by the editor), and types for the editor and the pre-commit hook (bun install); the scripts run without installing anything.",
   "imports": {
+    "#installers/brew": "./loadouts/homebrew/brew-installers.loadout.ts",
+    "#installers/omarchy": "./loadouts/omarchy/omarchy-installers.loadout.ts",
+    "#installers/flatpak": "./loadouts/flatpak/flatpak-installers.loadout.ts",
+    "#tool/*": "./loadouts/*.loadout.ts",
+    "#profile/shared": "./machines/profiles/shared.loadout.ts",
+    "#profile/*": "./machines/profiles/*.profile.loadout.ts",
+    "#data": "./machines/data.ts",
     "#brew": "./lib/brew.ts",
     "#user": "./lib/user.ts",
     "#bare-repo": "./lib/bare-repo.ts",

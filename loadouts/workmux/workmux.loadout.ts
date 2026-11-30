@@ -1,7 +1,7 @@
 import { program, script } from "loadout";
-import { brewTap } from "../homebrew/brew-installers.loadout.ts";
-import { miseToolsLater } from "../mise/mise.loadout.ts";
-import { tmux } from "../tmux/tmux.loadout.ts";
+import { brewTap } from "#installers/brew";
+import { miseToolsLater } from "#tool/mise/mise";
+import { tmux } from "#tool/tmux/tmux";
 
 // From its author's tap.
 export const workmux = program("workmux", {

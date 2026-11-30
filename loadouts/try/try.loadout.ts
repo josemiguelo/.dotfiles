@@ -1,4 +1,4 @@
 import { program } from "loadout";
-import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { brewInstaller } from "#installers/brew";
 
 export const tryProgram = program("try", { description: "ephemeral workspace manager", installWith: [brewInstaller] });

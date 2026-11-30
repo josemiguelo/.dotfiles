@@ -1,8 +1,8 @@
 // tmux: the multiplexer, its plugin manager and plugins, and (on Omarchy)
 // keeping kitty's palette across theme switches.
 import { custom, program, script } from "loadout";
-import { brewInstaller, brewTapCask } from "../homebrew/brew-installers.loadout.ts";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { brewInstaller, brewTapCask } from "#installers/brew";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // On Omarchy a base package, mapped to Omarchy's installer so workmux resolves
 // it without brew installing a second copy.

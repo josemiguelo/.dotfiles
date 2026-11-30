@@ -1,6 +1,19 @@
 # Where things live
 
-`loadout.ts` declares the repo (`repo({ … })`: state dir, the tool folders, version floor, the data schema from `machines/data.ts`) after including every manifest (`include("loadouts/*/*.loadout.ts", "machines/**/*.loadout.ts")`). Manifests import the SDK as `"loadout"` (a module inside loadout, typed by `node_modules/@types/loadout`, which compile writes, out of git) and each other by relative path: every declaration is an exported, typed reference. `machines/` holds the machines, their profiles and state (`docs/machines.md`). `.githooks/pre-commit` refuses a commit whose lock is older than its sources (enabled per clone with `git config core.hooksPath .githooks`; `bootstrap.sh` sets it).
+`loadout.ts` declares the repo (`repo({ … })`: state dir, the tool folders, version floor, the data schema from `machines/data.ts`) after including every manifest (`include("loadouts/*/*.loadout.ts", "machines/**/*.loadout.ts")`). Manifests import the SDK as `"loadout"` (a module inside loadout, typed by `node_modules/@types/loadout`, which compile writes, out of git) and each other by name (below): every declaration is an exported, typed reference. `machines/` holds the machines, their profiles and state (`docs/machines.md`). `.githooks/pre-commit` refuses a commit whose lock is older than its sources (enabled per clone with `git config core.hooksPath .githooks`; `bootstrap.sh` sets it).
+
+## Imports between manifests
+
+A manifest imports from another folder by what it wants, never by a `../` path (`package.json`'s `imports`, which loadout's Bun and the editor read):
+
+| Name | File |
+|---|---|
+| `#tool/<folder>/<file>` | `loadouts/<folder>/<file>.loadout.ts` (`#tool/git/git`, `#tool/omarchy/omarchy-shell`) |
+| `#installers/brew`, `/omarchy`, `/flatpak` | that tool's `<…>-installers.loadout.ts` |
+| `#profile/<name>` | `machines/profiles/<name>.profile.loadout.ts`; `#profile/shared` is `shared.loadout.ts` |
+| `#data` | `machines/data.ts` |
+
+Within one folder the path stays relative (`./brew-installers.loadout.ts`, `./.loadout/x.rules.ts`). A new installers file is reachable as `#tool/…` at once; give it an `#installers/<name>` line in `package.json` too.
 
 ## A tool, one folder
 

@@ -1,8 +1,8 @@
 // ssh: this machine's key and agent, on any OS. Omarchy's ssh server is
 // omarchy-sshd.loadout.ts, beside this file.
 import { script } from "loadout";
-import { gh } from "../gh/gh.loadout.ts";
-import { miseTools } from "../mise/mise.loadout.ts";
+import { gh } from "#tool/gh/gh";
+import { miseTools } from "#tool/mise/mise";
 
 export const setupSsh = script("setup-ssh", {
   description: "machine ssh key and agent auto-add config",

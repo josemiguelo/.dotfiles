@@ -1,19 +1,19 @@
-import { atuin } from "../../loadouts/atuin/atuin.loadout.ts";
-import { bat } from "../../loadouts/bat/bat.loadout.ts";
-import { eza } from "../../loadouts/eza/eza.loadout.ts";
-import { fd } from "../../loadouts/fd/fd.loadout.ts";
-import { gitDelta } from "../../loadouts/git-delta/git-delta.loadout.ts";
-import { gum } from "../../loadouts/gum/gum.loadout.ts";
-import { lazydocker } from "../../loadouts/lazydocker/lazydocker.loadout.ts";
-import { lazygit } from "../../loadouts/lazygit/lazygit.loadout.ts";
-import { ripgrep } from "../../loadouts/ripgrep/ripgrep.loadout.ts";
-import { starship } from "../../loadouts/starship/starship.loadout.ts";
-import { treeSitterCli } from "../../loadouts/tree-sitter-cli/tree-sitter-cli.loadout.ts";
-import { zoxide } from "../../loadouts/zoxide/zoxide.loadout.ts";
-import { btop } from "../../loadouts/btop/btop.loadout.ts";
-import { fzf } from "../../loadouts/fzf/fzf.loadout.ts";
-import { yazi } from "../../loadouts/yazi/yazi.loadout.ts";
-import { setupCompletions, zshPlugins } from "../../loadouts/zsh/zsh.loadout.ts";
+import { atuin } from "#tool/atuin/atuin";
+import { bat } from "#tool/bat/bat";
+import { eza } from "#tool/eza/eza";
+import { fd } from "#tool/fd/fd";
+import { gitDelta } from "#tool/git-delta/git-delta";
+import { gum } from "#tool/gum/gum";
+import { lazydocker } from "#tool/lazydocker/lazydocker";
+import { lazygit } from "#tool/lazygit/lazygit";
+import { ripgrep } from "#tool/ripgrep/ripgrep";
+import { starship } from "#tool/starship/starship";
+import { treeSitterCli } from "#tool/tree-sitter-cli/tree-sitter-cli";
+import { zoxide } from "#tool/zoxide/zoxide";
+import { btop } from "#tool/btop/btop";
+import { fzf } from "#tool/fzf/fzf";
+import { yazi } from "#tool/yazi/yazi";
+import { setupCompletions, zshPlugins } from "#tool/zsh/zsh";
 
 // What several profiles share. Plain lists, not templates: each profile
 // still says which installer moves them. Adding a shell tool is one line

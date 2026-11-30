@@ -1,7 +1,7 @@
 // btop: the activity monitor, and what its GPU boxes need to read an AMD card.
 import { program } from "loadout";
-import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { brewInstaller } from "#installers/brew";
+import { omarchyInstaller } from "#installers/omarchy";
 
 export const btop = program("btop", { installWith: [brewInstaller, omarchyInstaller] });
 

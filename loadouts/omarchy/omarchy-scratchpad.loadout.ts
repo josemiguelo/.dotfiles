@@ -1,5 +1,5 @@
 import { script } from "loadout";
-import { kitty } from "../kitty/kitty.loadout.ts";
+import { kitty } from "#tool/kitty/kitty";
 import { omarchyCommandOverrides } from "./omarchy-overrides.loadout.ts";
 
 // Kitty windows in the scratchpad (Hyper+Escape) at the opacity the machine names;

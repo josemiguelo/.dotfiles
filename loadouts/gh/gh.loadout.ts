@@ -1,4 +1,4 @@
 import { program } from "loadout";
-import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { brewInstaller } from "#installers/brew";
 
 export const gh = program("gh", { description: "GitHub CLI", installWith: [brewInstaller] });

@@ -1,5 +1,5 @@
 import { program } from "loadout";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // Versions are build numbers (4192).
 export const sublimeText = program("sublime-text", {

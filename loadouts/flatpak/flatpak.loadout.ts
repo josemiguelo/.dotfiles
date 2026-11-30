@@ -3,7 +3,7 @@
 // come first.
 import { program } from "loadout";
 import { flatpakInstaller } from "./flatpak-installers.loadout.ts";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // Omarchy doesn't ship it.
 export const flatpakProgram = program("flatpak", {

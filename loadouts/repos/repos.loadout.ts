@@ -1,8 +1,8 @@
 // josemiguelo's repos, cloned where start-dotfiles-change's sessions expect them.
 import { script } from "loadout";
-import { git } from "../git/git.loadout.ts";
-import { onepasswordSignin } from "../1password/1password.loadout.ts";
-import { cmocka, jsonC, meson, ninja } from "../omarchy-iso-test/omarchy-iso-test.loadout.ts";
+import { git } from "#tool/git/git";
+import { onepasswordSignin } from "#tool/1password/1password";
+import { cmocka, jsonC, meson, ninja } from "#tool/omarchy-iso-test/omarchy-iso-test";
 
 // Bare clones with their default branch's worktree, named by the machine:
 // `bareRepos({ repos: ["loadout", "loadout.wiki"] })`.

@@ -1,7 +1,7 @@
 // Omarchy's defaults and agents: the default browser and dictation backend,
 // and its agent launchers pruned.
 import { script } from "loadout";
-import { brave, omarchyBrave } from "../brave/brave.loadout.ts";
+import { brave, omarchyBrave } from "#tool/brave/brave";
 
 // Omarchy's own setup of one app lives with that app (omarchy-brave in
 // ../brave/, omarchy-1password in ../1password/, …); what's here is Omarchy's.

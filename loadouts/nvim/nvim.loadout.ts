@@ -1,7 +1,7 @@
 // nvim: the lazy.nvim plugins lazy-lock.json locks. Neovim itself (nightly)
 // comes from mise's config.toml.
 import { script } from "loadout";
-import { miseTools } from "../mise/mise.loadout.ts";
+import { miseTools } from "#tool/mise/mise";
 
 // Presence: clones at the commits lazy-lock.json locks. Freshness: what Lazy
 // itself calls outdated (it honours each plugin's version/tag/commit/pin),

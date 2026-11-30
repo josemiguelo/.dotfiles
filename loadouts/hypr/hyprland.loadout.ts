@@ -2,7 +2,7 @@
 // each written into ~/.config/hypr/ as a managed block. The scripts use
 // Hyprland's helpers (#hypr, in .loadout/lib/) and Omarchy's (#omarchy).
 import { script } from "loadout";
-import { omarchyPlugins } from "../omarchy/omarchy-shell.loadout.ts";
+import { omarchyPlugins } from "#tool/omarchy/omarchy-shell";
 
 // Hyprland on Omarchy: settings, bindings, window sizes and app hotkeys:
 // `run: [omarchyHarpoon]`.

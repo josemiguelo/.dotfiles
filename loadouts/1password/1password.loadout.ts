@@ -1,7 +1,7 @@
 // 1Password: the app and its CLI, and Omarchy's setup of it (omarchy-1password).
 import { program, script } from "loadout";
-import { brewCaskInstaller } from "../homebrew/brew-installers.loadout.ts";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { brewCaskInstaller } from "#installers/brew";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // Omarchy's [omarchy] repo; omarchy-1password finishes the setup.
 export const onePassword = program("1password", { description: "1Password desktop app", installWith: [omarchyInstaller] });

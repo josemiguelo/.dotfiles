@@ -1,6 +1,6 @@
 import { program } from "loadout";
-import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { brewInstaller } from "#installers/brew";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // charmbracelet's gum (the dotfiles' gclone and workmux wrappers use it); an
 // Omarchy base package.

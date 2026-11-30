@@ -1,5 +1,5 @@
 import { program } from "loadout";
-import { brewTap } from "../homebrew/brew-installers.loadout.ts";
+import { brewTap } from "#installers/brew";
 
 // HashiCorp pulled terraform from homebrew-core over licensing (BSL); it
 // ships only from their own tap now.

@@ -3,7 +3,7 @@
 // dotfiles, home/ for $HOME and root/ for /. Compile builds chezmoi's sources
 // from them (.chezmoi-home, which .chezmoiroot names, and .chezmoi-root).
 import { include, repo } from "loadout";
-import { schema } from "./machines/data.ts";
+import { schema } from "#data";
 
 // Every tool's fragments, then the machines and their profiles. A new
 // fragment needs no import here.

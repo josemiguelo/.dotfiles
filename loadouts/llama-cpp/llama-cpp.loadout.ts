@@ -2,7 +2,7 @@
 // The model and the server's tuning are the hardware's, so the profile of the
 // machines with that hardware names them.
 import { program, script } from "loadout";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // llama.cpp's GPU backend for the T2's Radeon (RDNA1: no ROCm support).
 export const ggmlVulkan = program("ggml-vulkan", {

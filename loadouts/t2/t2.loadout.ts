@@ -7,8 +7,8 @@
 // the Wi-Fi firmware fallback, the stable channel, the key swaps, Hybrid once,
 // the charge limit, Touch ID's finger and PAM (docs/t2-macbook.md).
 import { program, script } from "loadout";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
-import { onepasswordSignin } from "../1password/1password.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
+import { onepasswordSignin } from "#tool/1password/1password";
 
 // The [t2-arch-packages] repo (github.com/josemiguelo/t2-arch-packages):
 // KaiT2en's drivers and tools packaged for linux-omarchy, signed. Omarchy's

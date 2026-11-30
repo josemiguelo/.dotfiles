@@ -3,7 +3,7 @@
 // agents' searches by meaning (docs/local-llm.md). Its index lives in
 // ~/.config/Miyo, kept out of this repo.
 import { custom, program, script } from "loadout";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 
 // AppImages mount themselves with FUSE 2 (libfuse.so.2).
 export const fuse2 = program("fuse2", { description: "FUSE 2 library, for AppImages", installWith: [omarchyInstaller] });

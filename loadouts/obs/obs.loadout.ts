@@ -1,5 +1,5 @@
 import { program } from "loadout";
-import { brewCaskInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { brewCaskInstaller } from "#installers/brew";
 
 export const obs = program("obs", {
   description: "OBS Studio -- screen recording/streaming",

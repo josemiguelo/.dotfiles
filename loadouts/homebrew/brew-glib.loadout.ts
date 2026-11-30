@@ -1,5 +1,5 @@
 import { script } from "loadout";
-import { scrcpy } from "../scrcpy/scrcpy.loadout.ts";
+import { scrcpy } from "#tool/scrcpy/scrcpy";
 
 // Linux: brew's glib unlinked, so the system's gsettings, gio and gdbus are
 // the ones on PATH. Later: glib comes with brew installs (scrcpy's ffmpeg and

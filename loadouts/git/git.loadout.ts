@@ -1,5 +1,5 @@
 import { program, script } from "loadout";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 
 export const git = program("git", { installWith: [omarchyInstaller] });
 

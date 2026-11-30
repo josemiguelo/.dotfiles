@@ -4,6 +4,6 @@
 // thread runs at normal priority (journal: "RTKit error: ... ServiceUnknown").
 // Omarchy lists it for aarch64 only. PipeWire picks it up at its next start.
 import { program } from "loadout";
-import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 
 export const rtkit = program("rtkit", { installWith: [omarchyInstaller] });

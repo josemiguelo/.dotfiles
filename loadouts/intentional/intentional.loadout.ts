@@ -3,9 +3,9 @@
 // (a systemd user service) and its Brave extension. Its groups live in
 // ~/.config/intentional/groups.json, kept out of this repo.
 import { custom, program, script } from "loadout";
-import { onepasswordSignin } from "../1password/1password.loadout.ts";
-import { brave } from "../brave/brave.loadout.ts";
-import { libxcryptCompat } from "../libxcrypt-compat/libxcrypt-compat.loadout.ts";
+import { onepasswordSignin } from "#tool/1password/1password";
+import { brave } from "#tool/brave/brave";
+import { libxcryptCompat } from "#tool/libxcrypt-compat/libxcrypt-compat";
 
 // The latest GitHub release, installed by the install.sh it carries; no
 // checkout, JDK or Kotlin/Native needed. The daemon links libcrypt.so.1.

@@ -1,10 +1,10 @@
 import { machine } from "loadout";
-import { omarchyInstaller } from "../loadouts/omarchy/omarchy-installers.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
 import type { Data } from "./data.ts";
-import { bareRepos, kait2enDev } from "../loadouts/repos/repos.loadout.ts";
-import { intentionalSync } from "../loadouts/intentional/intentional.loadout.ts";
-import { omarchyIsoTestDeps } from "../loadouts/omarchy-iso-test/omarchy-iso-test.loadout.ts";
-import { t2Macbook } from "./profiles/t2-macbook.profile.loadout.ts";
+import { bareRepos, kait2enDev } from "#tool/repos/repos";
+import { intentionalSync } from "#tool/intentional/intentional";
+import { omarchyIsoTestDeps } from "#tool/omarchy-iso-test/omarchy-iso-test";
+import { t2Macbook } from "#profile/t2-macbook";
 
 // MacBookPro16,1 (T2) running Omarchy.
 machine<Data>("t2-macbook-omarchy", {

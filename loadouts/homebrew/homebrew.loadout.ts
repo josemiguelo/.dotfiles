@@ -2,10 +2,10 @@
 // brew-taps.ts are in .loadout/. The brew installers are brew-installers.loadout.ts.
 import { custom, program, runFile } from "loadout";
 import { brewCaskInstaller, brewInstaller, brewTap, brewTapCask } from "./brew-installers.loadout.ts";
-import { git } from "../git/git.loadout.ts";
-import { curl } from "../curl/curl.loadout.ts";
-import { gcc } from "../gcc/gcc.loadout.ts";
-import { procpsNg } from "../procps-ng/procps-ng.loadout.ts";
+import { git } from "#tool/git/git";
+import { curl } from "#tool/curl/curl";
+import { gcc } from "#tool/gcc/gcc";
+import { procpsNg } from "#tool/procps-ng/procps-ng";
 
 // Homebrew must exist and be writable by the login user before anything
 // installs with brew. Homebrew is single-owner: a prefix installed by

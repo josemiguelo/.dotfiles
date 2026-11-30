@@ -1,20 +1,20 @@
 import { profile } from "loadout";
-import { omarchyInstaller } from "../../loadouts/omarchy/omarchy-installers.loadout.ts";
-import type { Data } from "../data.ts";
-import { t2ArchPackagesRepo, t2HybridBoot, t2BcmFirmware, t2ChargeLimit, t2OmarchyChannel, t2PostUpdateCheck, t2TouchIdAuth, t2KeySwaps } from "../../loadouts/t2/t2.loadout.ts";
-import { omarchySshd } from "../../loadouts/ssh/omarchy-sshd.loadout.ts";
-import { sshKey } from "../../loadouts/ssh/ssh.loadout.ts";
-import { omarchyActivityMonitorSize } from "../../loadouts/hypr/hyprland.loadout.ts";
-import { archVirtualization, setupLibvirt, ufwLibvirt } from "../../loadouts/libvirt/libvirt.loadout.ts";
-import { ggmlVulkan, llamaCpp, llamaServer, llmModel } from "../../loadouts/llama-cpp/llama-cpp.loadout.ts";
-import { fuse2, miyo, miyoLauncher } from "../../loadouts/miyo/miyo.loadout.ts";
-import { obsidianCopilot, obsidianOpencode, obsidianRgignore, obsidianVault } from "../../loadouts/obsidian/obsidian.loadout.ts";
-import { omarchySudolessDocker } from "../../loadouts/docker/docker.loadout.ts";
-import { omarchyScratchpadOpacity } from "../../loadouts/omarchy/omarchy-scratchpad.loadout.ts";
-import { omarchyBarFn } from "../../loadouts/omarchy/omarchy-shell.loadout.ts";
-import { solaar, solaarNoAutostart } from "../../loadouts/solaar/solaar.loadout.ts";
-import { superwhisperGpu } from "../../loadouts/superwhisper/superwhisper.loadout.ts";
-import { rocmSmiLib } from "../../loadouts/btop/btop.loadout.ts";
+import { omarchyInstaller } from "#installers/omarchy";
+import type { Data } from "#data";
+import { t2ArchPackagesRepo, t2HybridBoot, t2BcmFirmware, t2ChargeLimit, t2OmarchyChannel, t2PostUpdateCheck, t2TouchIdAuth, t2KeySwaps } from "#tool/t2/t2";
+import { omarchySshd } from "#tool/ssh/omarchy-sshd";
+import { sshKey } from "#tool/ssh/ssh";
+import { omarchyActivityMonitorSize } from "#tool/hypr/hyprland";
+import { archVirtualization, setupLibvirt, ufwLibvirt } from "#tool/libvirt/libvirt";
+import { ggmlVulkan, llamaCpp, llamaServer, llmModel } from "#tool/llama-cpp/llama-cpp";
+import { fuse2, miyo, miyoLauncher } from "#tool/miyo/miyo";
+import { obsidianCopilot, obsidianOpencode, obsidianRgignore, obsidianVault } from "#tool/obsidian/obsidian";
+import { omarchySudolessDocker } from "#tool/docker/docker";
+import { omarchyScratchpadOpacity } from "#tool/omarchy/omarchy-scratchpad";
+import { omarchyBarFn } from "#tool/omarchy/omarchy-shell";
+import { solaar, solaarNoAutostart } from "#tool/solaar/solaar";
+import { superwhisperGpu } from "#tool/superwhisper/superwhisper";
+import { rocmSmiLib } from "#tool/btop/btop";
 import { omarchyProfile } from "./omarchy.profile.loadout.ts";
 
 // The local LLM (docs/local-llm.md): what its scripts share.

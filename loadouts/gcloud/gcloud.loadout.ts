@@ -1,6 +1,6 @@
 // Google Cloud CLI: Homebrew's cask.
 import { program } from "loadout";
-import { brewCaskInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { brewCaskInstaller } from "#installers/brew";
 
 export const googleCloudCli = program("google-cloud-cli", {
   description: "Google Cloud CLI",
