@@ -3,6 +3,6 @@
 // pipewire-pulse, so nothing pulls it in on x86_64: without it every audio
 // thread runs at normal priority (journal: "RTKit error: ... ServiceUnknown").
 // Omarchy lists it for aarch64 only. PipeWire picks it up at its next start.
-import { program, withOmarchy } from "loadout";
+import { omarchyInstaller, program } from "loadout";
 
-export const rtkit = program("rtkit", { canBeInstalled: [withOmarchy] });
+export const rtkit = program("rtkit", { installWith: [omarchyInstaller] });

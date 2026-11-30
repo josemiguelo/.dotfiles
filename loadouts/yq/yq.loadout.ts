@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const yq = program("yq", { canBeInstalled: [withBrew] });
+export const yq = program("yq", { installWith: [brewInstaller] });

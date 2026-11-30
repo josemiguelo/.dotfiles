@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const ripgrep = program("ripgrep", { canBeInstalled: [withBrew, withOmarchy] });
+export const ripgrep = program("ripgrep", { installWith: [brewInstaller, omarchyInstaller] });

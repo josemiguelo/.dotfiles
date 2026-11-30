@@ -1,4 +1,4 @@
-import { machine, withOmarchy } from "loadout";
+import { machine, omarchyInstaller } from "loadout";
 import type { Data } from "./data.ts";
 import { bareRepos, kait2enDev } from "../loadouts/repos/repos.loadout.ts";
 import { intentionalSync } from "../loadouts/intentional/intentional.loadout.ts";
@@ -10,7 +10,7 @@ machine<Data>("t2-macbook-omarchy", {
   extends: [t2Macbook],
   install: [
     // Omarchy ISO testing, also on fake hardware (omarchy-iso-test --fake-pci).
-    withOmarchy(omarchyIsoTestDeps),
+    omarchyInstaller(omarchyIsoTestDeps),
   ],
   run: [
     // The name this machine has synced under since Intentional's sync began.

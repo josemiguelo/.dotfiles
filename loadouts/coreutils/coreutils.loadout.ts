@@ -1,4 +1,4 @@
 // coreutils: GNU's, for scripts written for it (macOS ships BSD tools).
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const coreutils = program("coreutils", { canBeInstalled: [withBrew] });
+export const coreutils = program("coreutils", { installWith: [brewInstaller] });

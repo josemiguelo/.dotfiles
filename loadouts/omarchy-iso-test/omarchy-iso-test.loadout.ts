@@ -4,7 +4,7 @@
 // device's vfio-user server. Arch doesn't package the library, so it's built
 // from a clone (omarchy-iso's test/fake-pci.md):
 //   meson setup build -Ddefault_library=static && ninja -C build samples/gpio-pci-idio-16
-import { program, withOmarchy } from "loadout";
+import { omarchyInstaller, program } from "loadout";
 
 // One program per package, so each keeps its own version in state, diff and
 // outdated; omarchyIsoTestDeps below keeps the machine to one line.
@@ -14,16 +14,16 @@ import { program, withOmarchy } from "loadout";
 export const qemuFull = program("qemu-full", {
   description: "QEMU with every component (what omarchy-iso-test asks for)",
   canWait: "VMs: a large install nothing in setup needs",
-  canBeInstalled: [withOmarchy],
+  installWith: [omarchyInstaller],
 });
 
 // libvfio-user's build deps.
-export const meson = program("meson", { canBeInstalled: [withOmarchy] });
+export const meson = program("meson", { installWith: [omarchyInstaller] });
 
-export const ninja = program("ninja", { canBeInstalled: [withOmarchy] });
+export const ninja = program("ninja", { installWith: [omarchyInstaller] });
 
-export const jsonC = program("json-c", { canBeInstalled: [withOmarchy] });
+export const jsonC = program("json-c", { installWith: [omarchyInstaller] });
 
-export const cmocka = program("cmocka", { canBeInstalled: [withOmarchy] });
+export const cmocka = program("cmocka", { installWith: [omarchyInstaller] });
 
 export const omarchyIsoTestDeps = [qemuFull, meson, ninja, jsonC, cmocka];

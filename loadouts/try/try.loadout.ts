@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const tryProgram = program("try", { description: "ephemeral workspace manager", canBeInstalled: [withBrew] });
+export const tryProgram = program("try", { description: "ephemeral workspace manager", installWith: [brewInstaller] });

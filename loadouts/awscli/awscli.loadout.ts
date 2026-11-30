@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const awscli = program("awscli", { canWait: "a large Homebrew install; nothing in setup needs it", canBeInstalled: [withBrew] });
+export const awscli = program("awscli", { canWait: "a large Homebrew install; nothing in setup needs it", installWith: [brewInstaller] });

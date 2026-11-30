@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const vim = program("vim", { canBeInstalled: [withBrew] });
+export const vim = program("vim", { installWith: [brewInstaller] });

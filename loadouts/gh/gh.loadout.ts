@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const gh = program("gh", { description: "GitHub CLI", canBeInstalled: [withBrew] });
+export const gh = program("gh", { description: "GitHub CLI", installWith: [brewInstaller] });

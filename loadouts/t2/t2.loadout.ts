@@ -6,7 +6,7 @@
 // `omarchy refresh pacman`) are t2-omarchy-setup's. Here: the repo and its key,
 // the Wi-Fi firmware fallback, the stable channel, the key swaps, Hybrid once,
 // the charge limit, Touch ID's finger and PAM (docs/t2-macbook.md).
-import { program, script, withOmarchy } from "loadout";
+import { omarchyInstaller, program, script } from "loadout";
 import { onepasswordSignin } from "../1password/1password.loadout.ts";
 
 // The [t2-arch-packages] repo (github.com/josemiguelo/t2-arch-packages):
@@ -16,7 +16,7 @@ import { onepasswordSignin } from "../1password/1password.loadout.ts";
 // only makes sure it's there and its key trusted.
 export const t2ArchPackagesRepo = program("t2-arch-packages-repo", {
   description: "the signed [t2-arch-packages] pacman repo, kept across pacman.conf refreshes",
-  canBeInstalled: [withOmarchy({ module: () => import("./.loadout/arch-packages-repo.ts"), needsSudo: true })],
+  installWith: [omarchyInstaller({ module: () => import("./.loadout/arch-packages-repo.ts"), needsSudo: true })],
 });
 
 // The T2 packages themselves (drivers, services, apps) aren't listed here: the

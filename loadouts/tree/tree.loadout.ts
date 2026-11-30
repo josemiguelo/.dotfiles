@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const tree = program("tree", { canBeInstalled: [withBrew] });
+export const tree = program("tree", { installWith: [brewInstaller] });

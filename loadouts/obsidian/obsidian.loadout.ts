@@ -1,8 +1,8 @@
 // Obsidian: the notes app.
-import { program, script, withOmarchy } from "loadout";
+import { omarchyInstaller, program, script } from "loadout";
 
 // Omarchy preinstalls Arch's package and its launch flags.
-export const obsidian = program("obsidian", { description: "Obsidian notes", canBeInstalled: [withOmarchy] });
+export const obsidian = program("obsidian", { description: "Obsidian notes", installWith: [omarchyInstaller] });
 
 // The vault, synced by Obsidian Sync: on a new machine it waits, like
 // onepassword-signin, for the login and the sync it can't do itself.

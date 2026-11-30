@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const bat = program("bat", { canBeInstalled: [withBrew, withOmarchy] });
+export const bat = program("bat", { installWith: [brewInstaller, omarchyInstaller] });

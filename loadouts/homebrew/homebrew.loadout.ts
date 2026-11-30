@@ -1,6 +1,6 @@
 // Homebrew: brew itself, and third-party taps. brew.ts, setup-brew.ts and
 // brew-taps.ts are in .loadout/. brew and brew-cask are loadout's own.
-import { installer, program, runFile, withBrew, withBrewCask, withCustomSteps } from "loadout";
+import { brewCaskInstaller, brewInstaller, custom, installer, program, runFile } from "loadout";
 import { git } from "../git/git.loadout.ts";
 import { curl } from "../curl/curl.loadout.ts";
 import { gcc } from "../gcc/gcc.loadout.ts";
@@ -14,10 +14,10 @@ import { procpsNg } from "../procps-ng/procps-ng.loadout.ts";
 // brew-prefix.sh's prefix (loadout can't source it): change both together.
 export const setupBrew = program("setup-brew", {
   description: "Homebrew installed and owned by the login user",
-  canBeInstalled: [
+  installWith: [
     // Linux: /home/linuxbrew, reclaimed for the login user, after Homebrew's
     // own build prerequisites.
-    withCustomSteps("linux", {
+    custom("linux", {
         module: () => import("./.loadout/setup-brew.ts"),
         needsSudo: true,
         dependsOn: [curl, git, gcc, procpsNg],
@@ -26,7 +26,7 @@ export const setupBrew = program("setup-brew", {
     // macOS: the official installer into /opt/homebrew, with Xcode's command
     // line tools. NONINTERACTIVE=1 makes it run `sudo -n`, which fails without
     // cached credentials: needsSudo has loadout ask for the password first.
-    withCustomSteps("macos", {
+    custom("macos", {
         installCommand: 'NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"',
         needsSudo: true,
         versionCommand: runFile(".loadout/brew.ts", "--version"),
@@ -43,8 +43,8 @@ export const outdatedAwk = "awk '{n=$1; sub(/.*[/]/, \"\", n); v=$NF; gsub(/[()]
 // name, which is what `brew list` and the outdated oracle report. The rest
 // is the built-ins', brew found the same way (setup-brew's `addsToPath`), so
 // `loadout installer upgrade` runs one `brew upgrade` for brew and brew-tap. A program
-// names its tap: withBrewTap({ tap: "hashicorp/tap" }).
-export const withBrewTap = installer("brew-tap", {
+// names its tap: brewTap({ tap: "hashicorp/tap" }).
+export const brewTap = installer("brew-tap", {
   installerParams: ["tap"],
   neededBinary: "brew",
   installCommand: runFile(".loadout/brew-taps.ts", "install", "{tap}", "{tap}/{packageName}"),
@@ -53,7 +53,7 @@ export const withBrewTap = installer("brew-tap", {
   allOutdatedCommand: `HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | ${outdatedAwk}`,
 });
 
-export const withBrewTapCask = installer("brew-tap-cask", {
+export const brewTapCask = installer("brew-tap-cask", {
   installerParams: ["tap"],
   neededBinary: "brew",
   installCommand: runFile(".loadout/brew-taps.ts", "install", "{tap}", "{tap}/{packageName}", "--cask"),
@@ -63,10 +63,10 @@ export const withBrewTapCask = installer("brew-tap-cask", {
 });
 
 // Homebrew must exist and be writable by the login user first.
-withBrew.needs(setupBrew);
+brewInstaller.needs(setupBrew);
 
-withBrewCask.needs(setupBrew);
+brewCaskInstaller.needs(setupBrew);
 
-withBrewTap.needs(setupBrew);
+brewTap.needs(setupBrew);
 
-withBrewTapCask.needs(setupBrew);
+brewTapCask.needs(setupBrew);

@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const lazygit = program("lazygit", { canBeInstalled: [withBrew, withOmarchy] });
+export const lazygit = program("lazygit", { installWith: [brewInstaller, omarchyInstaller] });

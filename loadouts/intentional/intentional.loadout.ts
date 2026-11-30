@@ -2,7 +2,7 @@
 // budgets for apps and sites on Hyprland, measured and enforced by a daemon
 // (a systemd user service) and its Brave extension. Its groups live in
 // ~/.config/intentional/groups.json, kept out of this repo.
-import { program, script, withCustomSteps } from "loadout";
+import { custom, program, script } from "loadout";
 import { onepasswordSignin } from "../1password/1password.loadout.ts";
 import { brave } from "../brave/brave.loadout.ts";
 import { libxcryptCompat } from "../libxcrypt-compat/libxcrypt-compat.loadout.ts";
@@ -12,8 +12,8 @@ import { libxcryptCompat } from "../libxcrypt-compat/libxcrypt-compat.loadout.ts
 export const intentional = program("intentional", {
   description: "Intentional's desktop guard: app and site budgets (Hyprland + Brave)",
   dependsOn: [libxcryptCompat, brave],
-  canBeInstalled: [
-    withCustomSteps({
+  installWith: [
+    custom({
         module: () => import("./.loadout/intentional.ts"),
         // Its check prints "intentional <version>" once everything is in place.
         versionRegex: /intentional ([0-9][0-9.]*)/,

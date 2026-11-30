@@ -1,3 +1,3 @@
-import { program, withBrew } from "loadout";
+import { brewInstaller, program } from "loadout";
 
-export const wget = program("wget", { canBeInstalled: [withBrew] });
+export const wget = program("wget", { installWith: [brewInstaller] });

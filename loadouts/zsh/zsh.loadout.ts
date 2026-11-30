@@ -1,9 +1,9 @@
 // zsh: the shell, its plugins and completions, and the login shell. Its
 // dotfiles are home/: ~/.config/zsh, and ~/.zshenv, which points ZDOTDIR there.
-import { program, script, withOmarchy } from "loadout";
+import { omarchyInstaller, program, script } from "loadout";
 
 // macOS ships zsh, so only Linux machines map it.
-export const zsh = program("zsh", { canBeInstalled: [withOmarchy] });
+export const zsh = program("zsh", { installWith: [omarchyInstaller] });
 
 // antidote and the bundles .zplugins declares, present as clones; and
 // whether the antidote clone and its bundles are behind their GitHub tips.

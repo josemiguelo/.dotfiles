@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const yazi = program("yazi", { canBeInstalled: [withBrew, withOmarchy] });
+export const yazi = program("yazi", { installWith: [brewInstaller, omarchyInstaller] });

@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const eza = program("eza", { canBeInstalled: [withBrew, withOmarchy] });
+export const eza = program("eza", { installWith: [brewInstaller, omarchyInstaller] });

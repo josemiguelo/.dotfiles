@@ -1,5 +1,5 @@
 import { program, script } from "loadout";
-import { withBrewTap } from "../homebrew/homebrew.loadout.ts";
+import { brewTap } from "../homebrew/homebrew.loadout.ts";
 import { miseToolsLater } from "../mise/mise.loadout.ts";
 import { tmux } from "../tmux/tmux.loadout.ts";
 
@@ -7,7 +7,7 @@ import { tmux } from "../tmux/tmux.loadout.ts";
 export const workmux = program("workmux", {
   description: "git worktrees + tmux windows for parallel agent sessions",
   dependsOn: [tmux],
-  canBeInstalled: [withBrewTap({ tap: "raine/workmux" })],
+  installWith: [brewTap({ tap: "raine/workmux" })],
 });
 
 // Reruns after every workmux upgrade, since one can change the hooks or

@@ -30,6 +30,6 @@ A loadout script is a TypeScript module the manifest imports, `module: () => imp
 
 ## Homebrew and flatpak
 
-Every brew installer needs setup-brew (`withBrew.needs(setupBrew)`), and setup-brew `addsToPath: { brew: … }`, so brew's `bin` is on `PATH` for every command probed through it on a fresh machine; flatpak (`loadouts/flatpak/flatpak.loadout.ts`) works the same way. Anything else that needs brew calls `brew(…)` from `#brew` in a script, or `.loadout/brew.ts …` in a manifest (`runFile()`).
+Every brew installer needs setup-brew (`brewInstaller.needs(setupBrew)`), and setup-brew `addsToPath: { brew: … }`, so brew's `bin` is on `PATH` for every command probed through it on a fresh machine; flatpak (`loadouts/flatpak/flatpak.loadout.ts`) works the same way. Anything else that needs brew calls `brew(…)` from `#brew` in a script, or `.loadout/brew.ts …` in a manifest (`runFile()`).
 
 Homebrew's prefix is decided only in `loadouts/homebrew/home/private_dot_local/lib/brew-prefix.sh`: source it and use `$BREW_PREFIX` (a script: `brewPrefix()` from `#brew`, which sources it), never a hardcoded `/opt/homebrew` or `/home/linuxbrew` (loadout's scripts source it from `$LOADOUT_REPO`, since they run before the dotfiles are applied; deployed files from `$HOME`). The one exception is setup-brew's `addsToPath: { brew: … }`, which loadout reads without a shell: change it with `brew-prefix.sh`.

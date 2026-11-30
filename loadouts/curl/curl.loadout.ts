@@ -1,4 +1,4 @@
 // curl: downloads in install commands, and Homebrew's Linux install needs it.
-import { program, withOmarchy } from "loadout";
+import { omarchyInstaller, program } from "loadout";
 
-export const curl = program("curl", { canBeInstalled: [withOmarchy] });
+export const curl = program("curl", { installWith: [omarchyInstaller] });

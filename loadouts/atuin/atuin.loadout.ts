@@ -1,9 +1,9 @@
 // atuin: shell history. Its zsh side is zsh's .zshrc and theme.zsh here, its
 // settings ~/.atuin/config.toml.
-import { program, script, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program, script } from "loadout";
 import { onepasswordSignin } from "../1password/1password.loadout.ts";
 
-export const atuin = program("atuin", { canBeInstalled: [withBrew, withOmarchy] });
+export const atuin = program("atuin", { installWith: [brewInstaller, omarchyInstaller] });
 
 // Its sync account: on a new machine it asks for the login and waits, like
 // onepassword-signin, and after it, so the credentials can be copied from the app.

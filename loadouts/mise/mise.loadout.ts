@@ -1,13 +1,13 @@
 // mise: the tool-version manager, the tools config.toml pins, the default
 // packages inside them, and what depends on those tools.
-import { program, script, withBrew, withOmarchy, withOmarchyAur } from "loadout";
+import { brewInstaller, omarchyAurInstaller, omarchyInstaller, program, script } from "loadout";
 
 export const mise = program("mise", {
   description: "mise tool-version manager",
-  canBeInstalled: [
+  installWith: [
     // On Omarchy, Omarchy's own mise-bin, ahead of Arch's extra/mise.
-    withOmarchy({ packageName: "mise-bin" }),
-    withBrew,
+    omarchyInstaller({ packageName: "mise-bin" }),
+    brewInstaller,
   ],
 });
 
@@ -24,7 +24,7 @@ export const mise = program("mise", {
 export const openssl11 = program("openssl-1.1", {
   description: "OpenSSL 1.1, for mise's Python 2.7 builds",
   canWait: "built from source, for mise's Python 2.7 alone",
-  canBeInstalled: [withOmarchyAur({ installCommand: 'MAKEFLAGS="-j$(nproc)" yay -S --noconfirm --needed --mflags --nocheck openssl-1.1' })],
+  installWith: [omarchyAurInstaller({ installCommand: 'MAKEFLAGS="-j$(nproc)" yay -S --noconfirm --needed --mflags --nocheck openssl-1.1' })],
 });
 
 // Named by the machine (`miseTools({ tools: ["node"] })`), only

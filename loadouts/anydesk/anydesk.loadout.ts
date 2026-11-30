@@ -1,11 +1,11 @@
 // AnyDesk: from the AUR.
-import { program, withOmarchyAur } from "loadout";
+import { omarchyAurInstaller, program } from "loadout";
 
 export const anydesk = program("anydesk", {
   description: "AnyDesk remote desktop",
   canWait: "a large app download; nothing in setup needs it",
-  canBeInstalled: [
+  installWith: [
     // AnyDesk's own build; its unattended-access service is left disabled.
-    withOmarchyAur({ packageName: "anydesk-bin" }),
+    omarchyAurInstaller({ packageName: "anydesk-bin" }),
   ],
 });

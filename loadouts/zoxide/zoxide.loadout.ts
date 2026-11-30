@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const zoxide = program("zoxide", { canBeInstalled: [withBrew, withOmarchy] });
+export const zoxide = program("zoxide", { installWith: [brewInstaller, omarchyInstaller] });

@@ -1,11 +1,11 @@
 // VS Code: Omarchy's build, set up by Omarchy's installer (omarchy-vscode).
-import { program, script, withOmarchy } from "loadout";
+import { omarchyInstaller, program, script } from "loadout";
 
 export const code = program("code", {
   description: "Visual Studio Code",
-  canBeInstalled: [
+  installWith: [
     // Omarchy's own build ([omarchy] repo); omarchy-vscode adds its settings.
-    withOmarchy({ packageName: "visual-studio-code-bin" }),
+    omarchyInstaller({ packageName: "visual-studio-code-bin" }),
   ],
 });
 

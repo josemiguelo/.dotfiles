@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const lazydocker = program("lazydocker", { canBeInstalled: [withBrew, withOmarchy] });
+export const lazydocker = program("lazydocker", { installWith: [brewInstaller, omarchyInstaller] });

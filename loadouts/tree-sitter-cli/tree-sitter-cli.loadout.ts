@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const treeSitterCli = program("tree-sitter-cli", { canBeInstalled: [withBrew, withOmarchy] });
+export const treeSitterCli = program("tree-sitter-cli", { installWith: [brewInstaller, omarchyInstaller] });

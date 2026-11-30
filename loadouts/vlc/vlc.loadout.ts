@@ -1,3 +1,3 @@
-import { program, withOmarchy } from "loadout";
+import { omarchyInstaller, program } from "loadout";
 
-export const vlc = program("vlc", { description: "VLC media player", canBeInstalled: [withOmarchy] });
+export const vlc = program("vlc", { description: "VLC media player", installWith: [omarchyInstaller] });

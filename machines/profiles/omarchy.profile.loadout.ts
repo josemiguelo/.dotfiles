@@ -1,4 +1,4 @@
-import { profile, withBrew, withBrewCask, withFlatpak, withOmarchy, withOmarchyAur } from "loadout";
+import { brewCaskInstaller, brewInstaller, flatpakInstaller, omarchyAurInstaller, omarchyInstaller, profile } from "loadout";
 import type { Data } from "../data.ts";
 import { keychronLauncherAccess } from "../../loadouts/keychron/keychron.loadout.ts";
 import { git, setupGit } from "../../loadouts/git/git.loadout.ts";
@@ -15,7 +15,7 @@ import { gcc } from "../../loadouts/gcc/gcc.loadout.ts";
 import { googleCloudCli } from "../../loadouts/gcloud/gcloud.loadout.ts";
 import { ghostscript } from "../../loadouts/ghostscript/ghostscript.loadout.ts";
 import { unlinkBrewGlib } from "../../loadouts/homebrew/brew-glib.loadout.ts";
-import { withBrewTap, setupBrew } from "../../loadouts/homebrew/homebrew.loadout.ts";
+import { brewTap, setupBrew } from "../../loadouts/homebrew/homebrew.loadout.ts";
 import { omarchyCloseWindowKey, omarchyHarpoon, omarchyHyprConfig, omarchyThemeMode } from "../../loadouts/hypr/hyprland.loadout.ts";
 import { intentional } from "../../loadouts/intentional/intentional.loadout.ts";
 import { just } from "../../loadouts/just/just.loadout.ts";
@@ -57,7 +57,7 @@ import { everydayCli, shellScripts } from "./shared.loadout.ts";
 export const omarchyProfile = profile<Data>("omarchy", {
   data: { omarchy: true },
   install: [
-    withOmarchy(
+    omarchyInstaller(
       curl,
       git,
       gcc,
@@ -81,17 +81,17 @@ export const omarchyProfile = profile<Data>("omarchy", {
       libxcryptCompat,
       rtkit,
     ),
-    withFlatpak(flathubRemote, stremio),
-    withOmarchyAur(slack, teamsForLinux, anydesk, brave, openssl11),
+    flatpakInstaller(flathubRemote, stremio),
+    omarchyAurInstaller(slack, teamsForLinux, anydesk, brave, openssl11),
     omarchyPackageLists,
     setupBrew("linux"),
     jetbrainsToolbox("linux"),
     tpack("linux"),
     ngrok,
     intentional,
-    withBrew(just, vim, scrcpy, awscli, trashCli, yq),
-    withBrewTap(workmux),
-    withBrewCask(googleCloudCli),
+    brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
+    brewTap(workmux),
+    brewCaskInstaller(googleCloudCli),
   ],
   run: [
     // claude comes from mise here (Omarchy's /etc/mise/conf.d/omarchy-tools.toml).

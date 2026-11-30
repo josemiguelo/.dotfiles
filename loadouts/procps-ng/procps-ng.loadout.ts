@@ -1,4 +1,4 @@
 // procps-ng: ps, free and friends; Homebrew's Linux install needs it.
-import { program, withOmarchy } from "loadout";
+import { omarchyInstaller, program } from "loadout";
 
-export const procpsNg = program("procps-ng", { canBeInstalled: [withOmarchy] });
+export const procpsNg = program("procps-ng", { installWith: [omarchyInstaller] });

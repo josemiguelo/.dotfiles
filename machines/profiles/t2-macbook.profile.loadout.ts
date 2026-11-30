@@ -1,4 +1,4 @@
-import { profile, withOmarchy } from "loadout";
+import { omarchyInstaller, profile } from "loadout";
 import type { Data } from "../data.ts";
 import { t2ArchPackagesRepo, t2HybridBoot, t2BcmFirmware, t2ChargeLimit, t2OmarchyChannel, t2PostUpdateCheck, t2TouchIdAuth, t2KeySwaps } from "../../loadouts/t2/t2.loadout.ts";
 import { omarchySshd } from "../../loadouts/ssh/omarchy-sshd.loadout.ts";
@@ -30,7 +30,7 @@ export const t2Macbook = profile<Data>("t2-macbook", {
   extends: [omarchyProfile],
   data: { miyo: true },
   install: [
-    withOmarchy(
+    omarchyInstaller(
       // the [t2-arch-packages] repo; the T2 packages come with the t2-mac and
       // t2-mac-hybrid meta-packages (the Omarchy fork's installer), not here
       t2ArchPackagesRepo,

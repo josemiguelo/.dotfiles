@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const fd = program("fd", { canBeInstalled: [withBrew, withOmarchy] });
+export const fd = program("fd", { installWith: [brewInstaller, omarchyInstaller] });

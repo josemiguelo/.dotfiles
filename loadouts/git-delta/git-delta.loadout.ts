@@ -1,3 +1,3 @@
-import { program, withBrew, withOmarchy } from "loadout";
+import { brewInstaller, omarchyInstaller, program } from "loadout";
 
-export const gitDelta = program("git-delta", { canBeInstalled: [withBrew, withOmarchy] });
+export const gitDelta = program("git-delta", { installWith: [brewInstaller, omarchyInstaller] });

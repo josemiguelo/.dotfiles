@@ -1,9 +1,9 @@
-import { program, script, withBrewCask } from "loadout";
+import { brewCaskInstaller, program, script } from "loadout";
 import { omarchyDefaultDictation } from "../omarchy/omarchy-apps.loadout.ts";
 
 // Superwhisper on macOS: the cask. On Omarchy it's Omarchy's own
 // (omarchy-default-dictation).
-export const superwhisper = program("superwhisper", { description: "Superwhisper dictation", canBeInstalled: [withBrewCask] });
+export const superwhisper = program("superwhisper", { description: "Superwhisper dictation", installWith: [brewCaskInstaller] });
 
 // Linux: Superwhisper's settings, through its own CLI: the processing mode (an
 // offline one's models are downloaded first) and any general setting with a

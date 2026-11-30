@@ -1,12 +1,12 @@
 // kitty: the terminal, the font its kitty.conf names, and (on Omarchy) kitty
 // as the terminal everything opens.
-import { program, script, withBrewCask, withOmarchy } from "loadout";
+import { brewCaskInstaller, omarchyInstaller, program, script } from "loadout";
 
 // macOS: the cask, the same signed .dmg from kitty's GitHub releases.
-export const kitty = program("kitty", { description: "kitty terminal emulator", canBeInstalled: [withOmarchy, withBrewCask] });
+export const kitty = program("kitty", { description: "kitty terminal emulator", installWith: [omarchyInstaller, brewCaskInstaller] });
 
 // The family kitty.conf names (FiraCode Nerd Font Mono) on Linux.
-export const ttfFiracodeNerd = program("ttf-firacode-nerd", { description: "FiraCode Nerd Font", canBeInstalled: [withOmarchy] });
+export const ttfFiracodeNerd = program("ttf-firacode-nerd", { description: "FiraCode Nerd Font", installWith: [omarchyInstaller] });
 
 export const omarchyDefaultTerminal = script("omarchy-default-terminal", {
   description: "kitty as omarchy's default terminal",

@@ -1,4 +1,4 @@
-import { profile, withBrew, withBrewCask } from "loadout";
+import { brewCaskInstaller, brewInstaller, profile } from "loadout";
 import type { Data } from "../data.ts";
 import { setupGit } from "../../loadouts/git/git.loadout.ts";
 import { claude, skillsRepo } from "../../loadouts/claude/claude.loadout.ts";
@@ -12,7 +12,7 @@ import { gawk } from "../../loadouts/gawk/gawk.loadout.ts";
 import { gh } from "../../loadouts/gh/gh.loadout.ts";
 import { ghostscript } from "../../loadouts/ghostscript/ghostscript.loadout.ts";
 import { gnuSed } from "../../loadouts/gnu-sed/gnu-sed.loadout.ts";
-import { withBrewTap, withBrewTapCask, setupBrew } from "../../loadouts/homebrew/homebrew.loadout.ts";
+import { brewTap, brewTapCask, setupBrew } from "../../loadouts/homebrew/homebrew.loadout.ts";
 import { jiraCli } from "../../loadouts/jira-cli/jira-cli.loadout.ts";
 import { jordanbairdIce } from "../../loadouts/jordanbaird-ice/jordanbaird-ice.loadout.ts";
 import { jq } from "../../loadouts/jq/jq.loadout.ts";
@@ -48,7 +48,7 @@ export const macos = profile<Data>("macos", {
     setupBrew("macos"),
     ngrok,
     claude,
-    withBrew(
+    brewInstaller(
       everydayCli,
       scrcpy,
       chezmoi,
@@ -71,9 +71,9 @@ export const macos = profile<Data>("macos", {
       wget,
       tryProgram,
     ),
-    withBrewTap(workmux, terraform),
-    withBrewCask(kitty, n1passwordCli, raycast, codex, jordanbairdIce, lunar, meetingbar, obs, superwhisper),
-    withBrewTapCask(tpack),
+    brewTap(workmux, terraform),
+    brewCaskInstaller(kitty, n1passwordCli, raycast, codex, jordanbairdIce, lunar, meetingbar, obs, superwhisper),
+    brewTapCask(tpack),
   ],
   run: [
     dotfilesAll,

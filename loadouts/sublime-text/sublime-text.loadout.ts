@@ -1,10 +1,10 @@
-import { program, withOmarchy } from "loadout";
+import { omarchyInstaller, program } from "loadout";
 
 // Versions are build numbers (4192).
 export const sublimeText = program("sublime-text", {
   description: "Sublime Text editor",
-  canBeInstalled: [
+  installWith: [
     // pacman's version is "4.<build>", which the dotted regex reads whole.
-    withOmarchy({ packageName: "sublime-text-4" }),
+    omarchyInstaller({ packageName: "sublime-text-4" }),
   ],
 });

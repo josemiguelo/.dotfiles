@@ -1,4 +1,4 @@
-import { program, withCustomSteps, withOmarchy, withOmarchyAur } from "loadout";
+import { custom, omarchyAurInstaller, omarchyInstaller, program } from "loadout";
 
 // pacman's package lists. Omarchy 4's offline ISO installs from the ISO's own
 // repository and leaves pacman configured online without ever downloading
@@ -8,8 +8,8 @@ import { program, withCustomSteps, withOmarchy, withOmarchyAur } from "loadout";
 // needs sudo's password without saying sudo.
 export const omarchyPackageLists = program("omarchy-package-lists", {
   description: "pacman's package lists, synced by omarchy update",
-  canBeInstalled: [
-    withCustomSteps({
+  installWith: [
+    custom({
         installCommand: "omarchy update -y",
         isInstalled: "test -s /var/lib/pacman/sync/core.db && test -s /var/lib/pacman/sync/extra.db",
         needsSudo: true,
@@ -18,6 +18,6 @@ export const omarchyPackageLists = program("omarchy-package-lists", {
 });
 
 // Every install through Omarchy's installers needs the lists first.
-withOmarchy.needs(omarchyPackageLists);
+omarchyInstaller.needs(omarchyPackageLists);
 
-withOmarchyAur.needs(omarchyPackageLists);
+omarchyAurInstaller.needs(omarchyPackageLists);

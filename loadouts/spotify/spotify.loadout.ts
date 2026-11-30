@@ -1,12 +1,12 @@
 // spotify: the music app. Its Omarchy launch flags are
 // home/private_dot_config/spotify-flags.conf.
-import { program, withBrewCask, withOmarchy } from "loadout";
+import { brewCaskInstaller, omarchyInstaller, program } from "loadout";
 
 export const spotify = program("spotify", {
   description: "Spotify music streaming",
-  canBeInstalled: [
+  installWith: [
     // Omarchy's own repo carries it.
-    withOmarchy,
-    withBrewCask({ keepUnused: "for macOS; no Mac installs it yet" }),
+    omarchyInstaller,
+    brewCaskInstaller({ keepUnused: "for macOS; no Mac installs it yet" }),
   ],
 });

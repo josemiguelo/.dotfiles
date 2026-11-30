@@ -1,6 +1,6 @@
-import { program, script, withOmarchy } from "loadout";
+import { omarchyInstaller, program, script } from "loadout";
 
-export const solaar = program("solaar", { description: "Logitech device manager", canBeInstalled: [withOmarchy] });
+export const solaar = program("solaar", { description: "Logitech device manager", installWith: [omarchyInstaller] });
 
 // Launched when wanted, not at every login.
 export const solaarNoAutostart = script("solaar-no-autostart", {

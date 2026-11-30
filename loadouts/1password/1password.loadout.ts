@@ -1,10 +1,10 @@
 // 1Password: the app and its CLI, and Omarchy's setup of it (omarchy-1password).
-import { program, script, withBrewCask, withOmarchy } from "loadout";
+import { brewCaskInstaller, omarchyInstaller, program, script } from "loadout";
 
 // Omarchy's [omarchy] repo; omarchy-1password finishes the setup.
-export const onePassword = program("1password", { description: "1Password desktop app", canBeInstalled: [withOmarchy] });
+export const onePassword = program("1password", { description: "1Password desktop app", installWith: [omarchyInstaller] });
 
-export const n1passwordCli = program("1password-cli", { description: "1Password CLI (op)", canBeInstalled: [withOmarchy, withBrewCask] });
+export const n1passwordCli = program("1password-cli", { description: "1Password CLI (op)", installWith: [omarchyInstaller, brewCaskInstaller] });
 
 // `op` signed in through the app: what any step reading a secret from
 // 1Password runs after (1password-cli above is the program that installs op).

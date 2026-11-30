@@ -1,21 +1,21 @@
 // tmux: the multiplexer, its plugin manager and plugins, and (on Omarchy)
 // keeping kitty's palette across theme switches.
-import { program, script, withBrew, withCustomSteps, withOmarchy } from "loadout";
-import { withBrewTapCask } from "../homebrew/homebrew.loadout.ts";
+import { brewInstaller, custom, omarchyInstaller, program, script } from "loadout";
+import { brewTapCask } from "../homebrew/homebrew.loadout.ts";
 
 // On Omarchy a base package, mapped to Omarchy's installer so workmux resolves
 // it without brew installing a second copy.
-export const tmux = program("tmux", { canBeInstalled: [withBrew, withOmarchy] });
+export const tmux = program("tmux", { installWith: [brewInstaller, omarchyInstaller] });
 
 export const tpack = program("tpack", {
   description: "tmux package manager",
-  canBeInstalled: [
+  installWith: [
     // macOS: a cask from its tap.
-    withBrewTapCask({ tap: "tmuxpack/tpack" }),
+    brewTapCask({ tap: "tmuxpack/tpack" }),
     // Linux: its GitHub release, since the cask pulls in brew's tmux and git,
     // which would shadow the system's. Its own copy only: a tpack on PATH may
     // still be the cask's, which remove-brew-tmux takes away after this.
-    withCustomSteps("linux", { module: () => import("./.loadout/install-tpack.ts"), versionCommand: "$HOME/.local/bin/tpack --version" }),
+    custom("linux", { module: () => import("./.loadout/install-tpack.ts"), versionCommand: "$HOME/.local/bin/tpack --version" }),
   ],
 });
 

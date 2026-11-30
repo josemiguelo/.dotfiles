@@ -1,10 +1,10 @@
 // Claude Code: a self-updating binary from claude.ai/install.sh, not managed
 // by a package manager; and the skills repo its sessions use.
-import { program, script, withCustomSteps } from "loadout";
+import { custom, program, script } from "loadout";
 
 export const claude = program("claude", {
   description: "Claude Code CLI",
-  canBeInstalled: [withCustomSteps({ installCommand: "curl -fsSL https://claude.ai/install.sh | bash" })],
+  installWith: [custom({ installCommand: "curl -fsSL https://claude.ai/install.sh | bash" })],
   // A fresh shell may not have ~/.local/bin on PATH yet.
   searchPath: ["$HOME/.local/bin"],
   versionCommand: "claude --version",
