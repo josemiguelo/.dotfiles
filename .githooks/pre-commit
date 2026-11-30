@@ -15,7 +15,7 @@ if git diff --cached --name-only | grep -qxE "loadout\.ts|$mise_config"; then
   shells=$(git show ":$mise_config" | sed -nE 's/^[[:space:]]*bun[[:space:]]*=[[:space:]]*"([^"]*)".*/\1/p' | head -n 1)
   scripts=$(loadout bun --version 2>/dev/null) || scripts=
   if [ "$scripts" != "$shells" ]; then
-    echo "pre-commit: loadout runs scripts with bun ${scripts:-(unknown: is a loadout older than the repo's minLoadoutVersion on PATH?)}, mise's config.toml pins ${shells:-nothing}: move mise's to loadout's" >&2
+    echo "pre-commit: loadout runs scripts with bun ${scripts:-(unknown: is a loadout older than minLoadoutVersion on PATH?)}, mise's config.toml pins ${shells:-nothing}: move mise's to loadout's" >&2
     exit 1
   fi
 fi
