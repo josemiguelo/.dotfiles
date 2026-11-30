@@ -1,6 +1,8 @@
 // atuin: shell history. Its zsh side is zsh's .zshrc and theme.zsh here, its
 // settings ~/.atuin/config.toml.
-import { brewInstaller, omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 import { onepasswordSignin } from "../1password/1password.loadout.ts";
 
 export const atuin = program("atuin", { installWith: [brewInstaller, omarchyInstaller] });

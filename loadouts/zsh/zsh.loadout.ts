@@ -1,6 +1,7 @@
 // zsh: the shell, its plugins and completions, and the login shell. Its
 // dotfiles are home/: ~/.config/zsh, and ~/.zshenv, which points ZDOTDIR there.
-import { omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // macOS ships zsh, so only Linux machines map it.
 export const zsh = program("zsh", { installWith: [omarchyInstaller] });

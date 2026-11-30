@@ -1,4 +1,5 @@
-import { custom, omarchyAurInstaller, omarchyInstaller, program } from "loadout";
+import { custom, program } from "loadout";
+import { omarchyAurInstaller, omarchyInstaller } from "./omarchy-installers.loadout.ts";
 
 // pacman's package lists. Omarchy 4's offline ISO installs from the ISO's own
 // repository and leaves pacman configured online without ever downloading

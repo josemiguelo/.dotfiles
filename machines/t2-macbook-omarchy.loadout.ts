@@ -1,4 +1,5 @@
-import { machine, omarchyInstaller } from "loadout";
+import { machine } from "loadout";
+import { omarchyInstaller } from "../loadouts/omarchy/omarchy-installers.loadout.ts";
 import type { Data } from "./data.ts";
 import { bareRepos, kait2enDev } from "../loadouts/repos/repos.loadout.ts";
 import { intentionalSync } from "../loadouts/intentional/intentional.loadout.ts";

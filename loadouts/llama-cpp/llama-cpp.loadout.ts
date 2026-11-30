@@ -1,7 +1,8 @@
 // llama.cpp: the local LLM that Obsidian Copilot talks to (docs/local-llm.md).
 // The model and the server's tuning are the hardware's, so the profile of the
 // machines with that hardware names them.
-import { omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // llama.cpp's GPU backend for the T2's Radeon (RDNA1: no ROCm support).
 export const ggmlVulkan = program("ggml-vulkan", {

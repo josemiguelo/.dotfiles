@@ -1,5 +1,6 @@
 // VS Code: Omarchy's build, set up by Omarchy's installer (omarchy-vscode).
-import { omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 export const code = program("code", {
   description: "Visual Studio Code",

@@ -1,6 +1,7 @@
 // Virtualization: KVM/QEMU with virt-manager, libvirt running for the login
 // user, and ufw letting its default NAT network through.
-import { omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // KVM/QEMU and virt-manager, one package each. dnsmasq is libvirt's
 // NAT/DHCP; edk2-ovmf (UEFI) and swtpm (TPM, Windows 11) are optional deps.

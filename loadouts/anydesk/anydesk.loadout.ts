@@ -1,5 +1,6 @@
 // AnyDesk: from the AUR.
-import { omarchyAurInstaller, program } from "loadout";
+import { program } from "loadout";
+import { omarchyAurInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 export const anydesk = program("anydesk", {
   description: "AnyDesk remote desktop",

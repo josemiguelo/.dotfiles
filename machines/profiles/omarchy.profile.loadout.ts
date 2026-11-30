@@ -1,4 +1,7 @@
-import { brewCaskInstaller, brewInstaller, flatpakInstaller, omarchyAurInstaller, omarchyInstaller, profile } from "loadout";
+import { profile } from "loadout";
+import { flatpakInstaller } from "../../loadouts/flatpak/flatpak-installers.loadout.ts";
+import { brewCaskInstaller, brewInstaller, brewTap } from "../../loadouts/homebrew/brew-installers.loadout.ts";
+import { omarchyAurInstaller, omarchyInstaller } from "../../loadouts/omarchy/omarchy-installers.loadout.ts";
 import type { Data } from "../data.ts";
 import { keychronLauncherAccess } from "../../loadouts/keychron/keychron.loadout.ts";
 import { git, setupGit } from "../../loadouts/git/git.loadout.ts";
@@ -15,7 +18,7 @@ import { gcc } from "../../loadouts/gcc/gcc.loadout.ts";
 import { googleCloudCli } from "../../loadouts/gcloud/gcloud.loadout.ts";
 import { ghostscript } from "../../loadouts/ghostscript/ghostscript.loadout.ts";
 import { unlinkBrewGlib } from "../../loadouts/homebrew/brew-glib.loadout.ts";
-import { brewTap, setupBrew } from "../../loadouts/homebrew/homebrew.loadout.ts";
+import { setupBrew } from "../../loadouts/homebrew/homebrew.loadout.ts";
 import { omarchyCloseWindowKey, omarchyHarpoon, omarchyHyprConfig, omarchyThemeMode } from "../../loadouts/hypr/hyprland.loadout.ts";
 import { intentional } from "../../loadouts/intentional/intentional.loadout.ts";
 import { just } from "../../loadouts/just/just.loadout.ts";

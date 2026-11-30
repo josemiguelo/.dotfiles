@@ -1,5 +1,6 @@
 // Obsidian: the notes app.
-import { omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // Omarchy preinstalls Arch's package and its launch flags.
 export const obsidian = program("obsidian", { description: "Obsidian notes", installWith: [omarchyInstaller] });

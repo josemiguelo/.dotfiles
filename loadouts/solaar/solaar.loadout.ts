@@ -1,4 +1,5 @@
-import { omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 export const solaar = program("solaar", { description: "Logitech device manager", installWith: [omarchyInstaller] });
 

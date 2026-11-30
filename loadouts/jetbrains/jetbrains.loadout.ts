@@ -1,6 +1,7 @@
 // JetBrains: the Toolbox app (it installs into ~/.local/share/JetBrains) and
 // its launchers on PATH. IdeaVim's config is home/dot_ideavimrc.
-import { brewCaskInstaller, custom, program, script } from "loadout";
+import { custom, program, script } from "loadout";
+import { brewCaskInstaller } from "../homebrew/brew-installers.loadout.ts";
 
 export const jetbrainsToolbox = program("jetbrains-toolbox", {
   description: "JetBrains Toolbox",

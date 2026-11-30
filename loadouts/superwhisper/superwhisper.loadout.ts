@@ -1,4 +1,5 @@
-import { brewCaskInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { brewCaskInstaller } from "../homebrew/brew-installers.loadout.ts";
 import { omarchyDefaultDictation } from "../omarchy/omarchy-apps.loadout.ts";
 
 // Superwhisper on macOS: the cask. On Omarchy it's Omarchy's own

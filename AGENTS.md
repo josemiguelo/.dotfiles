@@ -23,4 +23,4 @@ My machines in one public repo: a folder per tool in `loadouts/` (its manifests,
 - Changing a script that has a `tests/test-<name>.*`: run it and extend it; how they're written in `docs/testing.md`.
 - The T2 MacBook (`t2-macbook-omarchy`): `docs/t2-macbook.md`, and read it before anything that reinstalls, upgrades or migrates Omarchy there.
 - The local LLM for Obsidian (llama.cpp, Copilot, Miyo) and why it's tuned as it is: `docs/local-llm.md`.
-- loadout's manifest language (`brewInstaller(…)` and the other installers, `module`, a script called with its options, `needs`, `addsToPath`, child repos): the loadout wiki, `Writing-Your-Manifest` and `Repo-Layout`, cloned at `~/Repos/gh/josemiguelo/loadout.wiki`.
+- loadout's manifest language (`installer()` and calling one, as in `brewInstaller(…)`, `module`, a script called with its options, `needs`, `addsToPath`, child repos): the loadout wiki, `Writing-Your-Manifest` and `Repo-Layout`, cloned at `~/Repos/gh/josemiguelo/loadout.wiki`. This repo's own installers: `loadouts/*/*-installers.loadout.ts`.

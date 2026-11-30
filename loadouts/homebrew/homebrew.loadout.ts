@@ -1,6 +1,7 @@
 // Homebrew: brew itself, and third-party taps. brew.ts, setup-brew.ts and
-// brew-taps.ts are in .loadout/. brew and brew-cask are loadout's own.
-import { brewCaskInstaller, brewInstaller, custom, installer, program, runFile } from "loadout";
+// brew-taps.ts are in .loadout/. The brew installers are brew-installers.loadout.ts.
+import { custom, program, runFile } from "loadout";
+import { brewCaskInstaller, brewInstaller, brewTap, brewTapCask } from "./brew-installers.loadout.ts";
 import { git } from "../git/git.loadout.ts";
 import { curl } from "../curl/curl.loadout.ts";
 import { gcc } from "../gcc/gcc.loadout.ts";
@@ -34,32 +35,6 @@ export const setupBrew = program("setup-brew", {
         addsToPath: { brew: "/opt/homebrew/bin" },
       }),
   ],
-});
-
-export const outdatedAwk = "awk '{n=$1; sub(/.*[/]/, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'";
-
-// A formula or cask from a third-party tap: tapped and trusted (trust is per
-// user), then installed by its full path, `<tap>/<package>`. The package name stays the bare
-// name, which is what `brew list` and the outdated oracle report. The rest
-// is the built-ins', brew found the same way (setup-brew's `addsToPath`), so
-// `loadout installer upgrade` runs one `brew upgrade` for brew and brew-tap. A program
-// names its tap: brewTap({ tap: "hashicorp/tap" }).
-export const brewTap = installer("brew-tap", {
-  installerParams: ["tap"],
-  neededBinary: "brew",
-  installCommand: runFile(".loadout/brew-taps.ts", "install", "{tap}", "{tap}/{packageName}"),
-  upgradeCommand: "brew upgrade",
-  checkCommand: "brew list --versions {packageName}",
-  allOutdatedCommand: `HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | ${outdatedAwk}`,
-});
-
-export const brewTapCask = installer("brew-tap-cask", {
-  installerParams: ["tap"],
-  neededBinary: "brew",
-  installCommand: runFile(".loadout/brew-taps.ts", "install", "{tap}", "{tap}/{packageName}", "--cask"),
-  upgradeCommand: "brew upgrade --cask",
-  checkCommand: "brew list --cask --versions {packageName}",
-  allOutdatedCommand: `HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask --verbose | ${outdatedAwk}`,
 });
 
 // Homebrew must exist and be writable by the login user first.

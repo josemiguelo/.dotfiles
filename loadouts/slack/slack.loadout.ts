@@ -1,5 +1,6 @@
 // Slack: from the AUR.
-import { omarchyAurInstaller, program } from "loadout";
+import { program } from "loadout";
+import { omarchyAurInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 export const slack = program("slack", {
   description: "Slack desktop app",

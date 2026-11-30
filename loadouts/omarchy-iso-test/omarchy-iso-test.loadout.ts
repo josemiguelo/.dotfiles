@@ -4,7 +4,8 @@
 // device's vfio-user server. Arch doesn't package the library, so it's built
 // from a clone (omarchy-iso's test/fake-pci.md):
 //   meson setup build -Ddefault_library=static && ninja -C build samples/gpio-pci-idio-16
-import { omarchyInstaller, program } from "loadout";
+import { program } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // One program per package, so each keeps its own version in state, diff and
 // outdated; omarchyIsoTestDeps below keeps the machine to one line.

@@ -1,6 +1,8 @@
 // kitty: the terminal, the font its kitty.conf names, and (on Omarchy) kitty
 // as the terminal everything opens.
-import { brewCaskInstaller, omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { brewCaskInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // macOS: the cask, the same signed .dmg from kitty's GitHub releases.
 export const kitty = program("kitty", { description: "kitty terminal emulator", installWith: [omarchyInstaller, brewCaskInstaller] });

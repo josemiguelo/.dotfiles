@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.0.0",
-  "sources": "1af8da023623342f9426e7492a9c6982c98494161d9f63f34c8cd903368b0e9a",
+  "sources": "07a4b98efd8957e4222bc0dc23e74d505a87d07844fbc9067ec9c4090a733428",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -36,6 +36,7 @@
         "loadouts/docker/docker.loadout.ts",
         "loadouts/eza/eza.loadout.ts",
         "loadouts/fd/fd.loadout.ts",
+        "loadouts/flatpak/flatpak-installers.loadout.ts",
         "loadouts/flatpak/flatpak.loadout.ts",
         "loadouts/fonts/fonts.loadout.ts",
         "loadouts/fzf/fzf.loadout.ts",
@@ -49,6 +50,7 @@
         "loadouts/gnu-sed/gnu-sed.loadout.ts",
         "loadouts/gum/gum.loadout.ts",
         "loadouts/homebrew/brew-glib.loadout.ts",
+        "loadouts/homebrew/brew-installers.loadout.ts",
         "loadouts/homebrew/homebrew.loadout.ts",
         "loadouts/hypr/.loadout/omarchy-activity-monitor-size.rules.ts",
         "loadouts/hypr/.loadout/omarchy-hypr-config.rules.ts",
@@ -97,6 +99,7 @@
         "loadouts/omarchy/.loadout/omarchy-scratchpad-opacity.rules.ts",
         "loadouts/omarchy/.loadout/omarchy-webapps-remove.rules.ts",
         "loadouts/omarchy/omarchy-apps.loadout.ts",
+        "loadouts/omarchy/omarchy-installers.loadout.ts",
         "loadouts/omarchy/omarchy-overrides.loadout.ts",
         "loadouts/omarchy/omarchy-package-lists.loadout.ts",
         "loadouts/omarchy/omarchy-scratchpad.loadout.ts",
@@ -152,13 +155,6 @@
       ]
     },
     "installers": {
-      "apt": {
-        "probe": "apt-get",
-        "install": "sudo apt-get install -y {packageName}",
-        "check": "dpkg-query -W {packageName}",
-        "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "upgrade": "sudo apt-get upgrade -y"
-      },
       "brew": {
         "probe": "brew",
         "install": "HOMEBREW_NO_ASK=1 brew install {packageName}",
@@ -168,7 +164,8 @@
         "upgrade": "brew upgrade",
         "requires": [
           "setup-brew"
-        ]
+        ],
+        "origin": "loadouts/homebrew"
       },
       "brew-cask": {
         "probe": "brew",
@@ -179,7 +176,8 @@
         "upgrade": "brew upgrade --cask",
         "requires": [
           "setup-brew"
-        ]
+        ],
+        "origin": "loadouts/homebrew"
       },
       "brew-tap": {
         "probe": "brew",
@@ -211,36 +209,6 @@
         ],
         "origin": "loadouts/homebrew"
       },
-      "dnf": {
-        "probe": "dnf",
-        "install": "sudo dnf install -y {packageName}",
-        "check": "rpm -q {packageName}",
-        "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "dnf -q --cacheonly check-update | awk 'NF>=3 && $2 ~ /^[0-9]/ {name=$1; sub(/[.][^.]*$/, \"\", name); print name, $2}'",
-        "upgrade": "sudo dnf upgrade --refresh -y"
-      },
-      "dnf-copr": {
-        "probe": "dnf",
-        "params": [
-          "copr"
-        ],
-        "install": "sudo dnf copr enable -y {copr} && sudo dnf install -y {packageName}",
-        "check": "rpm -q {packageName}",
-        "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "dnf -q --cacheonly check-update | awk 'NF>=3 && $2 ~ /^[0-9]/ {name=$1; sub(/[.][^.]*$/, \"\", name); print name, $2}'",
-        "upgrade": "sudo dnf upgrade --refresh -y"
-      },
-      "dnf-repo": {
-        "probe": "dnf",
-        "params": [
-          "repofile"
-        ],
-        "install": "sudo dnf config-manager addrepo --overwrite --from-repofile={repofile} && sudo dnf install -y {packageName}",
-        "check": "rpm -q {packageName}",
-        "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "dnf -q --cacheonly check-update | awk 'NF>=3 && $2 ~ /^[0-9]/ {name=$1; sub(/[.][^.]*$/, \"\", name); print name, $2}'",
-        "upgrade": "sudo dnf upgrade --refresh -y"
-      },
       "flatpak": {
         "probe": "flatpak",
         "install": "flatpak --user install -y flathub {packageName}",
@@ -251,7 +219,8 @@
         "requires": [
           "flatpak",
           "flathub-remote"
-        ]
+        ],
+        "origin": "loadouts/flatpak"
       },
       "omarchy": {
         "probe": "omarchy",
@@ -263,7 +232,8 @@
         "sudo": true,
         "requires": [
           "omarchy-package-lists"
-        ]
+        ],
+        "origin": "loadouts/omarchy"
       },
       "omarchy-aur": {
         "probe": "omarchy",
@@ -275,15 +245,8 @@
         "sudo": true,
         "requires": [
           "omarchy-package-lists"
-        ]
-      },
-      "pacman": {
-        "probe": "pacman",
-        "install": "sudo pacman -S --noconfirm {packageName}",
-        "check": "pacman -Q {packageName}",
-        "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "checkupdates --nocolor | awk '$3 == \"->\" {print $1, $4}'",
-        "upgrade": "sudo pacman -Syu --noconfirm"
+        ],
+        "origin": "loadouts/omarchy"
       }
     },
     "programs": {
@@ -2600,18 +2563,6 @@
         "origin": "loadouts/tmux"
       }
     },
-    "builtinInstallers": [
-      "apt",
-      "brew",
-      "brew-cask",
-      "dnf",
-      "dnf-copr",
-      "dnf-repo",
-      "flatpak",
-      "omarchy",
-      "omarchy-aur",
-      "pacman"
-    ],
     "data": {
       "omarchy": false,
       "work": false,

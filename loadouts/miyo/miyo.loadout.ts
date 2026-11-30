@@ -2,7 +2,8 @@
 // the vault with its own embedding model and vector database, and answers the
 // agents' searches by meaning (docs/local-llm.md). Its index lives in
 // ~/.config/Miyo, kept out of this repo.
-import { custom, omarchyInstaller, program, script } from "loadout";
+import { custom, program, script } from "loadout";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 // AppImages mount themselves with FUSE 2 (libfuse.so.2).
 export const fuse2 = program("fuse2", { description: "FUSE 2 library, for AppImages", installWith: [omarchyInstaller] });

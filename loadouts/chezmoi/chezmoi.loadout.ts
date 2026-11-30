@@ -1,6 +1,8 @@
 // chezmoi: the dotfiles manager and its checkout (this repo). loadout
 // applies the dotfiles itself; these scripts watch the checkout's git side.
-import { brewInstaller, omarchyInstaller, program, script } from "loadout";
+import { program, script } from "loadout";
+import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
+import { omarchyInstaller } from "../omarchy/omarchy-installers.loadout.ts";
 
 export const chezmoi = program("chezmoi", { installWith: [brewInstaller, omarchyInstaller] });
 

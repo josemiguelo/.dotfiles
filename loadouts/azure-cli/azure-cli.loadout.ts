@@ -1,4 +1,5 @@
-import { brewInstaller, program } from "loadout";
+import { program } from "loadout";
+import { brewInstaller } from "../homebrew/brew-installers.loadout.ts";
 
 export const azureCli = program("azure-cli", {
   description: "Azure CLI",

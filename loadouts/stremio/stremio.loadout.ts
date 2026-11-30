@@ -1,5 +1,6 @@
 // stremio: the media center, from Flathub.
-import { flatpakInstaller, program } from "loadout";
+import { program } from "loadout";
+import { flatpakInstaller } from "../flatpak/flatpak-installers.loadout.ts";
 
 export const stremio = program("stremio", {
   description: "Stremio media center",

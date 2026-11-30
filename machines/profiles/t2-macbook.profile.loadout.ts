@@ -1,4 +1,5 @@
-import { omarchyInstaller, profile } from "loadout";
+import { profile } from "loadout";
+import { omarchyInstaller } from "../../loadouts/omarchy/omarchy-installers.loadout.ts";
 import type { Data } from "../data.ts";
 import { t2ArchPackagesRepo, t2HybridBoot, t2BcmFirmware, t2ChargeLimit, t2OmarchyChannel, t2PostUpdateCheck, t2TouchIdAuth, t2KeySwaps } from "../../loadouts/t2/t2.loadout.ts";
 import { omarchySshd } from "../../loadouts/ssh/omarchy-sshd.loadout.ts";
