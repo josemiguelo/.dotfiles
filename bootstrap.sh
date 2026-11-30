@@ -23,15 +23,15 @@
 #      would (from the repo's dirs mise would otherwise ask to trust its copy
 #      of mise's config)
 #
-# A machine of a private child repo of this one (loadout's contract 18: the
-# work laptop's, which builds on these dotfiles) takes --child <ssh url>: the
-# child declares it, so this repo's lock isn't asked; its hostname stays the
-# one its IT gave it, the name going in ~/.config/loadout/machine and the
-# child's checkout in ~/.config/loadout/repo (~/.config/zsh/.zshenv exports
-# both); the
-# child is cloned over ssh before the first apply (this repo's templates read
-# its machine through LOADOUT_REPO), so the machine's ssh key must already be
-# on GitHub; and loadout sets up the child, which runs this repo's recipes.
+# A machine of a private child repo of this one (the work laptop's, which
+# builds on these dotfiles; the loadout wiki's Repo-Layout, "A private child
+# repo") takes --child <ssh url>: the child declares it, so this repo's lock
+# isn't asked; its hostname stays the one its IT gave it, the name going in
+# ~/.config/loadout/machine and the child's checkout in ~/.config/loadout/repo
+# (~/.config/zsh/.zshenv exports both); the child is cloned over ssh before
+# the first apply (this repo's templates read its machine through
+# LOADOUT_REPO), so the machine's ssh key must already be on GitHub; and
+# loadout sets up the child, which runs this repo's recipes.
 #
 # machine new runs its later phase too (the programs and scripts the
 # repo marks `later`: big downloads, builds from source) after the rest, so

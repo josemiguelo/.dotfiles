@@ -15,8 +15,8 @@ curl -fsSL https://raw.githubusercontent.com/josemiguelo/.dotfiles/master/bootst
 
 `<machine>` names a machine of the repo (`machines/<machine>.loadout.ts`)
 and becomes the hostname (each install keeps its own state file, so a reinstall gets a name of its own, e.g.
-`t2-macbook-omarchy-2`). The work laptop is a private child repo's machine
-(loadout's contract 18): `bootstrap.sh <machine> --child <ssh url>` keeps its
+`t2-macbook-omarchy-2`). The work laptop is a private
+[child repo](https://github.com/josemiguelo/loadout/wiki/Repo-Layout#a-private-child-repo)'s machine: `bootstrap.sh <machine> --child <ssh url>` keeps its
 hostname, clones the child, and sets it up from there. [`bootstrap.sh`](bootstrap.sh) installs git and
 chezmoi, sets the hostname, applies the dotfiles over https, installs loadout
 and runs `loadout machine new`; `--dry-run` prints the commands
