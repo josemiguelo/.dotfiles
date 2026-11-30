@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.0.0",
-  "sources": "07a4b98efd8957e4222bc0dc23e74d505a87d07844fbc9067ec9c4090a733428",
+  "sources": "b5c771053dd922531f5fbf8d29072a66757a1f7a96949bebdd850d3b765e8945",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -160,7 +160,7 @@
         "install": "HOMEBREW_NO_ASK=1 brew install {packageName}",
         "check": "brew list --versions {packageName}",
         "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | awk '{n=$1; sub(/.*[/]/, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
+        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | awk '{n=$1; sub(/.*\\//, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
         "upgrade": "brew upgrade",
         "requires": [
           "setup-brew"
@@ -172,7 +172,7 @@
         "install": "HOMEBREW_NO_ASK=1 brew install --cask {packageName}",
         "check": "brew list --cask --versions {packageName}",
         "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask --verbose | awk '{n=$1; sub(/.*[/]/, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
+        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask --verbose | awk '{n=$1; sub(/.*\\//, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
         "upgrade": "brew upgrade --cask",
         "requires": [
           "setup-brew"
@@ -187,7 +187,7 @@
         "install": "file:.loadout/brew-taps.ts install {tap} {tap}/{packageName}",
         "check": "brew list --versions {packageName}",
         "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | awk '{n=$1; sub(/.*[/]/, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
+        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | awk '{n=$1; sub(/.*\\//, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
         "upgrade": "brew upgrade",
         "requires": [
           "setup-brew"
@@ -202,7 +202,7 @@
         "install": "file:.loadout/brew-taps.ts install {tap} {tap}/{packageName} --cask",
         "check": "brew list --cask --versions {packageName}",
         "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask --verbose | awk '{n=$1; sub(/.*[/]/, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
+        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask --verbose | awk '{n=$1; sub(/.*\\//, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
         "upgrade": "brew upgrade --cask",
         "requires": [
           "setup-brew"

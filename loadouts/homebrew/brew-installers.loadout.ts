@@ -4,7 +4,7 @@
 import { installer, runFile } from "loadout";
 
 // `brew outdated --verbose` lines as "<package> <candidate>".
-const brewRows = `awk '{n=$1; sub(/.*[/]/, "", n); v=$NF; gsub(/[()]/, "", v); print n, v}'`;
+const brewRows = `awk '{n=$1; sub(/.*\\//, "", n); v=$NF; gsub(/[()]/, "", v); print n, v}'`;
 
 /**
  * Homebrew formulae or casks. With a `tap` param, from a third-party tap:
