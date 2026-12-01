@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.1.0",
-  "sources": "5db12a0a71a3a5f76db25dbeb1b09ba8a42037a798695edf443db5c599e15f07",
+  "sources": "299bd5a96062dc2da8229d6efaf4ab619a7cb0b0147d5811519ea36622861410",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -813,6 +813,43 @@
         },
         "origin": "loadouts/raycast"
       },
+      "rex": {
+        "description": "Rex's server and CLI",
+        "depends-on": [
+          "rex-arch-repos"
+        ],
+        "install": {
+          "omarchy": {}
+        },
+        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
+        "origin": "loadouts/rex"
+      },
+      "rex-arch-repos": {
+        "description": "the signed pacman repos of Rex's server and of rex-rune",
+        "install": {
+          "omarchy": {
+            "command": "module:.loadout/arch-repos.ts install",
+            "check": "module:.loadout/arch-repos.ts check",
+            "present": true,
+            "sudo": true
+          }
+        },
+        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
+        "origin": "loadouts/rex"
+      },
+      "rex-rune": {
+        "description": "rex-rune, an unofficial Linux client for Rex",
+        "depends-on": [
+          "rex-arch-repos"
+        ],
+        "install": {
+          "omarchy": {
+            "pkg": "rex-rune-bin"
+          }
+        },
+        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
+        "origin": "loadouts/rex"
+      },
       "ripgrep": {
         "install": {
           "brew": {},
@@ -1604,6 +1641,16 @@
         ],
         "origin": "loadouts/tmux"
       },
+      "rex-server": {
+        "description": "Rex's server for this account, started by its socket",
+        "run": "rex server install",
+        "check": "systemctl --user is-enabled --quiet rex.socket",
+        "after": [
+          "programs.rex"
+        ],
+        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
+        "origin": "loadouts/rex"
+      },
       "rex-terminfo": {
         "description": "Rex's terminal type and its ssh guard",
         "module": ".loadout/terminfo.ts",
@@ -1808,6 +1855,9 @@
           "omarchy-package-lists": "custom",
           "openssl-1.1": "omarchy-aur",
           "procps-ng": "omarchy",
+          "rex": "omarchy",
+          "rex-arch-repos": "omarchy",
+          "rex-rune": "omarchy",
           "ripgrep": "omarchy",
           "rtkit": "omarchy",
           "scrcpy": "brew",
@@ -1867,6 +1917,7 @@
           "omarchy-default-terminal",
           "tmux-plugins",
           "remove-brew-tmux",
+          "rex-server",
           "omarchy-tmux-theme",
           "link-jetbrains-launchers-linux",
           "android-sdk",
@@ -2114,6 +2165,9 @@
           "procps-ng": "omarchy",
           "qemu-desktop": "omarchy",
           "qemu-full": "omarchy",
+          "rex": "omarchy",
+          "rex-arch-repos": "omarchy",
+          "rex-rune": "omarchy",
           "ripgrep": "omarchy",
           "rocm-smi-lib": "omarchy",
           "rtkit": "omarchy",
@@ -2180,6 +2234,7 @@
           "omarchy-default-terminal",
           "tmux-plugins",
           "remove-brew-tmux",
+          "rex-server",
           "omarchy-tmux-theme",
           "link-jetbrains-launchers-linux",
           "android-sdk",

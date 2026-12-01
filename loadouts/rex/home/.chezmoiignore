@@ -1,0 +1,5 @@
+# Rex on Omarchy: the hook that keeps its pacman repos across `omarchy refresh
+# pacman`.
+{{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
+.config/omarchy/hooks/pre-refresh-pacman.d/rex
+{{ end }}

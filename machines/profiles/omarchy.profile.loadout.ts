@@ -49,6 +49,7 @@ import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
 import { omarchyTmuxTheme, removeBrewTmux, tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
 import { workmux, workmuxSetup } from "#tool/workmux/workmux";
+import { rex, rexArchRepos, rexRune, rexServer } from "#tool/rex/rex";
 import { defaultShell, zsh } from "#tool/zsh/zsh";
 import { flathubRemote, flatpakProgram } from "#tool/flatpak/flatpak";
 import { jetbrainsToolbox, linkJetbrainsLaunchersLinux } from "#tool/jetbrains/jetbrains";
@@ -95,6 +96,10 @@ export const omarchyProfile = profile<Data>("omarchy", {
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
     brewTap(workmux),
     brewCaskInstaller(googleCloudCli),
+    // Rex's server and rex-rune, from their own repos (docs/rex.md).
+    rexArchRepos,
+    rex,
+    rexRune,
   ],
   run: [
     // claude comes from mise here (Omarchy's /etc/mise/conf.d/omarchy-tools.toml).
@@ -116,6 +121,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     omarchyDefaultTerminal,
     tmuxPlugins,
     removeBrewTmux,
+    rexServer,
     omarchyTmuxTheme,
     linkJetbrainsLaunchersLinux,
     androidSdk,
