@@ -24,3 +24,7 @@ hl.config({
 -- Workspace changes slide instead of cutting (Omarchy turns this off), so a
 -- jump to another workspace is visible.
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide" })
+
+-- rex-rune, Rex's Linux client (docs/rex.md), is a terminal: Omarchy's
+-- terminal tag gives it the terminals' opacity and their copy and paste keys.
+o.window("dev\\.shuv\\.rex-rune", { tag = "+terminal" })

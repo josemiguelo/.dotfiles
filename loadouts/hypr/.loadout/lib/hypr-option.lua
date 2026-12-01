@@ -29,8 +29,11 @@
 --   as device:<name>.<key>\t<value>; hl.animation as
 --   animation:<leaf>.<key>\t<value>, the leaf's last call only; every key
 --   the config binds or unbinds as bind:<KEY>\t<commands> (the key as
---   SUPER+SHIFT+E, its binds' commands joined by " | ", nil once unbound)),
---   sorted; exits 2 when the config itself fails to load.
+--   SUPER+SHIFT+E, its binds' commands joined by " | ", nil once unbound);
+--   each property a window rule sets as rule:<match>\t<property>=<value>,
+--   the match as its sorted key=value pairs joined by commas
+--   (rule:class=kitty\ttag=+terminal)), sorted; exits 2 when the config
+--   itself fails to load.
 -- Limits: this RUNS the config (Omarchy's does read-only probes at load:
 -- `find`, command-exists checks), and anything the stand-in returns is a
 -- placeholder — a setting under `if hl.<query>() then` sees a fake answer.
@@ -228,6 +231,16 @@ if path == "leaves" then
   end
   for key in pairs(touched) do
     table.insert(lines, "bind:" .. key .. "\t" .. (binds[key] and table.concat(binds[key], " | ") or "nil"))
+  end
+  for _, rule in ipairs(window_rules) do
+    local match, pairs_ = type(rule.match) == "table" and rule.match or {}, {}
+    for k, v in pairs(match) do table.insert(pairs_, tostring(k) .. "=" .. value_text(v)) end
+    table.sort(pairs_)
+    for k, v in pairs(rule) do
+      if k ~= "match" then
+        table.insert(lines, "rule:" .. table.concat(pairs_, ",") .. "\t" .. tostring(k) .. "=" .. value_text(v))
+      end
+    end
   end
   table.sort(lines)
   print(table.concat(lines, "\n"))
