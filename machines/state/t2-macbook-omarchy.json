@@ -5,7 +5,7 @@
   "distro": "omarchy",
   "arch": "x86_64",
   "toolVersion": "1.1.0",
-  "updatedAt": "2026-12-01T15:05:24.330363627Z",
+  "updatedAt": "2026-12-01T16:08:43.828510165Z",
   "programs": {
     "1password": {
       "status": "installed",
@@ -252,6 +252,21 @@
       "version": "11.1.2",
       "reason": null
     },
+    "rex": {
+      "status": "installed",
+      "version": "0.1.0",
+      "reason": null
+    },
+    "rex-arch-repos": {
+      "status": "installed",
+      "version": null,
+      "reason": null
+    },
+    "rex-rune": {
+      "status": "installed",
+      "version": "0.15.0",
+      "reason": null
+    },
     "ripgrep": {
       "status": "installed",
       "version": "15.2.0",
@@ -374,7 +389,7 @@
     },
     "workmux": {
       "status": "installed",
-      "version": "0.1.282",
+      "version": "0.1.285",
       "reason": null
     },
     "yazi": {
@@ -499,6 +514,11 @@
       "lastRun": "2026-10-13T16:52:49.933517706Z",
       "exitCode": 0
     },
+    "rex-server": {
+      "status": "done",
+      "lastRun": "2026-12-01T16:08:40.883464304Z",
+      "exitCode": 0
+    },
     "omarchy-tmux-theme": {
       "status": "done",
       "lastRun": "2026-11-27T22:08:23.831990439Z",
@@ -516,7 +536,7 @@
     },
     "omarchy-hypr-config": {
       "status": "done",
-      "lastRun": "2026-11-27T22:08:14.526103360Z",
+      "lastRun": "2026-12-01T16:06:45.354679755Z",
       "exitCode": 0
     },
     "omarchy-close-window-key": {
@@ -876,7 +896,17 @@
       "files": [],
       "reason": null
     },
+    "omarchy": {
+      "status": "applied",
+      "files": [],
+      "reason": null
+    },
     "rex": {
+      "status": "applied",
+      "files": [],
+      "reason": null
+    },
+    "rex-rune": {
       "status": "applied",
       "files": [],
       "reason": null
