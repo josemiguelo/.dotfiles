@@ -21,7 +21,7 @@ Claude's Rex skill (how to drive `rex`) and its session-start hook (which Rex se
 The Omarchy profile has it, in the later phase:
 
 - `rex-arch-repos`: Superlogical's `[rex]` (the preview channel, until a stable release exists) and rex-rune's `[rex-linux]`, each signed and in its own file in `/etc/pacman.d` (`rex.conf`, `rex-rune.conf`, the same file Rex's own install script writes), included from `/etc/pacman.conf`. `omarchy refresh pacman` and `omarchy channel set` rewrite `pacman.conf` without the Includes; `~/.config/omarchy/hooks/pre-refresh-pacman.d/rex` puts them back. A repo already configured is left alone, so moving `rex.conf` to the snapshot channel sticks.
-- `rex` (the server and CLI, `/usr/bin/rex`, always on `PATH`) and `rex-rune` (`rex-rune-bin`), which `omarchy update` upgrades from then on. The Rex package brings the `xterm-rex` terminfo and an ssh guard (`/etc/ssh/ssh_config.d/50-rex.conf`), so `rex-terminfo` stays macOS's.
+- `rex` (the server and CLI, `/usr/bin/rex`, always on `PATH`) and `rex-rune` (`rex-rune-bin`), which `omarchy update` upgrades from then on. rex-rune's own "Update now" (`/usr/lib/rex-rune/rex-rune-update`, behind a polkit prompt) installs a newer signed `rex-rune-bin` from its site with `pacman -U`, outside `omarchy update`: safe, but optional; `omarchy update` is the way. The Rex package brings the `xterm-rex` terminfo and an ssh guard (`/etc/ssh/ssh_config.d/50-rex.conf`), so `rex-terminfo` stays macOS's.
 - `rex-server`: `rex server install`, this account's server, started by a systemd user socket on the first connection, with lingering so it runs while logged out (`journalctl --user -u rex`).
 
 Then, by hand, in rex-rune (the app launcher's "Rex Rune"; Super+Enter stays kitty):
