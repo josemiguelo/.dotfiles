@@ -39,11 +39,14 @@ export const rexRune = program("rex-rune", {
 });
 
 // This account's own server, as the Mac app's: a systemd user socket that
-// starts it on the first connection, and lingering, so it runs while logged out.
+// starts it on the first connection, and lingering, so it runs while logged out
+// (the Mac app's connection needs it). Where lingering is refused, install still
+// enables the socket, and the check keeps failing until an admin allows it.
 export const rexServer = script("rex-server", {
   description: "Rex's server for this account, started by its socket",
   runCommand: "rex server install",
-  checkCommand: "systemctl --user is-enabled --quiet rex.socket",
+  checkCommand:
+    'systemctl --user is-enabled --quiet rex.socket && [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ]',
   runAfter: [rex],
   canWait: "Rex is on trial beside kitty and tmux, and nothing else needs it",
 });
