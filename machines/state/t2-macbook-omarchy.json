@@ -4,8 +4,8 @@
   "os": "linux",
   "distro": "omarchy",
   "arch": "x86_64",
-  "toolVersion": "1.0.0",
-  "updatedAt": "2026-11-27T22:08:30.005186974Z",
+  "toolVersion": "1.1.0",
+  "updatedAt": "2026-12-01T15:04:48.359874447Z",
   "programs": {
     "1password": {
       "status": "installed",
@@ -405,7 +405,7 @@
       "exitCode": 1
     },
     "dotfiles-push": {
-      "status": "pending",
+      "status": "done",
       "lastRun": "2026-11-27T22:07:58.849450911Z",
       "exitCode": 1
     },
@@ -872,6 +872,11 @@
       "reason": null
     },
     "nvim": {
+      "status": "applied",
+      "files": [],
+      "reason": null
+    },
+    "rex": {
       "status": "applied",
       "files": [],
       "reason": null
