@@ -1,12 +1,14 @@
 -- Rex with its own keys, plus only what it lacks: ctrl+h/j/k/l across Neovim
 -- and panes, a scratch terminal on one key, and the workmux dashboard in the
 -- command palette; project.lua opens worktrees and directories, palette.lua adds
--- the command palette's commands. The server reads these files: after a change,
--- run `rex config reload`. A shortcut set in the app wins over them.
+-- the command palette's commands, keys.lua has the keys that differ on Linux
+-- (rex-rune). The server reads these files: after a change, run
+-- `rex config reload`. A shortcut set in the app wins over them.
 
 local terminal = "com.superlogical.terminal"
 local shell = terminal .. ".shell"
 local home = os.getenv("HOME")
+local keys = require("keys")
 
 -- The process in front in a block: its name and cwd. Empty when Rex can't say.
 local function foreground(block_id)
@@ -91,9 +93,9 @@ rex.action({
 
 -- ctrl+h/j/k/l move between panes, as vim-tmux-navigator: Neovim and fzf get
 -- the key instead, and Neovim moves on to the next pane from its edge
--- (nvim's features/tmux.lua).
+-- (nvim's features/tmux.lua). On Linux not k: rex-rune keeps ctrl+k.
 local takes_the_key = { nvim = true, vim = true, view = true, nvimdiff = true, vimdiff = true, fzf = true }
-for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+for key, direction in pairs(keys.navigate) do
   rex.bind("ctrl+" .. key, function(ctx)
     if takes_the_key[foreground(ctx.block_id).name or ""] then
       return false

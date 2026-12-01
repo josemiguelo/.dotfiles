@@ -141,10 +141,13 @@ _start_dotfiles_change_rex_send() {
   fi
 }
 
-# Switching what the app shows needs Rex's Remote Control.
+# Switching what the app shows needs Rex's Remote Control. The session switcher
+# is cmd+k in the Mac app, ctrl+k in rex-rune on Linux.
 _start_dotfiles_change_rex_go() {
+  local key=ctrl+k
+  [[ $OSTYPE == darwin* ]] && key=cmd+k
   rex do session.select session_id=$1 >/dev/null 2>&1 ||
-    print -u2 "start-dotfiles-change: the session is open: switch to it with cmd+k (switching from here needs Remote Control, in Rex's settings)"
+    print -u2 "start-dotfiles-change: the session is open: switch to it with $key (switching from here needs Remote Control, in Rex's settings)"
 }
 
 emulate -L zsh

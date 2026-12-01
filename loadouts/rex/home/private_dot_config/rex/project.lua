@@ -1,6 +1,7 @@
--- "Open Project…" (ctrl+cmd+a, kitty's key for tmux-attach): a worktree of the
--- focused pane's repo, or one of zoxide's directories, as its own session. What
--- already has a session is left out: cmd+k and cmd+p switch to those.
+-- "Open Project…" (ctrl+cmd+a, kitty's key for tmux-attach; ctrl+shift+a in
+-- rex-rune, keys.lua): a worktree of the focused pane's repo, or one of zoxide's
+-- directories, as its own session. What already has a session is left out: the
+-- session switcher (cmd+k, ctrl+k in rex-rune) goes to those.
 -- ~/.local/bin/rex-open finds and opens them.
 
 local terminal = "com.superlogical.terminal"
@@ -85,4 +86,4 @@ rex.action({
     end
   end,
 })
-rex.bind("ctrl+cmd+a", "open_project")
+rex.bind(require("keys").open_project, "open_project")

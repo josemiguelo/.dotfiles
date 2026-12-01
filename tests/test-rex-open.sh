@@ -87,7 +87,8 @@ contains "$(log)" "[session_id=session:old]" "shows it"
 
 reset; touch "$WORK/no-remote"
 run dir "$WORK/plain"; eq "$?" "1" "switching refused: fails, so the message stays"
-contains "$(cat "$WORK/err")" "switch to it with cmd+k" "switching refused: says how to switch"
+[[ "$OSTYPE" == darwin* ]] && key=cmd+k || key=ctrl+k
+contains "$(cat "$WORK/err")" "switch to it with $key" "switching refused: says how to switch, with this OS's key"
 
 reset
 cat > "$H/.config/tmuxinator/named.yml" <<EOF

@@ -111,6 +111,11 @@ new_session() {
   printf '%s\n' "$id"
 }
 
+# The session switcher's key: the Mac app's, or rex-rune's on Linux.
+switch_key() {
+  [[ "$OSTYPE" == darwin* ]] && echo cmd+k || echo ctrl+k
+}
+
 # Shows <path>'s session. Switching what the app shows needs Rex's Remote Control.
 open_dir() {
   local path="$1" label id
@@ -120,7 +125,7 @@ open_dir() {
     id=$(new_session "$path" "$label") || return
   fi
   rex do session.select session_id="$id" >/dev/null 2>&1 || {
-    echo "rex-open: '$label' is open: switch to it with cmd+k (switching from here needs Remote Control)" >&2
+    echo "rex-open: '$label' is open: switch to it with $(switch_key) (switching from here needs Remote Control)" >&2
     return 1
   }
 }

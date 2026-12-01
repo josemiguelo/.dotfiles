@@ -120,7 +120,8 @@ eq "$(cat "$FOLDER/.claude/rex-session")" "session:new" "and its id replaces the
 reset; touch "$WORK/no-remote"
 run "" block:1
 eq "$?" "0" "switching refused: not a failure"
-contains "$(cat "$WORK/out")" "switch to it with cmd+k" "switching refused: says how to switch"
+[[ $OSTYPE == darwin* ]] && key=cmd+k || key=ctrl+k
+contains "$(cat "$WORK/out")" "switch to it with $key" "switching refused: says how to switch, with this OS's key"
 
 ### an open Rex session ###
 echo "Rex: a session already open"
