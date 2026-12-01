@@ -52,11 +52,11 @@ Rex keeps its own keys (tmux's aren't mirrored). The Mac app: `cmd+p` goes to an
 | `ctrl+h/j/k/l` | `ctrl+h/j/l` | Move between Neovim's splits and Rex's panes (Neovim's side: `features/tmux.lua`). Not `ctrl+k` on Linux: it stays rex-rune's session switcher, and doesn't reach Neovim |
 | `ctrl+t` | `ctrl+t` | The tab's floating scratch terminal |
 | `ctrl+cmd+a` | `ctrl+shift+a` | "Open Project…": a worktree or a zoxide directory as its own session (`rex-open`); a tmuxinator layout for it becomes tabs (only root and each window's command are read) |
-| `ctrl+alt+t` | `ctrl+alt+t` | "Find Tab…" (`find_tab.lua`): every tab of every session, on this server and on the hosts `rex hosts` lists (a host's, behind its name), in one list, filtered by title as you type, so the second "agent" tab is one row down (go-to-anything mixes in sessions and processes). `ctrl+alt+t` is untested on rex-rune |
+| `ctrl+cmd+t` | `ctrl+alt+t` | "Find Tab…" (`find_tab.lua`): every tab of every session, on this server and on the hosts `rex hosts` lists (a host's, behind its name), in one list, filtered by title as you type, so the second "agent" tab is one row down (go-to-anything mixes in sessions and processes). `ctrl+alt+t` is untested on rex-rune (on Linux `cmd` is Super, which Hyprland keeps, so `alt` stands in for it) |
 
 In the command palette: "Workmux Dashboard", and each line of the command palette's registry (`commands` and `commands.local`), run in a floating terminal over the tab (a fifth field, `Question|Question`, makes Rex ask each on its own, in an input with that title, and pass the answers as the arguments). A registry change needs `rex config reload`.
 
-`ctrl+h/j/k/l`, `ctrl+t` and `ctrl+alt+t` don't reach shells and other programs in Rex (Neovim and fzf still get `ctrl+h/j/k/l`).
+`ctrl+h/j/k/l`, `ctrl+t` and "Find Tab…"'s key don't reach shells and other programs in Rex (Neovim and fzf still get `ctrl+h/j/k/l`).
 
 ## workmux and the shell
 
