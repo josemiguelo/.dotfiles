@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.1.0",
-  "sources": "6eadcb117750e403f2ab3cf41ac5bf1fb74481593ac6b21566b35360c7d5e190",
+  "sources": "5db12a0a71a3a5f76db25dbeb1b09ba8a42037a798695edf443db5c599e15f07",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -110,6 +110,7 @@
         "loadouts/raycast/raycast.loadout.ts",
         "loadouts/repos/.loadout/bare-repos.rules.ts",
         "loadouts/repos/repos.loadout.ts",
+        "loadouts/rex/rex.loadout.ts",
         "loadouts/ripgrep/ripgrep.loadout.ts",
         "loadouts/rtkit/rtkit.loadout.ts",
         "loadouts/scrcpy/scrcpy.loadout.ts",
@@ -1602,6 +1603,12 @@
           "programs.tpack"
         ],
         "origin": "loadouts/tmux"
+      },
+      "rex-terminfo": {
+        "description": "Rex's terminal type and its ssh guard",
+        "module": ".loadout/terminfo.ts",
+        "later": "Rex is installed by hand, and nothing else needs it",
+        "origin": "loadouts/rex"
       },
       "setup-completions": {
         "description": "shell completions",

@@ -37,6 +37,7 @@ import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
 import { raycast } from "#tool/raycast/raycast";
 import { tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
+import { rexTerminfo } from "#tool/rex/rex";
 import { workmux, workmuxSetup } from "#tool/workmux/workmux";
 import { downloadFonts } from "#tool/fonts/fonts";
 import { everydayCli, shellScripts } from "./shared.loadout.ts";
@@ -94,5 +95,6 @@ export const macos = profile<Data>("macos", {
     javaMacosIntegration,
     androidSdk,
     tmuxPlugins,
+    rexTerminfo,
   ],
 });

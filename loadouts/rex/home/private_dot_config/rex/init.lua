@@ -1,0 +1,103 @@
+-- Rex with its own keys, plus only what it lacks: ctrl+h/j/k/l across Neovim
+-- and panes, a scratch terminal on one key, and the workmux dashboard in the
+-- command palette. The server reads this file: after a change, run
+-- `rex config reload`. A shortcut set in the app wins over it.
+
+local terminal = "com.superlogical.terminal"
+local shell = terminal .. ".shell"
+local home = os.getenv("HOME")
+
+-- The process in front in a block: its name and cwd. Empty when Rex can't say.
+local function foreground(block_id)
+  local process = rex.block.call(terminal, "process", { block_id = block_id })
+  return type(process) == "table" and process.foreground or {}
+end
+
+local function active_window(session_id)
+  local view, err = rex.session.view({ session_id = session_id })
+  if not view then
+    error(err, 0)
+  end
+  for _, window in ipairs(view.windows or {}) do
+    if window.window_id == view.active_window_id then
+      return window
+    end
+  end
+end
+
+-- ctrl+t: the tab's floating scratch terminal, as tmux-floating-scratchpad's,
+-- one per tab here. Shows it, or hides it when it has the focus.
+rex.action({
+  name = "scratch",
+  title = "Toggle the Scratch Terminal",
+  run = function(ctx)
+    local window = active_window(ctx.session_id)
+    for _, layer in ipairs(window and window.layers or {}) do
+      for _, block in ipairs(layer.kind == "floating" and layer.blocks or {}) do
+        if block.label == "scratch" then
+          local shown = layer.state ~= "minimized" and window.focused_block_id == block.block_id
+          local _, err = rex.session.set_layer_state({
+            session_id = ctx.session_id,
+            layer_id = layer.layer_id,
+            state = shown and "minimized" or "normal",
+            focus = not shown,
+          })
+          if err then
+            error(err, 0)
+          end
+          return
+        end
+      end
+    end
+    local node = rex.layout.block({ flavor = shell, options = { cwd = foreground(ctx.block_id).cwd or home } })
+    node.block.label = "scratch"
+    local _, err = rex.session.new_layer({
+      session_id = ctx.session_id,
+      bounds = { 0.05, 0.05, 0.9, 0.9 },
+      focus = true,
+      layout = node,
+    })
+    if err then
+      error(err, 0)
+    end
+  end,
+})
+rex.bind("ctrl+t", "scratch")
+
+-- The workmux dashboard over the whole tab; it closes when the dashboard does
+-- (q, or jumping to an agent). No key: it's in the command palette.
+rex.action({
+  name = "workmux_dashboard",
+  title = "Workmux Dashboard",
+  run = function(ctx)
+    local _, err = rex.session.new_layer({
+      session_id = ctx.session_id,
+      bounds = { 0, 0, 1, 1 },
+      focus = true,
+      layout = rex.layout.block({
+        flavor = shell,
+        options = {
+          cwd = foreground(ctx.block_id).cwd or home,
+          command = { home .. "/.local/bin/workmux-dashboard" },
+        },
+      }),
+    })
+    if err then
+      error(err, 0)
+    end
+  end,
+})
+
+-- ctrl+h/j/k/l move between panes, as vim-tmux-navigator: Neovim and fzf get
+-- the key instead, and Neovim moves on to the next pane from its edge
+-- (nvim's features/tmux.lua).
+local takes_the_key = { nvim = true, vim = true, view = true, nvimdiff = true, vimdiff = true, fzf = true }
+for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+  rex.bind("ctrl+" .. key, function(ctx)
+    if takes_the_key[foreground(ctx.block_id).name or ""] then
+      return false
+    end
+    rex.session.focus_direction({ session_id = ctx.session_id, direction = direction, wrap = true })
+    return true
+  end)
+end
