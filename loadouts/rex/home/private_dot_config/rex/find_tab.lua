@@ -5,11 +5,43 @@
 --
 --   rex do find_tab
 --   init.lua binds it to keys.find_tab (keys.lua)
---
--- A script's calls can only see the session its stream is attached to
--- (`session.view` of another one fails with 409 "stream is not attached"), so
--- each session is attached to for its view, and the action's own is attached
--- again at the end.
+
+-- The most tabs read from one session when it can't be viewed.
+local MAX_TABS = 64
+
+-- A session's tabs: a list of { window_id, label }, and which one is showing
+-- (nil when unknown). `session.view` only works for a session the caller is
+-- attached to: that is the action's own, and in a script (`rex do`) the one it
+-- is attached to; for any other it fails with 409 "stream is not attached".
+-- The others' tabs come from `target.resolve`, which looks windows up by
+-- position, and doesn't know which one is showing.
+local function tabs_of(api, session_id)
+  local view = api.session.view({ session_id = session_id })
+  if view then
+    return view.windows or {}, view.active_window_id
+  end
+
+  local positions = {}
+  for i = 1, MAX_TABS do
+    positions[i] = tostring(i)
+  end
+  local found, err = api.call("target.resolve", {
+    kinds = { "window" },
+    queries = positions,
+    scope = { session = session_id },
+  })
+  if not found then
+    return nil, nil, err
+  end
+  local windows = {}
+  for _, result in ipairs(found.results or {}) do
+    if result.status ~= "resolved" then
+      break
+    end
+    windows[#windows + 1] = { window_id = result.target.window_id, label = result.target.label }
+  end
+  return windows
+end
 
 -- The tabs of one server's sessions, added to `items` (the rows) and `targets`
 -- (where each row goes). `host` is nil for this server. A session that can't be
@@ -22,13 +54,12 @@ local function add_tabs(host, ctx, items, targets)
     error(err or "session.list failed", 0)
   end
   for _, session in ipairs(listing.sessions or {}) do
-    local attached, attach_err = api.session.attach({ session_id = session.session_id })
-    local view = attached and attached.view
-    if not view then
-      rex.log("warn", "find_tab: skipped session " .. session.session_id .. ": " .. tostring(attach_err))
+    local windows, active_window_id, tabs_err = tabs_of(api, session.session_id)
+    if not windows then
+      rex.log("warn", "find_tab: skipped session " .. session.session_id .. ": " .. tostring(tabs_err))
     end
-    for _, window in ipairs(view and view.windows or {}) do
-      local current = host == nil and session.session_id == ctx.session_id and window.window_id == view.active_window_id
+    for _, window in ipairs(windows or {}) do
+      local current = host == nil and session.session_id == ctx.session_id and window.window_id == active_window_id
       local label = type(window.label) == "string" and window.label ~= "" and window.label or "(untitled)"
       local id = (host or "") .. "|" .. window.window_id
       items[#items + 1] = {
@@ -49,21 +80,15 @@ rex.action({
   run = function(ctx)
     local items, targets = {}, {}
 
-    -- This server's own tabs: failing here is an error, after the action's own
-    -- session is attached again.
-    local home = ctx.session_id or rex.session_id
-    local ok, err = pcall(add_tabs, nil, ctx, items, targets)
-    rex.session.attach({ session_id = home })
-    if not ok then
-      error(err, 0)
-    end
+    -- This server's own tabs: failing here is an error.
+    add_tabs(nil, ctx, items, targets)
 
     -- A host that can't be reached or listed is skipped, not an error: the
     -- other tabs still show.
     for _, host in ipairs(rex.servers()) do
-      local host_ok, host_err = pcall(add_tabs, host, ctx, items, targets)
-      if not host_ok then
-        rex.log("warn", "find_tab: skipped host " .. host .. ": " .. tostring(host_err))
+      local ok, err = pcall(add_tabs, host, ctx, items, targets)
+      if not ok then
+        rex.log("warn", "find_tab: skipped host " .. host .. ": " .. tostring(err))
       end
     end
 
