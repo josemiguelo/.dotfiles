@@ -104,18 +104,18 @@ zcache atuin atuin init zsh --disable-up-arrow --disable-ai
 
 # Publish whether this pane's shell is idle at a prompt, for automation that
 # types into a pane (a Neovim plugin's task runner, say) to wait on. Each pane gets
-# a file named by $TMUX_PANE holding "idle" from the first prompt on, and
-# "busy" while a command runs. A `tmux wait-for` latch was tried first, but
+# a file named by $TMUX_PANE, or $REX_BLOCK in a Rex terminal outside tmux,
+# holding "idle" from the first prompt on, and "busy" while a command runs. A `tmux wait-for` latch was tried first, but
 # it is consumed by one waiter and never fires again, so a later send would
 # hang. This is a flag that can be read any number of times.
 #
 # Builtins only (print, no forks per prompt), and nothing is typed into the
 # pane. The file goes under /tmp, not $TMPDIR: a tmux server's environment
 # may not carry the same $TMPDIR as the process that reads the file.
-if [[ -n "$TMUX_PANE" ]]; then
+if [[ -n "${TMUX_PANE:-$REX_BLOCK}" ]]; then
   _pane_state_dir=/tmp/pane-shell-state-$UID
   [[ -d $_pane_state_dir ]] || mkdir -p $_pane_state_dir
-  _pane_state_file=$_pane_state_dir/$TMUX_PANE
+  _pane_state_file=$_pane_state_dir/${TMUX_PANE:-$REX_BLOCK}
   _pane_state_precmd() { print -r -- idle >| $_pane_state_file }
   _pane_state_preexec() { print -r -- busy >| $_pane_state_file }
   _pane_state_exit() { command rm -f $_pane_state_file }

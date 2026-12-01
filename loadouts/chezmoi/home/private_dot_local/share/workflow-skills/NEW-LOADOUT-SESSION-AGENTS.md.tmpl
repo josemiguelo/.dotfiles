@@ -4,11 +4,17 @@
 # Loadout session
 
 This folder is a scratch session opened by `start-dotfiles-change`. You run in the
-`agent` window of a tmux session named after it, and you do the work
-yourself, in the repos below. This session's settings already let you read
+`agent` window of a session named after it (see "tmux or Rex"), and you do the
+work yourself, in the repos below. This session's settings already let you read
 them and edit their worktrees, so nothing needs adding: you open what a
 request needs, when it needs it. Work this way from the first message on;
 nobody will ask for it by name.
+
+## tmux or Rex
+
+The session is Rex's when this folder (the one holding this file) has
+`.claude/rex-session`, which holds the session's id; it is tmux's otherwise.
+Where this file says window, in Rex that is a tab.
 
 ## Where a request goes
 
@@ -77,10 +83,17 @@ end.{{ end }}
    name: `loadouts kitty-dashboard-key`, or `wiki kitty-dashboard-key` for the
    wiki part of the same feature. The prefix tells the repos apart, and the
    feature name matches the worktree.
+   In tmux:
    ```bash
    tmux list-windows -F '#W'                                   # taken already?
    w=$(tmux new-window -d -P -F '#{window_id}' -n "<prefix> <feature>" -c ~/.local/share/chezmoi__worktrees/<feature>)
    tmux send-keys -t "$w" 'nvim -c G' Enter
+   ```
+   In Rex:
+   ```bash
+   s=$(cat <this folder>/.claude/rex-session)
+   rex window ls -s "$s"                                       # taken already?
+   rex window new -s "$s" "<prefix> <feature>" -c ~/.local/share/chezmoi__worktrees/<feature> --focus=false --interactive -- zsh -c 'nvim -c G; exec zsh'
    ```
 4. **Work there**: read and edit its files by their full paths, run its
    commands with `cd <worktree> && …`. Say which worktree and window you
@@ -111,9 +124,11 @@ worktree the feature touched in this session, in this order:
    unpushed, warn the user and stop.
 5. **Clean up**, only once every touched worktree has passed steps 1 to 4:
    remove each worktree the way the repo's `AGENTS.md` says, then remove this
-   session's folder and kill the tmux session this agent runs in, in one
-   command and in that order (`rm -rf <folder> && tmux kill-session -t
-   <session>`): killing the session ends this agent, so nothing after it runs.
+   session's folder and kill the session this agent runs in, in one command
+   and in that order: in tmux `rm -rf <folder> && tmux kill-session -t
+   <session>`; in Rex, whose id file goes with the folder, `s=$(cat
+   <folder>/.claude/rex-session) && rm -rf <folder> && rex kill "$s"`.
+   Killing the session ends this agent, so nothing after it runs.
 
 If any worktree fails a step, warn the user with the full list of what is
 blocking (uncommitted, unpushed, unmerged), and remove nothing: the user may

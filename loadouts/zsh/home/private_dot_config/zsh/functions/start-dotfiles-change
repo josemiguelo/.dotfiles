@@ -5,11 +5,15 @@
 # Code reads it at every start there, so it applies from the first message)
 # and NEW-LOADOUT-SESSION-SETTINGS.json as .claude/settings.local.json (read
 # and edit access to those repos, granted before claude starts: a session
-# can't grant itself permissions). Then opens a tmux session named after the
-# folder with one window, `agent`, running a new claude. Copies, not links: a
-# try folder is self-contained. Run again on the same folder, it goes back to
-# its session. -p is claude's first message; for a session already open,
+# can't grant itself permissions). Then opens a session named after the folder
+# with one window (a Rex tab), `agent`, running a new claude: a Rex session in a
+# Rex terminal that isn't running tmux, a tmux one anywhere else. Copies, not
+# links: a try folder is self-contained. Run again on the same folder, it goes
+# back to its session. -p is claude's first message; for a session already open,
 # it's pasted into the agent window, only while claude is what runs there.
+#
+# A Rex session's id is kept in .claude/rex-session: Rex's labels aren't unique,
+# and the session's AGENTS.md tells which of the two it's in by that file.
 #
 # The helpers below are defined on each call (zfunctions autoloads this
 # file's own name only); the _start_dotfiles_change_ prefix keeps them out of the way.
@@ -31,33 +35,44 @@ _start_dotfiles_change_prepare() {
 }
 
 # Prints the session name for the current folder: its name without try's
-# date (tmux names can't hold '.' or ':'). A session of that name from
-# another folder (the same name, another day) keeps the date on this one.
+# date (tmux names can't hold '.' or ':'). When <taken> says a session of that
+# name is another folder's (the same name, another day), this one keeps the date.
+# Usage: _start_dotfiles_change_name <taken>
 _start_dotfiles_change_name() {
   local dated=${${PWD:t}//[.:]/-}
   local name=${dated#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}
   [[ -n $name ]] || name=$dated
-  if tmux has-session -t "=$name" 2>/dev/null &&
-    [[ $(tmux display-message -p -t "=${name}:" '#{session_path}') != $PWD ]]; then
-    name=$dated
-  fi
+  $1 $name && name=$dated
   print -r -- $name
+}
+
+_start_dotfiles_change_taken() {
+  tmux has-session -t "=$1" 2>/dev/null &&
+    [[ $(tmux display-message -p -t "=${1}:" '#{session_path}') != $PWD ]]
+}
+
+# What the agent window runs: claude, with <prompt> as its first message. The
+# prompt goes through a file: no quoting survives two shells intact. The window
+# outlives claude: quitting it leaves a shell in the folder.
+_start_dotfiles_change_agent() {
+  local prompt=$1 agent=claude
+  if [[ -n $prompt ]]; then
+    print -r -- $prompt > .claude/start-prompt.md
+    agent='claude "$(cat .claude/start-prompt.md)"'
+  fi
+  print -r -- "$agent; exec ${SHELL:-zsh}"
 }
 
 # _start_dotfiles_change_open <name> [prompt]: the session, its one window running
 # claude in the current folder.
 _start_dotfiles_change_open() {
-  local name=$1 prompt=$2 agent=claude
+  local name=$1 prompt=$2
   # A server started here would keep this folder as its own cwd, and this
   # folder is removed when the feature is finished: start it from $HOME.
   ~/.local/bin/tmux-ensure-server
-  # The prompt goes through a file: no quoting survives two shells intact.
-  if [[ -n $prompt ]]; then
-    print -r -- $prompt > .claude/start-prompt.md
-    agent='claude "$(cat .claude/start-prompt.md)"'
-  fi
-  # The window outlives claude: quitting it leaves a shell in the folder.
-  tmux new-session -d -s $name -n agent -c $PWD "$agent; exec ${SHELL:-zsh}"
+  # The folder's session is tmux's from now on.
+  rm -f .claude/rex-session
+  tmux new-session -d -s $name -n agent -c $PWD "$(_start_dotfiles_change_agent $prompt)"
 }
 
 # _start_dotfiles_change_send <name> <prompt>: pastes the prompt into an open
@@ -87,13 +102,69 @@ _start_dotfiles_change_go() {
   tmux-goto "=$1"
 }
 
+# The same four for Rex.
+
+# This folder's Rex session id, while that session is open.
+_start_dotfiles_change_rex_session() {
+  [[ -r .claude/rex-session ]] || return 1
+  local id=$(<.claude/rex-session)
+  [[ -n $id ]] && rex api call -s $id session.view >/dev/null 2>&1 || return 1
+  print -r -- $id
+}
+
+# Any open session of that label is another folder's: this one's is known by id.
+_start_dotfiles_change_rex_taken() {
+  rex ls --json | jq -e --arg name $1 'any(.sessions[]; .label == $name)' >/dev/null
+}
+
+# --interactive: claude gets what a shell has (PATH, workmux's backend), from zshrc.
+_start_dotfiles_change_rex_open() {
+  local name=$1 prompt=$2 created
+  created=$(rex new $name -c $PWD --window agent --interactive --json -- \
+    zsh -c "$(_start_dotfiles_change_agent $prompt)") || return
+  jq -er .session_id <<<$created >| .claude/rex-session
+}
+
+# Sent between the bracketed-paste markers, so a newline doesn't submit; the
+# Enter follows on its own. Every call names the session with -s: run from a Rex
+# terminal, rex looks for a block in that terminal's session only.
+_start_dotfiles_change_rex_send() {
+  local session=$1 prompt=$2 block pid
+  block=$(rex api call -s $session session.view |
+    jq -r 'first(.windows[] | select(.label == "agent") | .focused_block_id) // empty')
+  [[ -n $block ]] && pid=$(rex block call -s $session -b $block process | jq -r '.child.pid // empty')
+  if [[ -n $pid ]] && pgrep -x -P $pid claude >/dev/null; then
+    rex send -s $session -b $block -- $'\e[200~'$prompt$'\e[201~' &&
+      rex send -s $session -b $block -- $'\r'
+  else
+    print -u2 "start-dotfiles-change: claude isn't running in the session's agent window -- prompt not sent"
+  fi
+}
+
+# Switching what the app shows needs Rex's Remote Control.
+_start_dotfiles_change_rex_go() {
+  rex do session.select session_id=$1 >/dev/null 2>&1 ||
+    print -u2 "start-dotfiles-change: the session is open: switch to it with cmd+k (switching from here needs Remote Control, in Rex's settings)"
+}
+
 emulate -L zsh
 local -a prompt_opt
 zparseopts -D -E -F -- p:=prompt_opt || return
 local prompt=${${prompt_opt[-1]}#-p}
 try "$@" || return
 _start_dotfiles_change_prepare || return
-local name=$(_start_dotfiles_change_name)
+if [[ -z $TMUX && -n $REX_BLOCK ]]; then
+  local session
+  if ! session=$(_start_dotfiles_change_rex_session); then
+    _start_dotfiles_change_rex_open $(_start_dotfiles_change_name _start_dotfiles_change_rex_taken) $prompt || return
+    session=$(<.claude/rex-session)
+  elif [[ -n $prompt ]]; then
+    _start_dotfiles_change_rex_send $session $prompt
+  fi
+  _start_dotfiles_change_rex_go $session
+  return
+fi
+local name=$(_start_dotfiles_change_name _start_dotfiles_change_taken)
 if ! tmux has-session -t "=$name" 2>/dev/null; then
   _start_dotfiles_change_open $name $prompt
 elif [[ -n $prompt ]]; then
