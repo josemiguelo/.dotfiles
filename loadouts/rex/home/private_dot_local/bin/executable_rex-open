@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# What Rex's "Open Project…" (~/.config/rex/project.lua) lists and opens:
+# the worktrees of a repo and zoxide's directories, each as its own session.
+#
+#   rex-open list <cwd>       candidates, one per line, by tabs: kind (worktree
+#                             or dir), path, the session's label, a subtitle
+#   rex-open worktree <path>  the worktree's workmux session
+#   rex-open dir <path>       the directory's session, made if it has none
+#
+# `list` runs from the Rex server, which has no shell's PATH and no rex on it;
+# the other two run in a Rex terminal. A directory with a tmuxinator layout (its
+# own .tmuxinator.yml, or ~/.config/tmuxinator/<label>.yml, the ones tmux-attach
+# uses) gets that layout's windows as tabs. Only what those use is read: root,
+# and each window's command or root.
+
+. "$HOME/.local/lib/brew-prefix.sh"
+export PATH="$HOME/.local/bin:$BREW_PREFIX/bin:$PATH"
+
+# zoxide's frecency score below which a directory is left out, as tmux-attach.
+zoxide_min_score=2
+
+# A directory's session label: its name, as tmux-attach's session names.
+label_for() {
+  local name="${1##*/}"
+  printf '%s' "${name//[ .]/_}"
+}
+
+# The worktrees of the repo <cwd> is in. workmux's <repo>__worktrees folder is in
+# none, so ask a worktree inside it. The label is workmux's, "<project> <name>".
+list_worktrees() {
+  local cwd="$1" out child project path
+  out=$(git -C "$cwd" worktree list --porcelain 2>/dev/null)
+  if [[ -z "$out" && "$cwd" == *__worktrees ]]; then
+    for child in "$cwd"/*/; do
+      out=$(git -C "$child" worktree list --porcelain 2>/dev/null)
+      [[ -n "$out" ]] && break
+    done
+  fi
+  [[ -n "$out" ]] || return 0
+  project=$(awk '/^worktree /{print substr($0, 10); exit}' <<<"$out")
+  project="${project##*/}"
+  awk '/^worktree /{path = substr($0, 10)} /^branch /{print path}' <<<"$out" |
+    while IFS= read -r path; do
+      printf 'worktree\t%s\t%s\t%s\n' "$path" "$project ${path##*/}" "$path"
+    done
+}
+
+list_dirs() {
+  command -v zoxide >/dev/null || return 0
+  zoxide query -ls 2>/dev/null |
+    awk -v min="$zoxide_min_score" '$1 >= min { sub(/^ *[^ ]+ /, ""); print }' |
+    while IFS= read -r path; do
+      printf 'dir\t%s\t%s\t%s\n' "$path" "$(label_for "$path")" "$path"
+    done
+}
+
+# A path as a layout writes it, with ~ for the home folder.
+expand_home() {
+  printf '%s' "${1/#\~/$HOME}"
+}
+
+# The directory's layout file, if it has one.
+layout_for() {
+  local path="$1" label="$2" file
+  for file in "$path/.tmuxinator.yml" "$path/.tmuxinator.yaml" \
+    "$HOME/.config/tmuxinator/$label.yml" "$HOME/.config/tmuxinator/$label.yaml"; do
+    if [[ -f "$file" ]]; then
+      printf '%s' "$file"
+      return
+    fi
+  done
+}
+
+# The id of the open session labelled <label>, if any.
+session_id() {
+  rex ls --json | jq -r --arg label "$1" 'first(.sessions[] | select(.label == $label) | .session_id) // empty'
+}
+
+# Makes <path>'s session and prints its id: one tab, or the layout's.
+new_session() {
+  local path="$1" label="$2" file layout root count=0 i id name command window_root
+  file=$(layout_for "$path" "$label")
+  if [[ -n "$file" ]]; then
+    layout=$(yq -o=json '.' "$file") || return
+    count=$(jq '.windows // [] | length' <<<"$layout")
+  fi
+  if ((count == 0)); then
+    rex new "$label" -c "$path" --json | jq -er .session_id
+    return
+  fi
+  root=$(expand_home "$(jq -r '.root // empty' <<<"$layout")")
+  for ((i = 0; i < count; i++)); do
+    # A window is "name: command", "name:" or "name: {root: …}".
+    name=$(jq -r ".windows[$i] | to_entries[0].key" <<<"$layout")
+    command=$(jq -r ".windows[$i] | to_entries[0].value | strings" <<<"$layout")
+    window_root=$(expand_home "$(jq -r ".windows[$i] | to_entries[0].value | objects | .root // empty" <<<"$layout")")
+    local args=(-c "${window_root:-${root:-$path}}")
+    # The tab outlives its command, as a tmuxinator window does. --interactive:
+    # the command gets what a shell has, from zshrc.
+    local run=()
+    if [[ -n "$command" ]]; then
+      args+=(--interactive)
+      run=(-- zsh -c "$command; exec ${SHELL:-zsh}")
+    fi
+    if ((i == 0)); then
+      id=$(rex new "$label" --window "$name" "${args[@]}" --json "${run[@]}" | jq -er .session_id) || return
+    else
+      rex window new -s "$id" "$name" "${args[@]}" --focus=false "${run[@]}" >/dev/null || return
+    fi
+  done
+  printf '%s\n' "$id"
+}
+
+# Shows <path>'s session. Switching what the app shows needs Rex's Remote Control.
+open_dir() {
+  local path="$1" label id
+  label=$(label_for "$path")
+  id=$(session_id "$label")
+  if [[ -z "$id" ]]; then
+    id=$(new_session "$path" "$label") || return
+  fi
+  rex do session.select session_id="$id" >/dev/null 2>&1 || {
+    echo "rex-open: '$label' is open: switch to it with cmd+k (switching from here needs Remote Control)" >&2
+    return 1
+  }
+}
+
+# workmux finds a project's .workmux.yaml from the cwd upward, so a worktree's
+# own file is passed with --config, as tmux-workmux-open does.
+open_worktree() {
+  local path="$1" config=()
+  [[ -f "$path/.workmux.yaml" ]] && config=(--config "$path/.workmux.yaml")
+  cd "$path" || return
+  WORKMUX_BACKEND=rex workmux open -s "${config[@]}" "${path##*/}"
+}
+
+main() {
+  case "$1" in
+  list)
+    list_worktrees "$2"
+    list_dirs
+    ;;
+  dir) open_dir "$2" ;;
+  worktree) open_worktree "$2" ;;
+  *)
+    echo "usage: rex-open list <cwd> | dir <path> | worktree <path>" >&2
+    return 2
+    ;;
+  esac
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+  status=$?
+  # In the floating terminal Rex opens it in, a failure stays on screen.
+  if ((status != 0)) && [[ -t 0 && "$1" != list ]]; then
+    read -r -p "press enter to close " _
+  fi
+  exit "$status"
+fi

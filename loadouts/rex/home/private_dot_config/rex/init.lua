@@ -1,7 +1,8 @@
 -- Rex with its own keys, plus only what it lacks: ctrl+h/j/k/l across Neovim
 -- and panes, a scratch terminal on one key, and the workmux dashboard in the
--- command palette. The server reads this file: after a change, run
--- `rex config reload`. A shortcut set in the app wins over it.
+-- command palette; project.lua opens worktrees and directories, palette.lua adds
+-- the command palette's commands. The server reads these files: after a change,
+-- run `rex config reload`. A shortcut set in the app wins over them.
 
 local terminal = "com.superlogical.terminal"
 local shell = terminal .. ".shell"
@@ -101,3 +102,6 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
     return true
   end)
 end
+
+require("project")
+require("palette")
