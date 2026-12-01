@@ -11,7 +11,8 @@
 // machine that install failed inside setup, which only says "opencode
 // --version failed" and fails the whole step. So install runs it once first,
 // its errors on screen: OpenCode installs on its own, or the run says why not.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname } from "node:path";
 import { $, outputOf, read } from "loadout/script";
 import { brewPrefix } from "#brew";
@@ -52,10 +53,11 @@ async function missing() {
     gaps.push(`missing hooks: ${COPILOT}/hooks/workmux-status.json`);
   }
   if (existsSync(OPENCODE)) {
-    // Older workmux wrote plugin/workmux-status.ts, newer plugins/workmux-status/:
-    // either will do.
-    if (!existsSync(`${OPENCODE}/plugin/workmux-status.ts`) && !existsSync(`${OPENCODE}/plugins/workmux-status`)) {
-      gaps.push(`missing hooks: ${OPENCODE}/plugins/workmux-status`);
+    // workmux has moved its plugin between versions (plugin/workmux-status.ts,
+    // plugins/workmux-status/, plugins/workmux-status.ts): any will do.
+    const plugins = ["plugin/workmux-status.ts", "plugins/workmux-status", "plugins/workmux-status.ts"];
+    if (!plugins.some((plugin) => existsSync(`${OPENCODE}/${plugin}`))) {
+      gaps.push(`missing hooks: ${OPENCODE}/plugins/workmux-status.ts`);
     }
     gaps.push(...skillsMissing(`${OPENCODE}/skills`));
   }
@@ -64,14 +66,35 @@ async function missing() {
   return gaps;
 }
 
+// macOS's script refuses a socket for its input, which is what Bun's "pipe" is,
+// so a shell's own pipe feeds it ($1: a folder for the marker, $2: the command).
+// The pipe stays open until script is gone: closed earlier, the terminal gets
+// its end of input before the answers are read. Nothing is written afterwards,
+// which would fail script.
+const MAC_TERMINAL = `done=$1/done
+{ printf 'y\\n%.0s' 1 2 3 4 5 6 7 8 9 10; while [ ! -e "$done" ]; do sleep 1; done; } |
+  { script -q /dev/null sh -c "$2"; code=$?; : >"$done"; exit "$code"; }`;
+
+async function onMacTerminal(command: string) {
+  const dir = mkdtempSync(`${tmpdir()}/workmux-setup-`);
+  try {
+    return await Bun.spawn(["sh", "-c", MAC_TERMINAL, "sh", dir, command], { env, stdin: "ignore", stdout: "inherit", stderr: "inherit" }).exited;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function onLinuxTerminal(command: string) {
+  const proc = Bun.spawn(["script", "-q", "-e", "-c", command, "/dev/null"], { env, stdin: "pipe", stdout: "inherit", stderr: "inherit" });
+  proc.stdin.write("y\n".repeat(10));
+  proc.stdin.end();
+  return proc.exited;
+}
+
 /** `workmux setup` asks before each part and only on a terminal: run in one (script), every question answered yes. */
 async function setupInTerminal() {
   const command = "workmux setup --hooks --skills";
-  const argv = process.platform === "darwin" ? ["script", "-q", "/dev/null", "sh", "-c", command] : ["script", "-q", "-e", "-c", command, "/dev/null"];
-  const proc = Bun.spawn(argv, { env, stdin: "pipe", stdout: "inherit", stderr: "inherit" });
-  proc.stdin.write("y\n".repeat(10));
-  proc.stdin.end();
-  const code = await proc.exited;
+  const code = await (process.platform === "darwin" ? onMacTerminal(command) : onLinuxTerminal(command));
   if (code !== 0) throw new Error(`workmux setup failed (exit ${code})`);
 }
 
