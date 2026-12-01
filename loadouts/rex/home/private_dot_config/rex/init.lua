@@ -1,10 +1,9 @@
 -- Rex with its own keys, plus only what it lacks: ctrl+h/j/k/l across Neovim
 -- and panes, a scratch terminal on one key, and the workmux dashboard in the
 -- command palette; project.lua opens worktrees and directories, palette.lua adds
--- the command palette's commands, find_tab.lua picks a tab across sessions,
--- keys.lua has the keys that differ on Linux (rex-rune). The server reads these
--- files: after a change, run `rex config reload`. A shortcut set in the app wins
--- over them.
+-- the command palette's commands, keys.lua has the keys that differ on Linux
+-- (rex-rune). The server reads these files: after a change, run `rex config
+-- reload`. A shortcut set in the app wins over them.
 
 local terminal = "com.superlogical.terminal"
 local shell = terminal .. ".shell"
@@ -108,5 +107,3 @@ end
 
 require("project")
 require("palette")
-require("find_tab")
-rex.bind(keys.find_tab, "find_tab")

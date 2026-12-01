@@ -10,8 +10,6 @@ local macos = uname ~= nil and uname.stdout:match("^Darwin") ~= nil
 return {
   -- "Open Project…" (project.lua).
   open_project = macos and "ctrl+cmd+a" or "ctrl+shift+a",
-  -- "Find Tab…" (find_tab.lua).
-  find_tab = macos and "ctrl+cmd+t" or "ctrl+alt+t",
   -- ctrl+<key> moves to the pane in that direction (init.lua).
   navigate = macos and { h = "left", j = "down", k = "up", l = "right" } or { h = "left", j = "down", l = "right" },
 }

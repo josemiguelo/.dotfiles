@@ -43,7 +43,7 @@ The keymap is probably the server's (as rex-rune's docs say for it; untested in 
 
 ## Config
 
-`~/.config/rex/` (`loadouts/rex/home/`): `init.lua`, `keys.lua`, `project.lua`, `palette.lua` and `find_tab.lua`. The server reads them: after a change, `rex config reload`. `rex config check <path>` validates a worktree's `init.lua` before it's applied. A shortcut set in the app wins over the files. rex-rune sends its own keys to the server's keymap, so `init.lua`'s bindings and actions work there too, above its defaults.
+`~/.config/rex/` (`loadouts/rex/home/`): `init.lua`, `keys.lua`, `project.lua` and `palette.lua`. The server reads them: after a change, `rex config reload`. `rex config check <path>` validates a worktree's `init.lua` before it's applied. A shortcut set in the app wins over the files. rex-rune sends its own keys to the server's keymap, so `init.lua`'s bindings and actions work there too, above its defaults.
 
 Rex keeps its own keys (tmux's aren't mirrored). The Mac app: `cmd+p` goes to anything, `cmd+k` switches session, `cmd+shift+p` is the command palette, `cmd+shift+c` enters copy mode (vim keys), `cmd+option+[` goes back to the previous pane. rex-rune puts its keys on Ctrl+Shift: `ctrl+k` switches session, `ctrl+shift+p` is the palette (commands, sessions and tabs), `ctrl+shift+x` enters copy mode; "Previous focus" is in the palette. Added here (`keys.lua` has the ones that differ, picked by `uname`: rex-rune reads `cmd` as Super, which Hyprland keeps, Super+Ctrl+A being Omarchy's Audio panel):
 
@@ -52,11 +52,10 @@ Rex keeps its own keys (tmux's aren't mirrored). The Mac app: `cmd+p` goes to an
 | `ctrl+h/j/k/l` | `ctrl+h/j/l` | Move between Neovim's splits and Rex's panes (Neovim's side: `features/tmux.lua`). Not `ctrl+k` on Linux: it stays rex-rune's session switcher, and doesn't reach Neovim |
 | `ctrl+t` | `ctrl+t` | The tab's floating scratch terminal |
 | `ctrl+cmd+a` | `ctrl+shift+a` | "Open Project…": a worktree or a zoxide directory as its own session (`rex-open`); a tmuxinator layout for it becomes tabs (only root and each window's command are read) |
-| `ctrl+cmd+t` | `ctrl+alt+t` | "Find Tab…" (`find_tab.lua`): every tab of every session, on this server and on the hosts `rex hosts` lists (a host's, behind its name), in one list, filtered by title as you type, so the second "agent" tab is one row down (go-to-anything mixes in sessions and processes). `ctrl+alt+t` is untested on rex-rune (on Linux `cmd` is Super, which Hyprland keeps, so `alt` stands in for it) |
 
 In the command palette: "Workmux Dashboard", and each line of the command palette's registry (`commands` and `commands.local`), run in a floating terminal over the tab (a fifth field, `Question|Question`, makes Rex ask each on its own, in an input with that title, and pass the answers as the arguments). A registry change needs `rex config reload`.
 
-`ctrl+h/j/k/l`, `ctrl+t` and "Find Tab…"'s key don't reach shells and other programs in Rex (Neovim and fzf still get `ctrl+h/j/k/l`).
+`ctrl+h/j/k/l` and `ctrl+t` don't reach shells and other programs in Rex (Neovim and fzf still get `ctrl+h/j/k/l`).
 
 ## workmux and the shell
 
