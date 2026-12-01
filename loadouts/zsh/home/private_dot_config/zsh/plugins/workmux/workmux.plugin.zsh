@@ -1,27 +1,28 @@
 (($+commands[workmux])) || return
 
-# Force the tmux backend for every workmux invocation, including
-# non-interactive ones that bypass the workmux() function below entirely
-# (e.g. a Neovim plugin's overseer tasks, which exec workmux directly). Without
-# this, workmux auto-detects the backend from $TMUX/$KITTY_WINDOW_ID/etc.,
-# and a process with no $TMUX (nvim running directly in a kitty tab, no
-# tmux involved at all) gets detected as "kitty" and refuses session mode
-# outright -- even though a tmux server is reachable on the default socket
-# regardless of what terminal launched the process. Harmless for the
-# interactive paths below: they only ever run `workmux add --headless ...`
-# (backend-check-exempt) or `command workmux add -s ...` from inside a branch
-# that already confirmed $TMUX is set, so this changes nothing for either of
-# them.
-export WORKMUX_BACKEND=tmux
+# Pick workmux's backend for every invocation, including non-interactive ones
+# that bypass the workmux() function below entirely (e.g. a Neovim plugin's
+# overseer tasks, which exec workmux directly): Rex in a Rex terminal that
+# isn't running tmux, tmux everywhere else. Left to itself, workmux detects the
+# backend from $TMUX/$KITTY_WINDOW_ID/etc., and a process with no $TMUX (nvim
+# running directly in a kitty tab, no tmux involved at all) gets detected as
+# "kitty" and refuses session mode outright -- even though a tmux server is
+# reachable on the default socket regardless of what terminal launched the
+# process. $TMUX wins over $REX_BLOCK: tmux inside a Rex terminal has both.
+if [[ -z "$TMUX" && -n "$REX_BLOCK" ]]; then
+  export WORKMUX_BACKEND=rex
+else
+  export WORKMUX_BACKEND=tmux
+fi
 
-# `workmux add`/`open` both refuse session mode outside tmux ("Session mode
-# ... only supported with tmux"), even though workmux is always used with
-# tmux sessions here. Wrap both specifically:
-# - open: outside tmux, hand off to tmux-workmux-open (shared with the
+# In tmux or a Rex terminal, `open` and `add` only need -s. Anywhere else the
+# backend is tmux, and `workmux add`/`open` both refuse session mode outside it
+# ("Session mode ... only supported with tmux"). Wrap both specifically:
+# - open: outside both, hand off to tmux-workmux-open (shared with the
 #   tmux-attach picker), which bootstraps into tmux to run it.
-# - add: outside tmux, do the slow part (checkout, hooks, file ops) headless
-#   under a gum spinner first — headless needs no tmux backend at all,
-#   sidestepping the error entirely — then hand off the same way.
+# - add: outside both, do the slow part (checkout, hooks, file ops) headless
+#   under a gum spinner first — headless needs no backend at all, sidestepping
+#   the error entirely — then hand off the same way.
 # Every other subcommand passes straight through.
 #
 # No `exec` anywhere in here: this function runs in the interactive shell's
@@ -41,7 +42,7 @@ workmux() {
     if [[ -n "$1" && "$1" != -* && "$*" != *--config* && -f "$PWD/$1/.workmux.yaml" ]]; then
       config_args=(--config "$PWD/$1/.workmux.yaml")
     fi
-    if [[ -n "$TMUX" ]]; then
+    if [[ -n "$TMUX" || -n "$REX_BLOCK" ]]; then
       # -s forces session mode; safe even though it's already the configured
       # default, and matches tmux-workmux-open's same defensive choice.
       command workmux open -s "${config_args[@]}" "$@"
@@ -53,7 +54,7 @@ workmux() {
   add)
     shift
 
-    if [[ -n "$TMUX" ]]; then
+    if [[ -n "$TMUX" || -n "$REX_BLOCK" ]]; then
       command workmux add -s "$@"
       return
     fi

@@ -39,6 +39,11 @@ bind -T copy-mode-vi v send -X begin-selection
 
 set -g allow-passthrough on
 
+# A server started from a Rex terminal inherits that shell's WORKMUX_BACKEND=rex
+# and hands it to every command that doesn't read zshrc (a pane started with its
+# own command, run-shell), whose agent status would then go to Rex.
+set-environment -g WORKMUX_BACKEND tmux
+
 run-shell "tmux set-option -g default-shell $(command -v zsh)"
 
 # give enough time to pick the fing pane
