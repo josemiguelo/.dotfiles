@@ -53,7 +53,7 @@ Rex keeps its own keys (tmux's aren't mirrored). The Mac app: `cmd+p` goes to an
 | `ctrl+t` | `ctrl+t` | The tab's floating scratch terminal |
 | `ctrl+cmd+a` | `ctrl+shift+a` | "Open Project…": a worktree or a zoxide directory as its own session (`rex-open`); a tmuxinator layout for it becomes tabs (only root and each window's command are read) |
 
-In the command palette: "Workmux Dashboard", and each line of the command palette's registry (`commands` and `commands.local`), run in a floating terminal over the tab. A registry change needs `rex config reload`.
+In the command palette: "Workmux Dashboard", and each line of the command palette's registry (`commands` and `commands.local`), run in a floating terminal over the tab (a fifth field, `Question|Question`, makes Rex ask each on its own, in an input with that title, and pass the answers as the arguments). A registry change needs `rex config reload`.
 
 `ctrl+h/j/k/l` and `ctrl+t` don't reach shells and other programs in Rex (Neovim and fzf still get `ctrl+h/j/k/l`).
 

@@ -4,5 +4,7 @@
 # after it in the palette is its arguments, as on a command line. A line may
 # carry a third tab-separated field, the command line to run instead of the
 # name, for an entry whose name is only a label. A fourth field, `no-args`, runs
-# it without asking for arguments.
+# it without asking for arguments. A fifth, `Worktree name|Branch name`, is for
+# Rex's palette only: it asks one question per name, each in its own titled
+# input, and passes the answers as the arguments (kitty's palette ignores it).
 start-dotfiles-change	A new dotfiles session		no-args

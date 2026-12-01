@@ -1,6 +1,7 @@
 -- The command palette's registry (~/.config/command-palette/commands and
 -- commands.local, the ones kitty's palette reads) as actions in Rex's own
--- palette. A command that takes arguments asks for them there; it then runs in
+-- palette. A command that takes arguments asks for them there (one question
+-- each, titled, when the line's fifth field lists them); it then runs in
 -- `zsh -ic`, in a floating terminal over the tab that stays up if it fails.
 -- The registry is read when the config loads: after changing it, run
 -- `rex config reload`.
@@ -37,7 +38,22 @@ local function run_in_terminal(ctx, command_line)
   end
 end
 
-local function register(name, description, command_line, mode)
+-- A fifth field, "Worktree name|Branch name": each is asked on its own, in
+-- Rex's input titled with it, and the answers go to the command as arguments in
+-- that order. Escape on any of them cancels. nil when the field is empty.
+local function questions(field)
+  local list = {}
+  for question in (field or ""):gmatch("[^|]+") do
+    list[#list + 1] = question
+  end
+  return #list > 0 and list or nil
+end
+
+local function shell_quote(word)
+  return "'" .. word:gsub("'", "'\\''") .. "'"
+end
+
+local function register(name, description, command_line, mode, asks)
   local slug = name:lower():gsub("[^a-z0-9]+", "_"):gsub("^_+", ""):gsub("_+$", "")
   rex.action({
     name = "cmd_" .. slug,
@@ -47,7 +63,17 @@ local function register(name, description, command_line, mode)
     args = { args = "string?" },
     run = function(ctx, args)
       local typed = args.args
-      if not typed and mode ~= "no-args" then
+      if not typed and asks then
+        local words = {}
+        for _, question in ipairs(asks) do
+          local answer = rex.ui.input({ title = question, placeholder = name })
+          if not answer or answer == "" then
+            return
+          end
+          words[#words + 1] = shell_quote(answer)
+        end
+        typed = table.concat(words, " ")
+      elseif not typed and mode ~= "no-args" then
         typed = rex.ui.input({ title = name, placeholder = description })
         if not typed then
           return
@@ -65,7 +91,7 @@ for _, path in ipairs({ registry, registry .. ".local" }) do
       if not line:match("^%s*#") and not line:match("^%s*$") then
         local field = fields(line)
         local command_line = field[3] ~= nil and field[3] ~= "" and field[3] or field[1]
-        register(field[1], field[2] or "", command_line, field[4])
+        register(field[1], field[2] or "", command_line, field[4], questions(field[5]))
       end
     end
     file:close()

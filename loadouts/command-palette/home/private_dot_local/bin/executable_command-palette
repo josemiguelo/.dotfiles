@@ -15,7 +15,8 @@
 # instead of the name (which is then just a label); the picker doesn't show it.
 # An optional fourth field, `<TAB>no-args`, runs the command at once, without
 # asking for arguments (leave the third field empty to keep the name:
-# `name<TAB>description<TAB><TAB>no-args`).
+# `name<TAB>description<TAB><TAB>no-args`). A fifth field, `Question|Question`,
+# is Rex's palette's (one titled input per question); this picker ignores it.
 # COMMAND_PALETTE_COMMANDS points at another file. `<registry>.local`, in no
 # repo, adds one machine's own commands (the work laptop's child repo deploys
 # its there).
