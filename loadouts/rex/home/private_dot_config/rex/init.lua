@@ -91,6 +91,30 @@ rex.action({
   end,
 })
 
+-- Toggle to the tab focused before this one, as tmux's last-window: the jump is
+-- a focus change itself, so pressing it again comes back. Navigate Back would
+-- need a Navigate Forward to undo it. Crosses sessions: the last tab may be in
+-- another one.
+rex.action({
+  name = "tab_last",
+  title = "Last Tab",
+  run = function(ctx)
+    local window = active_window(ctx.session_id)
+    local result, err = rex.call("focus_history.reverse", {
+      not_window_id = window and window.window_id,
+    })
+    if not result then
+      error(err, 0)
+    end
+    -- The server's focus moved, but the Mac app doesn't follow a change made by
+    -- an action (preview.36): have the app do the jump itself.
+    if result.reversed then
+      rex.client.queue("session.select", { session_id = result.session_id, window_id = result.window_id })
+    end
+  end,
+})
+rex.bind(keys.tab_last, "tab_last")
+
 -- ctrl+h/j/k/l move between panes, as vim-tmux-navigator: Neovim and fzf get
 -- the key instead, and Neovim moves on to the next pane from its edge
 -- (nvim's features/tmux.lua). On Linux not k: rex-rune keeps ctrl+k.

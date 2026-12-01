@@ -51,6 +51,7 @@ Rex keeps its own keys (tmux's aren't mirrored). The Mac app: `cmd+p` goes to an
 |---|---|---|
 | `ctrl+h/j/k/l` | `ctrl+h/j/l` | Move between Neovim's splits and Rex's panes (Neovim's side: `features/tmux.lua`). Not `ctrl+k` on Linux: it stays rex-rune's session switcher, and doesn't reach Neovim |
 | `ctrl+t` | `ctrl+t` | The tab's floating scratch terminal |
+| `ctrl+cmd+l` | `ctrl+shift+l` | "Last Tab": back to the tab focused before this one, across sessions, and again to return (tmux's last-window). The server's focus history moves, then the app is told to jump itself (`rex.client.queue`): the Mac app doesn't follow a focus change an action makes (preview.36). Navigate Back needs a Navigate Forward to undo it; this doesn't |
 | `ctrl+cmd+a` | `ctrl+shift+a` | "Open Project…": a worktree or a zoxide directory as its own session (`rex-open`); a tmuxinator layout for it becomes tabs (only root and each window's command are read) |
 
 In the command palette: "Workmux Dashboard", and each line of the command palette's registry (`commands` and `commands.local`), run in a floating terminal over the tab (a fifth field, `Question|Question`, makes Rex ask each on its own, in an input with that title, and pass the answers as the arguments). A registry change needs `rex config reload`.
