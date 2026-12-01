@@ -135,8 +135,8 @@ export const omarchyProfile = profile<Data>("omarchy", {
     // Apps the Omarchy way
     omarchy1password,
     onepasswordSignin,
-    // Waits on a new machine for the atuin login; only these machines share
-    // a history, so it's not in shared's lists.
+    // Waits on a new machine for the atuin login. A machine shares its
+    // history only if it lists this, so it's not in shared's lists.
     atuinLogin,
     omarchyVscode,
     omarchyBrave,
