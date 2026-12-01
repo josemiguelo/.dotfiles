@@ -83,11 +83,16 @@ workmux() {
   # they're done, and a Linux Rex server then kills the terminal's foreground
   # process group: workmux dies after its pre-remove hooks and leaves the
   # worktree and branch. setsid puts it in a session of its own, still on this
-  # terminal so its questions are answered here (Ctrl-C can't reach it). macOS's
-  # server spares it, and has no setsid.
+  # terminal so its questions are answered here. The terminal's Ctrl-C, Ctrl-\
+  # and Ctrl-Z would reach only the setsid waiting for it, and give the prompt
+  # back with workmux still reading the terminal: they're ignored, by setsid and
+  # by workmux after it (env's, since zsh starts a program with Ctrl-Z's signal
+  # back to its default even under `trap ''`). macOS's server spares it, and has
+  # no setsid.
   remove | rm | merge)
     if [[ -z "$TMUX" && -n "$REX_BLOCK" && "$OSTYPE" == linux* ]]; then
-      setsid -w "$(whence -p workmux)" "$@"
+      env --ignore-signal=INT --ignore-signal=QUIT --ignore-signal=TSTP \
+        setsid -w "$(whence -p workmux)" "$@"
     else
       command workmux "$@"
     fi

@@ -65,7 +65,7 @@ workmux drives Rex through its own backend (experimental, workmux 0.1.283 or new
 - `start-dotfiles-change` keeps a Rex session's id in its folder (`.claude/rex-session`), which is how the session's AGENTS.md knows which multiplexer it's in.
 - A Rex terminal's shell publishes the same idle flag as a tmux pane, named by `$REX_BLOCK` (`.zshrc`).
 - From a Rex terminal, `rex` looks for a block in that terminal's session only: name another session's with `-s`.
-- On Linux, `workmux remove` and `merge` from inside the session they remove run in a session of their own (`setsid`, in `workmux.plugin.zsh`): when the Rex session closes, the Linux server kills the terminal's foreground process group, which would end workmux after its pre-remove hooks and leave the worktree and branch (preview.26; macOS's server spares it). Still on the terminal, so their questions are answered there; Ctrl-C can't reach them.
+- On Linux, `workmux remove` and `merge` from inside the session they remove run in a session of their own (`setsid`, in `workmux.plugin.zsh`): when the Rex session closes, the Linux server kills the terminal's foreground process group, which would end workmux after its pre-remove hooks and leave the worktree and branch (preview.26; macOS's server spares it). Still on the terminal, so their questions are answered there. `Ctrl-C`, `Ctrl-\` and `Ctrl-Z` are ignored meanwhile: they'd stop only the `setsid` waiting for workmux and give the prompt back with workmux still reading the terminal.
 
 ## What rex-rune lacks
 

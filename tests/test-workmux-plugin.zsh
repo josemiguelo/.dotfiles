@@ -44,6 +44,8 @@ echo "\$*" >> "$WORKMUX_LOG"
 # Whether it runs in a session of its own (setsid), for remove and merge.
 if [[ "\$1" == remove || "\$1" == rm || "\$1" == merge ]]; then
   [[ "\$(ps -o sid= -p \$\$ | tr -d ' ')" == "\$\$" ]] && echo "own session" >> "$WORKMUX_LOG" || echo "shell's session" >> "$WORKMUX_LOG"
+  # And the signals it ignores (/proc's SigIgn mask), in a file of their own.
+  sed -n 's/^SigIgn:[[:space:]]*//p' /proc/\$\$/status > "$WORK/sigign" 2>/dev/null
 fi
 if [[ "\$*" == *"--headless"* ]]; then
   if [[ -n "\${WORKMUX_FAIL:-}" ]]; then
@@ -207,6 +209,12 @@ eq "$(cat "$WORKMUX_LOG")" "remove --force wm-a
 own session" "remove in a Rex terminal on Linux: forwarded, in its own session"
 
 : > "$WORKMUX_LOG"
+# SIGINT 2, SIGQUIT 3, SIGTSTP 20: the terminal's keys that would reach only setsid.
+ignores() { local m=$(( 16#$(cat "$WORK/sigign" 2>/dev/null || echo 0) )); (( m & (1 << ($1 - 1)) )); }
+ignores 2 && ignores 3 && ignores 20 && ok "remove in Rex on Linux: ignores Ctrl-C, Ctrl-\\ and Ctrl-Z" \
+  || bad "remove in Rex on Linux: ignores Ctrl-C, Ctrl-\\ and Ctrl-Z (SigIgn $(cat "$WORK/sigign" 2>/dev/null))"
+
+: > "$WORKMUX_LOG"
 REX="block:1" OS="linux-gnu" run "" rm wm-a </dev/null >/dev/null 2>&1
 eq "$(cat "$WORKMUX_LOG")" "rm wm-a
 own session" "rm, the same"
@@ -236,6 +244,8 @@ shell's session" "remove in tmux inside a Rex terminal: the shell's session"
 OS="linux-gnu" run "" remove wm-a </dev/null >/dev/null 2>&1
 eq "$(cat "$WORKMUX_LOG")" "remove wm-a
 shell's session" "remove outside Rex: the shell's session"
+ignores 2 && bad "remove outside Rex: Ctrl-C still reaches it (SigIgn $(cat "$WORK/sigign"))" \
+  || ok "remove outside Rex: Ctrl-C still reaches it"
 
 echo
 echo "$pass passed, $fail failed"
