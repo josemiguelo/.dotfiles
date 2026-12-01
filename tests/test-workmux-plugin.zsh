@@ -2,7 +2,7 @@
 # Tests loadouts/zsh/home/private_dot_config/zsh/plugins/workmux/workmux.plugin.zsh in
 # isolation: fakes `workmux` (on PATH) and tmux-workmux-open (found via
 # $HOME, which is pointed at a fixture) so this never touches your real
-# worktrees or tmux state. Covers both the open and add wrapping. Uses the
+# worktrees or tmux state. Covers the open, add and remove/merge wrapping. Uses the
 # real `gum` binary — it's just a spinner around a command, safe to
 # exercise for real. Run: tests/test-workmux-plugin.zsh
 
@@ -41,6 +41,10 @@ WORKMUX_LOG="$WORK/workmux-calls.log"
 cat > "$FAKEBIN/workmux" <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$WORKMUX_LOG"
+# Whether it runs in a session of its own (setsid), for remove and merge.
+if [[ "\$1" == remove || "\$1" == rm || "\$1" == merge ]]; then
+  [[ "\$(ps -o sid= -p \$\$ | tr -d ' ')" == "\$\$" ]] && echo "own session" >> "$WORKMUX_LOG" || echo "shell's session" >> "$WORKMUX_LOG"
+fi
 if [[ "\$*" == *"--headless"* ]]; then
   if [[ -n "\${WORKMUX_FAIL:-}" ]]; then
     echo "simulated headless failure" >&2
@@ -54,13 +58,14 @@ chmod +x "$FAKEBIN/workmux"
 # Sources the plugin and calls `workmux "$@"` in a fresh subshell, with
 # $HOME/$PATH pointed at the fixtures above, $TMUX set to $1 and $REX_BLOCK to
 # $REX (empty unless a case sets it, so running this in a Rex terminal changes
-# nothing).
+# nothing), and $OSTYPE to $OS when a case sets it.
 run() {
   local tmux_val="$1"; shift
   HOME="$FIXTURE_HOME" PATH="$FAKEBIN:$PATH" PLUGIN="$PLUGIN" TMUX="$tmux_val" \
     REX_BLOCK="${REX:-}" \
-    WORKMUX_HANDLE="${WORKMUX_HANDLE:-}" WORKMUX_FAIL="${WORKMUX_FAIL:-}" \
+    WORKMUX_HANDLE="${WORKMUX_HANDLE:-}" WORKMUX_FAIL="${WORKMUX_FAIL:-}" OS="${OS:-}" \
     zsh -c '
+      [[ -n $OS ]] && OSTYPE=$OS
       source "$PLUGIN"
       workmux "$@"
     ' _ "$@"
@@ -190,6 +195,47 @@ REX="block:1" run "" add some-branch >/dev/null 2>&1
 eq "$(cat "$WORKMUX_LOG")" "add -s some-branch" \
   "add: calls workmux add -s directly, no --headless"
 eq "$(cat "$OPEN_LOG" 2>/dev/null)" "" "neither goes through tmux-workmux-open"
+
+### remove and merge: a session of their own in a Rex terminal on Linux ###
+# Run from inside the session they remove, a Linux Rex server kills the
+# terminal's process group when the session closes, mid-removal.
+echo "remove and merge"
+
+: > "$WORKMUX_LOG"
+REX="block:1" OS="linux-gnu" run "" remove --force wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$WORKMUX_LOG")" "remove --force wm-a
+own session" "remove in a Rex terminal on Linux: forwarded, in its own session"
+
+: > "$WORKMUX_LOG"
+REX="block:1" OS="linux-gnu" run "" rm wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$WORKMUX_LOG")" "rm wm-a
+own session" "rm, the same"
+
+: > "$WORKMUX_LOG"
+REX="block:1" OS="linux-gnu" run "" merge wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$WORKMUX_LOG")" "merge wm-a
+own session" "merge, the same"
+
+: > "$WORKMUX_LOG"
+REX="block:1" OS="linux-gnu" WORKMUX_FAIL=1 run "" remove --headless wm-a </dev/null >/dev/null 2>&1
+rc=$?
+[[ "$rc" -ne 0 ]] && ok "its own session still returns workmux's failure" \
+  || bad "its own session still returns workmux's failure (got 0)"
+
+: > "$WORKMUX_LOG"
+REX="block:1" OS="darwin25.0" run "" remove wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$WORKMUX_LOG")" "remove wm-a
+shell's session" "remove in a Rex terminal on macOS: the shell's session"
+
+: > "$WORKMUX_LOG"
+REX="block:1" OS="linux-gnu" run "fake" remove wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$WORKMUX_LOG")" "remove wm-a
+shell's session" "remove in tmux inside a Rex terminal: the shell's session"
+
+: > "$WORKMUX_LOG"
+OS="linux-gnu" run "" remove wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$WORKMUX_LOG")" "remove wm-a
+shell's session" "remove outside Rex: the shell's session"
 
 echo
 echo "$pass passed, $fail failed"

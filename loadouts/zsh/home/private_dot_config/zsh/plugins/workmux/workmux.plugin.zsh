@@ -23,6 +23,7 @@ fi
 # - add: outside both, do the slow part (checkout, hooks, file ops) headless
 #   under a gum spinner first — headless needs no backend at all, sidestepping
 #   the error entirely — then hand off the same way.
+# remove and merge get a session of their own in a Rex terminal on Linux (below).
 # Every other subcommand passes straight through.
 #
 # No `exec` anywhere in here: this function runs in the interactive shell's
@@ -76,6 +77,20 @@ workmux() {
     fi
 
     "$HOME/.local/bin/tmux-workmux-open" "$handle"
+    ;;
+
+  # Run from inside the session it removes, these close that session before
+  # they're done, and a Linux Rex server then kills the terminal's foreground
+  # process group: workmux dies after its pre-remove hooks and leaves the
+  # worktree and branch. setsid puts it in a session of its own, still on this
+  # terminal so its questions are answered here (Ctrl-C can't reach it). macOS's
+  # server spares it, and has no setsid.
+  remove | rm | merge)
+    if [[ -z "$TMUX" && -n "$REX_BLOCK" && "$OSTYPE" == linux* ]]; then
+      setsid -w "$(whence -p workmux)" "$@"
+    else
+      command workmux "$@"
+    fi
     ;;
 
   *)
