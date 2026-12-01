@@ -7,7 +7,8 @@
 // `omarchy refresh pacman` and channel switches rewrite pacman.conf without the
 // Includes; the pre-refresh-pacman hook (~/.config/omarchy/hooks/
 // pre-refresh-pacman.d/rex) puts them back. A repo already configured is left
-// as it is (another channel, say).
+// as it is (another channel, say), and so is its file when only the Include is
+// missing: install adds the Include, as the hook does.
 //
 // check: both repos configured (pacman-conf follows Includes), their package
 // lists downloaded, their keys trusted.
@@ -87,8 +88,10 @@ export async function install() {
       await $`sudo pacman-key --lsign-key ${repo.fpr}`;
     }
     if (!(await configured(repo))) {
-      const section = `[${repo.name}]\nSigLevel = Required DatabaseRequired\nServer = ${repo.server}\n`;
-      await $`sudo tee ${ETC}/pacman.d/${repo.file} < ${Buffer.from(section)}`.quiet();
+      if (!existsSync(`${ETC}/pacman.d/${repo.file}`)) {
+        const section = `[${repo.name}]\nSigLevel = Required DatabaseRequired\nServer = ${repo.server}\n`;
+        await $`sudo tee ${ETC}/pacman.d/${repo.file} < ${Buffer.from(section)}`.quiet();
+      }
       if (!(await lines($`cat ${ETC}/pacman.conf`)).includes(include(repo))) {
         await $`sudo tee -a ${ETC}/pacman.conf < ${Buffer.from(`${include(repo)}\n`)}`.quiet();
       }

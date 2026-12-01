@@ -115,6 +115,15 @@ lacks "$(log)" "--lsign-key $REX_FPR" "its key isn't signed again"
 eq "$(includes rex.conf) $(includes rex-rune.conf)" "1 1" "each included once"
 run check; eq "$?" "0" "check: there"
 
+echo "a repo file whose Include is gone (a pacman.conf rewrite without the hook)"
+reset
+printf '[rex]\nSigLevel = Required DatabaseRequired\nServer = https://pkgs.superlogical.com/rex/arch/snapshot/$arch\n' > "$WORK/etc/pacman.d/rex.conf"
+run check; eq "$?" "1" "check: not configured"
+run install; eq "$?" "0" "install succeeds"
+contains "$(cat "$WORK/etc/pacman.d/rex.conf")" "/snapshot/" "the file's channel is kept"
+eq "$(includes rex.conf) $(includes rex-rune.conf)" "1 1" "each included once"
+run check; eq "$?" "0" "check: there"
+
 echo "configured and trusted, but a package list missing"
 rm "$WORK/sync/rex-linux.db"; : > "$WORK/log"
 run check; eq "$?" "1" "check: not ready"
