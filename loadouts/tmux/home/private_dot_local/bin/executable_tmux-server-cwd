@@ -4,7 +4,7 @@
 # life, and once that directory is deleted tmux 3.7 ignores -c: every new pane
 # opens in the deleted directory. On Linux a deleted one prints with the
 # kernel's " (deleted)" suffix. Used by tmux-ensure-server's warning and by the
-# loadout sessions' "finish a feature" check (NEW-LOADOUT-SESSION-AGENTS.md).
+# loadout sessions' "finish a feature" check (loadout-hq's docs/worktrees.md).
 
 pid=$(tmux display-message -p '#{pid}' 2>/dev/null) || exit 1
 [[ -n "$pid" ]] || exit 1

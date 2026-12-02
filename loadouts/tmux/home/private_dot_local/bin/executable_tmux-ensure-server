@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the tmux server from $HOME when none is running, so it can't end up
-# rooted in a folder that's later deleted (a try folder, a worktree): from then
+# rooted in a folder that's later deleted (a worktree): from then
 # on tmux ignores -c and opens every new pane in the deleted folder. The
 # _bootstrap session keeps the server alive (exit-empty is on by default);
 # tmux-attach and tmux-session-cycle hide it. When a server is already running

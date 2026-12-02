@@ -1,4 +1,4 @@
-// josemiguelo's repos, cloned where start-dotfiles-change's sessions expect them.
+// josemiguelo's repos, cloned where loadout-hq's sessions expect them.
 import { script } from "loadout";
 import { git } from "#tool/git/git";
 import { onepasswordSignin } from "#tool/1password/1password";

@@ -2,7 +2,7 @@ import { profile } from "loadout";
 import { brewCaskInstaller, brewInstaller, brewTap, brewTapCask } from "#installers/brew";
 import type { Data } from "#data";
 import { setupGit } from "#tool/git/git";
-import { claude, skillsRepo } from "#tool/claude/claude";
+import { claude, claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { codex } from "#tool/codex/codex";
 import { n1passwordCli } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
@@ -81,6 +81,7 @@ export const macos = profile<Data>("macos", {
     dotfilesAll,
     setupGit,
     skillsRepo,
+    claudeSettings,
     workmuxSetup,
     nvimPlugins,
     masonKotlinLsp,

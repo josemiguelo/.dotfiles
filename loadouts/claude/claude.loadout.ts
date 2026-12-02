@@ -12,6 +12,13 @@ export const claude = program("claude", {
   updates: () => import("./.loadout/outdated-claude.ts"),
 });
 
+// The keys of ~/.claude/settings.json every machine sets, the rest left to
+// Claude: transcripts kept for 180 days.
+export const claudeSettings = script("claude-settings", {
+  description: "set Claude Code's shared settings (transcripts kept 180 days) in ~/.claude/settings.json",
+  module: () => import("./.loadout/claude-settings.ts"),
+});
+
 export const skillsRepo = script("skills-repo", {
   description: "clone the skills repo (bare + worktree) and symlink its skills into ~/.claude/skills",
   module: () => import("./.loadout/skills-repo.ts"),

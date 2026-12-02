@@ -4,7 +4,7 @@ My machines in one public repo: a folder per tool in `loadouts/` (its manifests,
 
 ## Every change
 
-- The general rules (git, public repos, explicit over implicit, Linux and macOS, writing style) are in `~/Repos/gh/josemiguelo/loadout-hq/AGENTS.md`; read them first.
+- The general rules (git, public repos, explicit over implicit, Linux and macOS, writing style) are in `~/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main/AGENTS.md`; read them first.
 - A token comes from 1Password (`onepasswordRead`). The work laptop is a private child repo's machine; before renaming anything or adding what only it needs, read `docs/child-repo.md`.
 - After editing any manifest (`loadout.ts`, `*.loadout.ts`, `machines/`), run `loadout --repo <checkout> repo compile` and commit the lock (`.chezmoi-home/` and `.chezmoi-root/`, chezmoi's sources built from the tool folders with the templates' data, are ignored: every loadout command rewrites them; never edit them), and type-check (`bun install` once, then `loadout bun node_modules/typescript/bin/tsc --noEmit -p .`; the pre-commit hook does, on every commit of a `.ts` file). Keep its warnings clean: use what it calls unused, delete it, or say why it stays with `keepUnused: "…"`.
 - chezmoi doesn't delete a target whose source is gone: when a removed file should also leave the machines, add its destination path to its tool's `home/.chezmoiremove`.

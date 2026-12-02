@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.1.0",
-  "sources": "c3197d0ca030882248ca513e142c617a39d5166a2dee3cb758098210434c3945",
+  "sources": "71c91df493679151d07fbe49f51f179831b85ef3bef3703d9ffa0bdfa6a4b888",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -1184,6 +1184,11 @@
         ],
         "origin": "loadouts/repos"
       },
+      "claude-settings": {
+        "description": "set Claude Code's shared settings (transcripts kept 180 days) in ~/.claude/settings.json",
+        "module": ".loadout/claude-settings.ts",
+        "origin": "loadouts/claude"
+      },
       "default-shell": {
         "description": "login shell set to zsh",
         "module": ".loadout/default-shell.ts",
@@ -1887,6 +1892,7 @@
           "dotfiles-ssh-remote",
           "setup-git",
           "skills-repo",
+          "claude-settings",
           "workmux-setup",
           "default-shell",
           "nvim-plugins",
@@ -2204,6 +2210,7 @@
           "dotfiles-ssh-remote",
           "setup-git",
           "skills-repo",
+          "claude-settings",
           "workmux-setup",
           "default-shell",
           "nvim-plugins",

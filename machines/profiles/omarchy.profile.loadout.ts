@@ -5,7 +5,7 @@ import { omarchyAurInstaller, omarchyInstaller } from "#installers/omarchy";
 import type { Data } from "#data";
 import { keychronLauncherAccess } from "#tool/keychron/keychron";
 import { git, setupGit } from "#tool/git/git";
-import { skillsRepo } from "#tool/claude/claude";
+import { claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { n1passwordCli, omarchy1password, onePassword, onepasswordSignin } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
 import { anydesk } from "#tool/anydesk/anydesk";
@@ -106,6 +106,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     dotfilesAll,
     setupGit,
     skillsRepo,
+    claudeSettings,
     workmuxSetup,
     defaultShell,
     nvimPlugins,

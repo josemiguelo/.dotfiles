@@ -1,78 +1,91 @@
 #!/bin/zsh
-# start-dotfiles-change [-p prompt] [query]: a try folder whose claude works on the
-# loadout repos. Copies in, from ~/.local/share/workflow-skills (rendered per
-# machine by chezmoi), NEW-LOADOUT-SESSION-AGENTS.md as AGENTS.md (Claude
-# Code reads it at every start there, so it applies from the first message)
-# and NEW-LOADOUT-SESSION-SETTINGS.json as .claude/settings.local.json (read
-# and edit access to those repos, granted before claude starts: a session
-# can't grant itself permissions). Then opens a session named after the folder
-# with one window (a Rex tab), `agent`, running a new claude: a Rex session in a
-# Rex terminal that isn't running tmux, a tmux one anywhere else. Copies, not
-# links: a try folder is self-contained. Run again on the same folder, it goes
-# back to its session. -p is claude's first message; for a session already open,
-# it's pasted into the agent window, only while claude is what runs there.
+# start-dotfiles-change [-p prompt] <name>: a session named <name> whose claude
+# works on the loadout repos from loadout-hq's main worktree
+# (~/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main), the home repo whose
+# AGENTS.md and .claude/settings.json say what a session knows and may do.
+# One window (a Rex tab), `agent`, running claude: a Rex session in a Rex
+# terminal that isn't running tmux, a tmux one anywhere else. claude gets
+# LOADOUT_HQ_SESSION (the name) and LOADOUT_HQ_MUX (tmux or rex), which
+# loadout-hq's AGENTS.md reads. Run again with the same name, it goes back to
+# that session. -p is claude's first message; for a session already open, it's
+# pasted into the agent window, only while claude is what runs there.
 #
-# A Rex session's id is kept in .claude/rex-session: Rex's labels aren't unique,
-# and the session's AGENTS.md tells which of the two it's in by that file.
+# The conversation is named too: the first time, claude starts with --name
+# <name>; once that's happened, a new session of the same name (the old one
+# closed, the server restarted) starts claude with --resume <name>, back in
+# that conversation. Every session's conversation is in the same folder, so
+# --continue would pick the latest one, not this one's.
+#
+# What a session keeps lives in ~/.local/state/loadout-hq, never in loadout-hq
+# itself: <name>.claude, that its conversation was started; <name>.rex-session,
+# a Rex session's id (Rex's labels aren't unique); and <name>.prompt, the first
+# message.
 #
 # The helpers below are defined on each call (zfunctions autoloads this
 # file's own name only); the _start_dotfiles_change_ prefix keeps them out of the way.
 
-# AGENTS.md and the session's settings in the current folder. What's
-# already there is left as it is.
-_start_dotfiles_change_prepare() {
-  local src=$HOME/.local/share/workflow-skills
-  local f
-  for f in NEW-LOADOUT-SESSION-AGENTS.md NEW-LOADOUT-SESSION-SETTINGS.json; do
-    if [[ ! -f $src/$f ]]; then
-      print -u2 "start-dotfiles-change: $src/$f not found -- run chezmoi apply (or loadout config apply .local)"
-      return 1
-    fi
-  done
-  mkdir -p .claude
-  [[ -e AGENTS.md ]] || cp $src/NEW-LOADOUT-SESSION-AGENTS.md AGENTS.md
-  [[ -e .claude/settings.local.json ]] || cp $src/NEW-LOADOUT-SESSION-SETTINGS.json .claude/settings.local.json
+# Local to this call; the helpers see them while it runs. The state folder is
+# the one loadout-hq's AGENTS.md names.
+local _start_dotfiles_change_hq=$HOME/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main
+local _start_dotfiles_change_state=$HOME/.local/state/loadout-hq
+
+# The name names a tmux session and a file: nothing tmux refuses ('.', ':'),
+# nothing a path splits on ('/'), no space.
+_start_dotfiles_change_check() {
+  local name=$1
+  if [[ -z $name ]]; then
+    print -u2 "start-dotfiles-change: usage: start-dotfiles-change [-p prompt] <name>"
+    return 1
+  fi
+  if [[ $name == *[.:/[:space:]]* ]]; then
+    print -u2 "start-dotfiles-change: '$name': a name can't hold '.', ':', '/' or spaces"
+    return 1
+  fi
+  if [[ ! -f $_start_dotfiles_change_hq/AGENTS.md ]]; then
+    print -u2 "start-dotfiles-change: $_start_dotfiles_change_hq/AGENTS.md not found -- clone loadout-hq first"
+    return 1
+  fi
+  mkdir -p $_start_dotfiles_change_state
 }
 
-# Prints the session name for the current folder: its name without try's
-# date (tmux names can't hold '.' or ':'). When <taken> says a session of that
-# name is another folder's (the same name, another day), this one keeps the date.
-# Usage: _start_dotfiles_change_name <taken>
-_start_dotfiles_change_name() {
-  local dated=${${PWD:t}//[.:]/-}
-  local name=${dated#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}
-  [[ -n $name ]] || name=$dated
-  $1 $name && name=$dated
-  print -r -- $name
+# What the agent window runs: claude, told its session and multiplexer, in
+# the conversation of that name (a new one the first time), with <prompt> as
+# its next message. The prompt goes through a file: no quoting survives two
+# shells intact. The window outlives claude: quitting it leaves a shell in
+# loadout-hq.
+# Usage: _start_dotfiles_change_agent <name> <mux> [prompt]
+_start_dotfiles_change_agent() {
+  local name=$1 mux=$2 prompt=$3 agent
+  local started=$_start_dotfiles_change_state/$name.claude
+  if [[ -e $started ]]; then
+    agent="claude --resume $name"
+  else
+    agent="claude --name $name"
+    : >| $started
+  fi
+  if [[ -n $prompt ]]; then
+    local file=$_start_dotfiles_change_state/$name.prompt
+    print -r -- $prompt >| $file
+    agent="$agent \"\$(cat ${(q)file})\""
+  fi
+  print -r -- "LOADOUT_HQ_SESSION=$name LOADOUT_HQ_MUX=$mux $agent; exec ${SHELL:-zsh}"
 }
 
+# A tmux session of that name is another one's: it doesn't run in loadout-hq.
 _start_dotfiles_change_taken() {
   tmux has-session -t "=$1" 2>/dev/null &&
-    [[ $(tmux display-message -p -t "=${1}:" '#{session_path}') != $PWD ]]
+    [[ $(tmux display-message -p -t "=${1}:" '#{session_path}') != $_start_dotfiles_change_hq ]]
 }
 
-# What the agent window runs: claude, with <prompt> as its first message. The
-# prompt goes through a file: no quoting survives two shells intact. The window
-# outlives claude: quitting it leaves a shell in the folder.
-_start_dotfiles_change_agent() {
-  local prompt=$1 agent=claude
-  if [[ -n $prompt ]]; then
-    print -r -- $prompt > .claude/start-prompt.md
-    agent='claude "$(cat .claude/start-prompt.md)"'
-  fi
-  print -r -- "$agent; exec ${SHELL:-zsh}"
-}
-
-# _start_dotfiles_change_open <name> [prompt]: the session, its one window running
-# claude in the current folder.
+# _start_dotfiles_change_open <name> [prompt]: the session, its one window
+# running claude in loadout-hq.
 _start_dotfiles_change_open() {
   local name=$1 prompt=$2
-  # A server started here would keep this folder as its own cwd, and this
-  # folder is removed when the feature is finished: start it from $HOME.
+  # A server started from a folder keeps it as its own cwd for life: start it
+  # from $HOME.
   ~/.local/bin/tmux-ensure-server
-  # The folder's session is tmux's from now on.
-  rm -f .claude/rex-session
-  tmux new-session -d -s $name -n agent -c $PWD "$(_start_dotfiles_change_agent $prompt)"
+  tmux new-session -d -s $name -n agent -c $_start_dotfiles_change_hq \
+    "$(_start_dotfiles_change_agent $name tmux $prompt)"
 }
 
 # _start_dotfiles_change_send <name> <prompt>: pastes the prompt into an open
@@ -102,17 +115,18 @@ _start_dotfiles_change_go() {
   tmux-goto "=$1"
 }
 
-# The same four for Rex.
+# The same for Rex.
 
-# This folder's Rex session id, while that session is open.
+# The Rex session of that name, while it's open.
 _start_dotfiles_change_rex_session() {
-  [[ -r .claude/rex-session ]] || return 1
-  local id=$(<.claude/rex-session)
+  local file=$_start_dotfiles_change_state/$1.rex-session
+  [[ -r $file ]] || return 1
+  local id=$(<$file)
   [[ -n $id ]] && rex api call -s $id session.view >/dev/null 2>&1 || return 1
   print -r -- $id
 }
 
-# Any open session of that label is another folder's: this one's is known by id.
+# Any open Rex session of that label is another one's: this one's is known by id.
 _start_dotfiles_change_rex_taken() {
   rex ls --json | jq -e --arg name $1 'any(.sessions[]; .label == $name)' >/dev/null
 }
@@ -120,9 +134,9 @@ _start_dotfiles_change_rex_taken() {
 # --interactive: claude gets what a shell has (PATH, workmux's backend), from zshrc.
 _start_dotfiles_change_rex_open() {
   local name=$1 prompt=$2 created
-  created=$(rex new $name -c $PWD --window agent --interactive --json -- \
-    zsh -c "$(_start_dotfiles_change_agent $prompt)") || return
-  jq -er .session_id <<<$created >| .claude/rex-session
+  created=$(rex new $name -c $_start_dotfiles_change_hq --window agent --interactive --json -- \
+    zsh -c "$(_start_dotfiles_change_agent $name rex $prompt)") || return
+  jq -er .session_id <<<$created >| $_start_dotfiles_change_state/$name.rex-session
 }
 
 # Sent between the bracketed-paste markers, so a newline doesn't submit; the
@@ -154,20 +168,27 @@ emulate -L zsh
 local -a prompt_opt
 zparseopts -D -E -F -- p:=prompt_opt || return
 local prompt=${${prompt_opt[-1]}#-p}
-try "$@" || return
-_start_dotfiles_change_prepare || return
+local name=$1
+_start_dotfiles_change_check "$name" || return
 if [[ -z $TMUX && -n $REX_BLOCK ]]; then
   local session
-  if ! session=$(_start_dotfiles_change_rex_session); then
-    _start_dotfiles_change_rex_open $(_start_dotfiles_change_name _start_dotfiles_change_rex_taken) $prompt || return
-    session=$(<.claude/rex-session)
+  if ! session=$(_start_dotfiles_change_rex_session $name); then
+    if _start_dotfiles_change_rex_taken $name; then
+      print -u2 "start-dotfiles-change: a Rex session named '$name' is open, not this one's -- pick another name"
+      return 1
+    fi
+    _start_dotfiles_change_rex_open $name $prompt || return
+    session=$(<$_start_dotfiles_change_state/$name.rex-session)
   elif [[ -n $prompt ]]; then
     _start_dotfiles_change_rex_send $session $prompt
   fi
   _start_dotfiles_change_rex_go $session
   return
 fi
-local name=$(_start_dotfiles_change_name _start_dotfiles_change_taken)
+if _start_dotfiles_change_taken $name; then
+  print -u2 "start-dotfiles-change: a tmux session named '$name' is open, not in loadout-hq -- pick another name"
+  return 1
+fi
 if ! tmux has-session -t "=$name" 2>/dev/null; then
   _start_dotfiles_change_open $name $prompt
 elif [[ -n $prompt ]]; then
