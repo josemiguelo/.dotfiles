@@ -1,8 +1,8 @@
 #!/usr/bin/env zsh
 # Tests loadouts/zsh/home/private_dot_config/zsh/functions/start-dotfiles-change:
 # which multiplexer it opens the session in, in loadout-hq, with what it tells
-# claude, the conversation it starts or resumes, the names it refuses, and a
-# prompt for a session already open.
+# claude, the conversation it starts or resumes, the names it refuses, the
+# name it asks for on a terminal, and a prompt for a session already open.
 # `tmux`, `rex`, `pgrep` and the tmux scripts are fakes that log their
 # arguments, in a throwaway $HOME, so no real session is touched; jq is the
 # real one. Run: tests/test-start-dotfiles-change.zsh
@@ -80,20 +80,48 @@ run() {
       start-dotfiles-change "$@"
     ' _ "$@" > "$WORK/out" 2>&1
 }
+# run_tty INPUT ARGS...: the same in an interactive zsh on a pseudo-terminal
+# (script(1), whose arguments differ on macOS), INPUT typed into it.
+run_tty() {
+  local input="$1"; shift
+  local cmd="fpath=($FUNCTIONS \$fpath); autoload -Uz start-dotfiles-change; start-dotfiles-change ${(j: :)${(q)@}}"
+  local -a tty
+  if [[ $OSTYPE == darwin* ]]; then tty=(script -q /dev/null zsh -f -i -c "$cmd")
+  else tty=(script -qec "zsh -f -i -c ${(q)cmd}" /dev/null); fi
+  print -rn -- "$input" | HOME="$H" PATH="$H/.local/bin:$BIN:$PATH" TMUX= REX_BLOCK= SHELL=/bin/zsh \
+    "${tty[@]}" > "$WORK/out" 2>&1
+}
 log() { cat "$WORK/log" }
 sent() { cat "$WORK/sent" 2>/dev/null }
 
 ### names ###
 echo "names"
 reset
-run "" "" ; eq "$?" "1" "no name: refused"
-contains "$(cat "$WORK/out")" "usage:" "no name: says the usage"
+run "" "" ; eq "$?" "1" "no name, no terminal: refused"
+contains "$(cat "$WORK/out")" "usage:" "no name, no terminal: says the usage"
 for bad_name in "a.b" "a:b" "a/b" "a b"; do
   reset
   run "" "" "$bad_name"
   contains "$(cat "$WORK/out")" "can't hold" "'$bad_name': refused"
   eq "$(log)" "" "'$bad_name': nothing opened"
 done
+echo "no name, on a terminal: it asks"
+reset
+run_tty $'asked-name\n'
+contains "$(cat "$WORK/out")" "Session name: " "asks for the name"
+contains "$(log)" "tmux new-session -d -s asked-name " "opens the session it's given"
+reset
+run_tty $'\n'
+eq "$?" "0" "an empty answer: not a failure"
+lacks "$(log)" "new-session" "an empty answer: nothing opened"
+reset
+run_tty $'half\x03'
+lacks "$(log)" "new-session" "Ctrl-C: nothing opened"
+reset
+run_tty $'a.b\n'
+contains "$(cat "$WORK/out")" "can't hold" "an answer it refuses: says why"
+lacks "$(log)" "new-session" "an answer it refuses: nothing opened"
+
 reset; mv "$HQ/AGENTS.md" "$WORK/AGENTS.md"
 run "" "" my-change
 contains "$(cat "$WORK/out")" "clone loadout-hq first" "no loadout-hq: says to clone it"

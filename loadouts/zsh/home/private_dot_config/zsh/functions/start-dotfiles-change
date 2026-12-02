@@ -1,5 +1,5 @@
 #!/bin/zsh
-# start-dotfiles-change [-p prompt] <name>: a session named <name> whose claude
+# start-dotfiles-change [-p prompt] [name]: a session named <name> whose claude
 # works on the loadout repos from loadout-hq's main worktree
 # (~/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main), the home repo whose
 # AGENTS.md and .claude/settings.json say what a session knows and may do.
@@ -9,6 +9,11 @@
 # loadout-hq's AGENTS.md reads. Run again with the same name, it goes back to
 # that session. -p is claude's first message; for a session already open, it's
 # pasted into the agent window, only while claude is what runs there.
+#
+# Without a name, it asks for one on the terminal (zsh's vared, as the command
+# palette edits arguments), so the palette's entry runs it without asking for
+# arguments first. An empty answer or Ctrl-C opens nothing, and isn't a
+# failure. With no terminal to ask on (a script), no name is the usage error.
 #
 # The conversation is named too: the first time, claude starts with --name
 # <name>; once that's happened, a new session of the same name (the old one
@@ -169,6 +174,11 @@ local -a prompt_opt
 zparseopts -D -E -F -- p:=prompt_opt || return
 local prompt=${${prompt_opt[-1]}#-p}
 local name=$1
+# vared draws to stdout: it can't run inside $(…), so it fills $name here.
+if [[ -z $name && -t 0 && -t 1 ]]; then
+  vared -p 'Session name: ' name || return 0
+  [[ -n $name ]] || return 0
+fi
 _start_dotfiles_change_check "$name" || return
 if [[ -z $TMUX && -n $REX_BLOCK ]]; then
   local session
