@@ -16,7 +16,10 @@
 # An optional fourth field, `<TAB>no-args`, runs the command at once, without
 # asking for arguments (leave the third field empty to keep the name:
 # `name<TAB>description<TAB><TAB>no-args`). A fifth field, `Question|Question`,
-# is Rex's palette's (one titled input per question); this picker ignores it.
+# asks each question on its own (`Question: `), as Rex's palette does with one
+# titled input each, and passes the answers as the arguments, one word each, in
+# that order; it comes before the fourth field. Every answer is needed: an empty
+# one or Ctrl-C closes the palette without running.
 # COMMAND_PALETTE_COMMANDS points at another file. `<registry>.local`, in no
 # repo, adds one machine's own commands (the work laptop's child repo deploys
 # its there).
@@ -61,16 +64,17 @@ palette_confirm_theme() {
 # The registry's commands as the picker shows them: a table, the names padded to
 # the longest so the descriptions line up, each column in its own color (the
 # terminal's blue and green, so they follow its theme). A line is the display
-# text, then the name, whether it asks for arguments (`args` or `no-args`) and
-# the command line (empty when the line has none), by tabs: the picker shows the
-# first field only, and what it returns says what was picked without parsing the
-# display text. The command line comes last: bash's read collapses empty
-# tab-separated fields, so only the last one may be empty.
+# text, then the name, how it asks for arguments (`args`, `no-args`, or
+# `ask:Question|Question` for a line with questions) and the command line (empty
+# when the line has none), by tabs: the picker shows the first field only, and
+# what it returns says what was picked without parsing the display text. The
+# command line comes last: bash's read collapses empty tab-separated fields, so
+# only the last one may be empty, and the questions ride in the mode for that.
 palette_list() {
   local registries=("$palette_commands_file")
   [[ -r $palette_commands_file.local ]] && registries+=("$palette_commands_file.local")
   cat "${registries[@]}" | grep -vE '^[[:space:]]*(#|$)' | awk -F'\t' '
-    { name[NR] = $1; desc[NR] = $2; cmd[NR] = $3; mode[NR] = ($4 == "no-args") ? "no-args" : "args"; if (length($1) > width) width = length($1) }
+    { name[NR] = $1; desc[NR] = $2; cmd[NR] = $3; mode[NR] = ($5 != "") ? "ask:" $5 : ($4 == "no-args") ? "no-args" : "args"; if (length($1) > width) width = length($1) }
     END {
       for (i = 1; i <= NR; i++) {
         pad = sprintf("%" width "s", "")
@@ -88,6 +92,18 @@ palette_run() {
   zsh -ic "$1 $2"
 }
 
+# Runs it, then exits with its status: a failing command leaves its message on
+# screen until a key closes the overlay. Usage: palette_finish <name> <command line> <args>
+palette_finish() {
+  palette_run "$2" "$3"
+  local status=$?
+  if ((status != 0)); then
+    printf '\n%s exited %d; press enter to close ' "$1" "$status"
+    read -r _
+  fi
+  exit "$status"
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   if [[ ! -r $palette_commands_file ]]; then
     echo "command-palette: no registry at $palette_commands_file" >&2
@@ -100,6 +116,23 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   IFS=$'\t' read -r _ name arg_mode command_line <<<"$choice"
   # The command line is the registry's third field when the line has one, else the name.
   command_line=${command_line:-$name}
+
+  # Questions: each answer is edited as the free-form arguments are below (zsh's
+  # vared, through a temp file) and becomes one word, quoted for zsh.
+  if [[ $arg_mode == ask:* ]]; then
+    answerfile=$(mktemp) || exit 1
+    trap 'rm -f "$answerfile"' EXIT
+    args=
+    IFS='|' read -r -a questions <<<"${arg_mode#ask:}"
+    for question in "${questions[@]}"; do
+      : >"$answerfile"
+      zsh -ic 'typeset answer=; vared -p "$1: " answer && print -r -- "$answer" >|"$2"' _ "$question" "$answerfile" || exit 0
+      answer=$(cat "$answerfile")
+      [[ -n $answer ]] || exit 0
+      args+="${args:+ }$(printf '%q' "$answer")"
+    done
+    palette_finish "$name" "$command_line" "$args"
+  fi
 
   # Yes/No question, as gum's confirm. Ctrl-C closes the palette (130); Esc is
   # gum's 'No', so it runs the command with no arguments. A no-args entry skips
@@ -126,13 +159,5 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   1) ;;
   *) exit 0 ;;
   esac
-  palette_run "$command_line" "$args"
-  status=$?
-
-  # A failing command leaves its message on screen until a key closes the overlay.
-  if ((status != 0)); then
-    printf '\n%s exited %d; press enter to close ' "$name" "$status"
-    read -r _
-  fi
-  exit "$status"
+  palette_finish "$name" "$command_line" "$args"
 fi

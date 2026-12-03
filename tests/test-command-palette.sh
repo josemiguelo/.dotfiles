@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests loadouts/command-palette/home/private_dot_local/bin/executable_command-palette end to end: the
-# registry is read, the picked command gets the typed text as its arguments, TMUX
-# is unset before zsh runs it, and a failure is held on screen. fzf and zsh are
+# registry is read, the picked command gets the typed text as its arguments, a
+# line's questions are asked one by one, TMUX is unset before zsh runs it, and a
+# failure is held on screen. fzf and zsh are
 # fakes on a throwaway $HOME's PATH, so no real picker or tmux session opens.
 # Run: tests/test-command-palette.sh
 set -u
@@ -38,13 +39,14 @@ EOF
 
 # Fake zsh: the argument prompt (a `vared` call) logs its command line to
 # $ZSH_PROMPT_LOG, reads the typed line from stdin, and writes it to the file
-# the palette passed last, as the real prompt does. Any other call logs whether
+# the palette passed last, as the real prompt does; with stdin at its end it
+# fails, as vared does on Ctrl-C. Any other call logs whether
 # TMUX is set and the command line it got, then exits with $FAKE_ZSH_STATUS.
 cat >"$fix/.local/bin/zsh" <<'EOF'
 #!/usr/bin/env bash
 if [[ "$*" == *'vared -p'* ]]; then
   printf '%s\n' "$*" >>"$ZSH_PROMPT_LOG"
-  IFS= read -r line
+  IFS= read -r line || exit 1
   printf '%s\n' "$line" >"${@: -1}"
   exit 0
 fi
@@ -170,6 +172,25 @@ eq "$(cat "$fix/gum.log")" "" "no-args: no arguments question"
 eq "$(cat "$fix/prompt.log")" "" "no-args: no argument prompt opens"
 REGISTRY_FILE="$fix/noargs" run_palette FAKE_PICK=labelled < <(printf 'ignored\n')
 eq "$(cat "$fix/zsh.log")" "unset|-ic nvim -c Bar " "no-args: a command line runs with no arguments"
+
+# A fifth field: each question is asked on its own, titled, before any Yes/No;
+# the answers are the arguments, one word each (quoted), in that order. It wins
+# over a no-args fourth field, as in Rex's palette.
+printf 'Boot\tmake one\tbootstrap\t\tWorktree name|Branch name\nNamed\tasks\tsdc\tno-args\tSession name\n' >"$fix/asks"
+REGISTRY_FILE="$fix/asks" run_palette FAKE_PICK=Boot < <(printf 'my tree\nfeature/x\n')
+eq "$(cat "$fix/zsh.log")" "unset|-ic bootstrap my\\ tree feature/x" "questions: the answers are the arguments, one word each"
+eq "$(cat "$fix/gum.log")" "" "questions: no Yes/No question"
+case "$(cat "$fix/prompt.log")" in
+*'vared -p "$1: " answer'*' _ Worktree name '*$'\n'*' _ Branch name '*) ok "questions: one vared prompt each, titled, in order" ;;
+*) bad "questions: one vared prompt each (got [$(cat "$fix/prompt.log")])" ;;
+esac
+REGISTRY_FILE="$fix/asks" run_palette FAKE_PICK=Boot < <(printf 'my-tree\n\n')
+eq "$(cat "$fix/zsh.log")" "" "questions: an empty answer runs nothing"
+eq "$status" "0" "questions: an empty answer isn't a failure"
+REGISTRY_FILE="$fix/asks" run_palette FAKE_PICK=Boot < <(printf 'my-tree\n')
+eq "$(cat "$fix/zsh.log")" "" "questions: Ctrl-C at one runs nothing"
+REGISTRY_FILE="$fix/asks" run_palette FAKE_PICK=Named < <(printf 'topic\n')
+eq "$(cat "$fix/zsh.log")" "unset|-ic sdc topic" "questions win over no-args"
 
 # Esc in the picker: nothing runs.
 run_palette FAKE_CANCEL=1 < <(printf 'x\n')
