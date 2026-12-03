@@ -1,5 +1,5 @@
 # A tmux server keeps the directory it was started from as its cwd for life.
-# Started in a folder that's later removed (a try folder, a worktree), tmux
+# Started in a folder that's later removed (a worktree, a scratch folder), tmux
 # then ignores -c and opens every new pane in that deleted folder. So a
 # command that would start the server runs tmux-ensure-server first, which
 # starts it from $HOME (and warns when the running one's folder is gone); the

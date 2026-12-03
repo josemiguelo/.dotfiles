@@ -18,7 +18,7 @@ echo '# theme stub' >"$fix/.config/fzf/theme.sh"
 
 # The registry the cases use (the real one is a template, rendered per machine).
 REGISTRY="$fix/registry"
-printf '# comment\n\nstart-dotfiles-change\tnew try folder\n' >"$REGISTRY"
+printf '# comment\n\nstart-dotfiles-change\ta new dotfiles session\n' >"$REGISTRY"
 
 # Fake fzf: records what it was given, then prints the first line matching
 # $FAKE_PICK (the first line when unset), or fails when FAKE_CANCEL is set.
