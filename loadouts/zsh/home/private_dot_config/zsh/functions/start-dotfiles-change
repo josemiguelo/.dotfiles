@@ -1,5 +1,9 @@
 #!/bin/zsh
-# start-dotfiles-change [-p prompt] [name]: a session named <name> whose claude
+# start-dotfiles-change [-p prompt] [name]
+# start-dotfiles-change --list
+# start-dotfiles-change --drop [--force] <name>
+#
+# [-p prompt] [name]: a session named <name> whose claude
 # works on the loadout repos from its own worktree of loadout-hq
 # (~/Repos/gh/josemiguelo/loadout-hq/all_worktrees/<name>, branch <name>), the
 # home repo whose AGENTS.md and .claude/settings.json say what a session knows
@@ -25,6 +29,15 @@
 # closed, the server restarted) starts claude with --resume <name>, back in
 # that conversation, wherever its worktree is (claude resolves a name across a
 # repo's worktrees).
+#
+# --list: every session's worktree (loadout-hq's but the default branch's),
+# whether its session is open, how many commits origin/main lacks (as last
+# fetched: --list never fetches) and whether it has uncommitted changes.
+# --drop <name>: what a session leaves in loadout-hq, for one that won't be
+# finished: its worktree, its branch and its state files. Refused while the
+# session is open (claude runs in that folder) and, without --force, while it
+# has uncommitted changes or commits origin/main lacks, which it lists. Its
+# feature worktrees in the other repos stay: each repo drops a feature its way.
 #
 # What a session keeps lives in ~/.local/state/loadout-hq, never in loadout-hq
 # itself: <name>.claude, that its conversation was started; <name>.rex-session,
@@ -205,9 +218,90 @@ _start_dotfiles_change_rex_go() {
     print -u2 "start-dotfiles-change: the session is open: switch to it with $key (switching from here needs Remote Control, in Rex's settings)"
 }
 
+# Its tmux session, or its Rex session as its state file names it, is open.
+_start_dotfiles_change_is_open() {
+  tmux has-session -t "=$1" 2>/dev/null || _start_dotfiles_change_rex_session $1 >/dev/null
+}
+
+# What --list and --drop report of a session: its commits origin/main lacks
+# (none without a branch) and whether its worktree has uncommitted changes.
+# Usage: _start_dotfiles_change_unpushed <name> <default branch>
+_start_dotfiles_change_unpushed() {
+  git -C $_start_dotfiles_change_bare show-ref --verify --quiet refs/heads/$1 || { print 0; return }
+  git -C $_start_dotfiles_change_bare rev-list --count origin/$2..$1
+}
+_start_dotfiles_change_dirty() {
+  [[ -d $1 && -n $(git -C $1 status --porcelain) ]]
+}
+
+_start_dotfiles_change_list() {
+  local bare=$_start_dotfiles_change_bare default wt name open n=0
+  default=$(git -C $bare symbolic-ref --quiet --short HEAD 2>/dev/null) || {
+    print -u2 "start-dotfiles-change: no bare clone of loadout-hq at $bare"
+    return 1
+  }
+  git -C $bare worktree prune
+  for wt in $bare/all_worktrees/*(N/); do
+    name=${wt:t}
+    [[ $name == $default ]] && continue
+    open=closed; _start_dotfiles_change_is_open $name && open=open
+    printf '%-24s %-6s  %s commit(s) origin/%s lacks%s\n' $name $open \
+      "$(_start_dotfiles_change_unpushed $name $default)" $default \
+      "$(_start_dotfiles_change_dirty $wt && print ', uncommitted changes')"
+    (( n++ ))
+  done
+  (( n )) || print "no sessions in loadout-hq"
+}
+
+# Usage: _start_dotfiles_change_drop <name> <force: 1 or empty>
+_start_dotfiles_change_drop() {
+  local name=$1 force=$2 bare=$_start_dotfiles_change_bare default ahead
+  local wt=$bare/all_worktrees/$name
+  default=$(git -C $bare symbolic-ref --quiet --short HEAD 2>/dev/null) || {
+    print -u2 "start-dotfiles-change: no bare clone of loadout-hq at $bare"
+    return 1
+  }
+  if [[ -z $name || $name == $default ]]; then
+    print -u2 "start-dotfiles-change: usage: start-dotfiles-change --drop [--force] <name> (a session's, not '$default')"
+    return 1
+  fi
+  git -C $bare worktree prune
+  if [[ ! -d $wt ]] && ! git -C $bare show-ref --verify --quiet refs/heads/$name; then
+    print -u2 "start-dotfiles-change: no session named '$name' in loadout-hq"
+    return 1
+  fi
+  if _start_dotfiles_change_is_open $name; then
+    print -u2 "start-dotfiles-change: '$name' is open -- close its session first (claude runs in its worktree)"
+    return 1
+  fi
+  ahead=$(_start_dotfiles_change_unpushed $name $default)
+  if [[ -z $force ]] && { (( ahead )) || _start_dotfiles_change_dirty $wt }; then
+    print -u2 "start-dotfiles-change: '$name' has work origin/$default lacks -- --force drops it anyway:"
+    (( ahead )) && git -C $bare log --oneline origin/$default..$name >&2
+    _start_dotfiles_change_dirty $wt && git -C $wt status --short >&2
+    return 1
+  fi
+  if [[ -d $wt ]]; then
+    git -C $bare worktree remove ${force:+--force} $wt || return
+  fi
+  if git -C $bare show-ref --verify --quiet refs/heads/$name; then
+    git -C $bare branch --quiet -D $name || return
+  fi
+  rm -f $_start_dotfiles_change_state/$name.*(N)
+  print "dropped '$name': its loadout-hq worktree, branch and state. Its feature worktrees in other repos stay: drop each as its repo says."
+}
+
 emulate -L zsh
-local -a prompt_opt
-zparseopts -D -E -F -- p:=prompt_opt || return
+local -a prompt_opt list_opt drop_opt force_opt
+zparseopts -D -E -F -- p:=prompt_opt -list=list_opt -drop=drop_opt -force=force_opt || return
+if (( $#list_opt )); then
+  _start_dotfiles_change_list
+  return
+fi
+if (( $#drop_opt )); then
+  _start_dotfiles_change_drop "$1" ${force_opt:+1}
+  return
+fi
 local prompt=${${prompt_opt[-1]}#-p}
 local name=$1
 # vared draws to stdout: it can't run inside $(…), so it fills $name here.

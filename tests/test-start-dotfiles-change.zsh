@@ -222,6 +222,58 @@ reset
 run "" "" my-change
 [[ -e "$STATE/my-change.claude" ]] && ok "a new conversation: remembered" || bad "a new conversation: remembered"
 
+### --list and --drop ###
+echo "--list and --drop"
+reset
+run "" "" --list
+eq "$(cat "$WORK/out")" "no sessions in loadout-hq" "--list, no sessions: says so"
+reset
+run "" "" clean-one; run "" "" dirty-one; run "" "" ahead-one
+print wip >> "$BARE/all_worktrees/dirty-one/AGENTS.md"
+print new >> "$BARE/all_worktrees/ahead-one/AGENTS.md"; g -C "$BARE/all_worktrees/ahead-one" commit -qam ahead
+run "" "" --list
+out=$(cat "$WORK/out")
+contains "$out" "clean-one" "--list: names each session"
+eq "$(grep -c '^main ' <<<$out)" "0" "--list: not the default branch's worktree"
+contains "$(grep '^clean-one' <<<$out)" "closed  0 commit(s) origin/main lacks" "--list: a clean, closed session"
+contains "$(grep '^dirty-one' <<<$out)" "uncommitted changes" "--list: uncommitted changes"
+contains "$(grep '^ahead-one' <<<$out)" "1 commit(s) origin/main lacks" "--list: commits origin/main lacks"
+print -r -- "$BARE/all_worktrees/clean-one" > "$WORK/tmux-session"
+run "" "" --list
+contains "$(grep '^clean-one' <$WORK/out)" " open " "--list: an open session"
+rm "$WORK/tmux-session"
+
+mkdir -p "$STATE"; : > "$STATE/clean-one.claude"
+run "" "" --drop clean-one
+contains "$(cat "$WORK/out")" "dropped 'clean-one'" "--drop: says what it dropped"
+[[ ! -e "$BARE/all_worktrees/clean-one" ]] && ok "--drop: worktree gone" || bad "--drop: worktree gone"
+git -C "$BARE" show-ref --verify --quiet refs/heads/clean-one && bad "--drop: branch gone" || ok "--drop: branch gone"
+[[ ! -e "$STATE/clean-one.claude" ]] && ok "--drop: state gone" || bad "--drop: state gone"
+contains "$(cat "$WORK/out")" "other repos stay" "--drop: says other repos' worktrees stay"
+
+run "" "" --drop dirty-one
+eq "$?" "1" "--drop, uncommitted changes: refused"
+contains "$(cat "$WORK/out")" "AGENTS.md" "--drop, uncommitted changes: lists them"
+run "" "" --drop ahead-one
+eq "$?" "1" "--drop, commits origin/main lacks: refused"
+contains "$(cat "$WORK/out")" "ahead" "--drop, commits origin/main lacks: lists them"
+[[ -d "$BARE/all_worktrees/ahead-one" ]] && ok "--drop refused: worktree kept" || bad "--drop refused: worktree kept"
+run "" "" --drop --force ahead-one
+[[ ! -e "$BARE/all_worktrees/ahead-one" ]] && ok "--drop --force: dropped anyway" || bad "--drop --force: dropped anyway"
+run "" "" --drop --force dirty-one
+[[ ! -e "$BARE/all_worktrees/dirty-one" ]] && ok "--drop --force, uncommitted: dropped anyway" || bad "--drop --force, uncommitted: dropped anyway"
+
+run "" "" open-one; print -r -- "$BARE/all_worktrees/open-one" > "$WORK/tmux-session"
+run "" "" --drop open-one
+eq "$?" "1" "--drop, session open: refused"
+contains "$(cat "$WORK/out")" "close its session first" "--drop, session open: says so"
+rm "$WORK/tmux-session"
+run "" "" --drop nothing-here
+contains "$(cat "$WORK/out")" "no session named 'nothing-here'" "--drop, no such session: says so"
+run "" "" --drop main
+eq "$?" "1" "--drop main: refused"
+[[ -d "$BARE/all_worktrees/main" ]] && ok "--drop main: main's worktree kept" || bad "--drop main: main's worktree kept"
+
 ### a new Rex session ###
 echo "Rex: a new session"
 reset
