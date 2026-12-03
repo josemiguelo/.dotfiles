@@ -1,8 +1,13 @@
 #!/bin/zsh
 # start-dotfiles-change [-p prompt] [name]: a session named <name> whose claude
-# works on the loadout repos from loadout-hq's main worktree
-# (~/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main), the home repo whose
-# AGENTS.md and .claude/settings.json say what a session knows and may do.
+# works on the loadout repos from its own worktree of loadout-hq
+# (~/Repos/gh/josemiguelo/loadout-hq/all_worktrees/<name>, branch <name>), the
+# home repo whose AGENTS.md and .claude/settings.json say what a session knows
+# and may do. A new session's worktree is made from origin/main, fetched first,
+# so it starts from the docs as pushed; run again, it's the same worktree (put
+# back on its branch if only the branch is left), never fetched again. The
+# branch tracks nothing: a push names it. When the session changes loadout-hq,
+# that worktree is the feature's.
 # One window (a Rex tab), `agent`, running claude: a Rex session in a Rex
 # terminal that isn't running tmux, a tmux one anywhere else. claude gets
 # LOADOUT_HQ_SESSION (the name) and LOADOUT_HQ_MUX (tmux or rex), which
@@ -18,8 +23,8 @@
 # The conversation is named too: the first time, claude starts with --name
 # <name>; once that's happened, a new session of the same name (the old one
 # closed, the server restarted) starts claude with --resume <name>, back in
-# that conversation. Every session's conversation is in the same folder, so
-# --continue would pick the latest one, not this one's.
+# that conversation, wherever its worktree is (claude resolves a name across a
+# repo's worktrees).
 #
 # What a session keeps lives in ~/.local/state/loadout-hq, never in loadout-hq
 # itself: <name>.claude, that its conversation was started; <name>.rex-session,
@@ -30,12 +35,14 @@
 # file's own name only); the _start_dotfiles_change_ prefix keeps them out of the way.
 
 # Local to this call; the helpers see them while it runs. The state folder is
-# the one loadout-hq's AGENTS.md names.
-local _start_dotfiles_change_hq=$HOME/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main
+# the one loadout-hq's AGENTS.md names; the session's worktree is set once the
+# name is known.
+local _start_dotfiles_change_bare=$HOME/Repos/gh/josemiguelo/loadout-hq
+local _start_dotfiles_change_hq=
 local _start_dotfiles_change_state=$HOME/.local/state/loadout-hq
 
-# The name names a tmux session and a file: nothing tmux refuses ('.', ':'),
-# nothing a path splits on ('/'), no space.
+# The name names a tmux session, a file and a git branch: nothing tmux refuses
+# ('.', ':'), nothing a path splits on ('/'), no space, nothing git refuses.
 _start_dotfiles_change_check() {
   local name=$1
   if [[ -z $name ]]; then
@@ -46,18 +53,40 @@ _start_dotfiles_change_check() {
     print -u2 "start-dotfiles-change: '$name': a name can't hold '.', ':', '/' or spaces"
     return 1
   fi
-  if [[ ! -f $_start_dotfiles_change_hq/AGENTS.md ]]; then
-    print -u2 "start-dotfiles-change: $_start_dotfiles_change_hq/AGENTS.md not found -- clone loadout-hq first"
+  if ! git check-ref-format --branch "$name" >/dev/null 2>&1; then
+    print -u2 "start-dotfiles-change: '$name': not a name git takes for a branch"
+    return 1
+  fi
+  if [[ $(git -C $_start_dotfiles_change_bare rev-parse --is-bare-repository 2>/dev/null) != true ]]; then
+    print -u2 "start-dotfiles-change: no bare clone of loadout-hq at $_start_dotfiles_change_bare -- clone it first (loadout script run bare-repos)"
     return 1
   fi
   mkdir -p $_start_dotfiles_change_state
+}
+
+# The session's worktree of loadout-hq, made when it's missing: on the branch
+# when it's left from before, else a new branch from origin/main, fetched
+# first. A fetch that fails opens nothing: the session would start from docs
+# older than the pushed ones.
+_start_dotfiles_change_worktree() {
+  local name=$1 bare=$_start_dotfiles_change_bare
+  [[ -d $_start_dotfiles_change_hq ]] && return
+  if git -C $bare show-ref --verify --quiet refs/heads/$name; then
+    git -C $bare worktree add --quiet $_start_dotfiles_change_hq $name || return
+  else
+    if ! git -C $bare fetch --quiet origin; then
+      print -u2 "start-dotfiles-change: can't fetch loadout-hq's origin -- a new session's worktree starts from origin/main"
+      return 1
+    fi
+    git -C $bare worktree add --quiet --no-track -b $name $_start_dotfiles_change_hq origin/main || return
+  fi
 }
 
 # What the agent window runs: claude, told its session and multiplexer, in
 # the conversation of that name (a new one the first time), with <prompt> as
 # its next message. The prompt goes through a file: no quoting survives two
 # shells intact. The window outlives claude: quitting it leaves a shell in
-# loadout-hq.
+# its loadout-hq worktree.
 # Usage: _start_dotfiles_change_agent <name> <mux> [prompt]
 _start_dotfiles_change_agent() {
   local name=$1 mux=$2 prompt=$3 agent
@@ -76,14 +105,14 @@ _start_dotfiles_change_agent() {
   print -r -- "LOADOUT_HQ_SESSION=$name LOADOUT_HQ_MUX=$mux $agent; exec ${SHELL:-zsh}"
 }
 
-# A tmux session of that name is another one's: it doesn't run in loadout-hq.
+# A tmux session of that name is another one's: it doesn't run in its worktree.
 _start_dotfiles_change_taken() {
   tmux has-session -t "=$1" 2>/dev/null &&
     [[ $(tmux display-message -p -t "=${1}:" '#{session_path}') != $_start_dotfiles_change_hq ]]
 }
 
 # _start_dotfiles_change_open <name> [prompt]: the session, its one window
-# running claude in loadout-hq.
+# running claude in its loadout-hq worktree.
 _start_dotfiles_change_open() {
   local name=$1 prompt=$2
   # A server started from a folder keeps it as its own cwd for life: start it
@@ -180,6 +209,7 @@ if [[ -z $name && -t 0 && -t 1 ]]; then
   [[ -n $name ]] || return 0
 fi
 _start_dotfiles_change_check "$name" || return
+_start_dotfiles_change_hq=$_start_dotfiles_change_bare/all_worktrees/$name
 if [[ -z $TMUX && -n $REX_BLOCK ]]; then
   local session
   if ! session=$(_start_dotfiles_change_rex_session $name); then
@@ -187,6 +217,7 @@ if [[ -z $TMUX && -n $REX_BLOCK ]]; then
       print -u2 "start-dotfiles-change: a Rex session named '$name' is open, not this one's -- pick another name"
       return 1
     fi
+    _start_dotfiles_change_worktree $name || return
     _start_dotfiles_change_rex_open $name $prompt || return
     session=$(<$_start_dotfiles_change_state/$name.rex-session)
   elif [[ -n $prompt ]]; then
@@ -196,10 +227,11 @@ if [[ -z $TMUX && -n $REX_BLOCK ]]; then
   return
 fi
 if _start_dotfiles_change_taken $name; then
-  print -u2 "start-dotfiles-change: a tmux session named '$name' is open, not in loadout-hq -- pick another name"
+  print -u2 "start-dotfiles-change: a tmux session named '$name' is open, not in its loadout-hq worktree -- pick another name"
   return 1
 fi
 if ! tmux has-session -t "=$name" 2>/dev/null; then
+  _start_dotfiles_change_worktree $name || return
   _start_dotfiles_change_open $name $prompt
 elif [[ -n $prompt ]]; then
   _start_dotfiles_change_send $name $prompt

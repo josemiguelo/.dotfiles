@@ -4,8 +4,9 @@
 # claude, the conversation it starts or resumes, the names it refuses, the
 # name it asks for on a terminal, and a prompt for a session already open.
 # `tmux`, `rex`, `pgrep` and the tmux scripts are fakes that log their
-# arguments, in a throwaway $HOME, so no real session is touched; jq is the
-# real one. Run: tests/test-start-dotfiles-change.zsh
+# arguments, in a throwaway $HOME, so no real session is touched; jq and git
+# are the real ones, with a throwaway origin and bare clone of loadout-hq, so
+# the session's worktree, its branch and the fetch before it are real. Run: tests/test-start-dotfiles-change.zsh
 
 SCRIPT_DIR="${0:A:h}/.."
 FUNCTIONS="$SCRIPT_DIR/loadouts/zsh/home/private_dot_config/zsh/functions"
@@ -23,10 +24,20 @@ lacks() { [[ "$1" != *"$2"* ]] && ok "$3" || bad "$3 (expected not to contain [$
 
 H="$WORK/home"
 BIN="$WORK/bin"
-HQ="$H/Repos/gh/josemiguelo/loadout-hq/all_worktrees/main"
+BARE="$H/Repos/gh/josemiguelo/loadout-hq"
+HQ="$BARE/all_worktrees/my-change"
 STATE="$H/.local/state/loadout-hq"
-mkdir -p "$H/.local/bin" "$HQ" "$BIN"
-print agents > "$HQ/AGENTS.md"
+ORIGIN="$WORK/origin"
+mkdir -p "$H/.local/bin" "$BIN"
+g() { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main "$@" }
+# loadout-hq's origin, and its bare clone as bare-repos makes it.
+g init -q "$ORIGIN"; print agents > "$ORIGIN/AGENTS.md"
+g -C "$ORIGIN" add -A; g -C "$ORIGIN" commit -qm one
+g clone -q --bare "$ORIGIN" "$BARE"
+g -C "$BARE" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+g -C "$BARE" worktree add -q "$BARE/all_worktrees/main" main
+# A commit origin has and the clone hasn't fetched: a new worktree starts there.
+print more >> "$ORIGIN/AGENTS.md"; g -C "$ORIGIN" commit -qam two
 for name in tmux-ensure-server tmux-goto; do
   print -r -- "#!/bin/sh
 echo \"$name \$*\" >> $WORK/log" > "$H/.local/bin/$name"
@@ -68,6 +79,12 @@ chmod +x "$BIN"/*
 
 reset() {
   rm -rf -- "$WORK"/{log,sent,open,labels,claude,no-remote,tmux-session} "$STATE"
+  [[ -d "$WORK/origin-away" ]] && mv "$WORK/origin-away" "$ORIGIN"
+  local wt
+  for wt in "$BARE"/all_worktrees/*(N); do
+    [[ ${wt:t} == main ]] || g -C "$BARE" worktree remove --force "$wt"
+  done
+  g -C "$BARE" for-each-ref --format='%(refname:short)' refs/heads | grep -vx main | while read b; do g -C "$BARE" branch -qD "$b"; done
   : > "$WORK/log"
 }
 # run TMUX REX_BLOCK ARGS...: the function in a fresh zsh.
@@ -122,10 +139,39 @@ run_tty $'a.b\n'
 contains "$(cat "$WORK/out")" "can't hold" "an answer it refuses: says why"
 lacks "$(log)" "new-session" "an answer it refuses: nothing opened"
 
-reset; mv "$HQ/AGENTS.md" "$WORK/AGENTS.md"
+reset
+run "" "" 'x~y'
+contains "$(cat "$WORK/out")" "not a name git takes" "'x~y': refused, git takes no such branch"
+reset; mv "$BARE" "$WORK/bare-away"
 run "" "" my-change
-contains "$(cat "$WORK/out")" "clone loadout-hq first" "no loadout-hq: says to clone it"
-mv "$WORK/AGENTS.md" "$HQ/AGENTS.md"
+contains "$(cat "$WORK/out")" "clone it first" "no loadout-hq: says to clone it"
+mv "$WORK/bare-away" "$BARE"
+
+### the session's worktree ###
+echo "the session's worktree"
+reset
+run "" "" my-change
+eq "$(git -C "$HQ" branch --show-current)" "my-change" "a new session: its own worktree, on a branch of its name"
+eq "$(git -C "$HQ" rev-parse HEAD)" "$(git -C "$ORIGIN" rev-parse HEAD)" "a new session: from origin/main, fetched first"
+git -C "$HQ" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1 && bad "a new session: its branch tracks nothing" || ok "a new session: its branch tracks nothing"
+eq "$(git -C "$BARE/all_worktrees/main" rev-parse HEAD)" "$(git -C "$BARE" rev-parse main)" "main's worktree is left as it was"
+
+reset; run "" "" my-change; : > "$WORK/log"; mv "$ORIGIN" "$WORK/origin-away"
+run "" "" my-change
+contains "$(log)" "tmux new-session -d -s my-change " "its worktree is there: no fetch needed, offline is fine"
+
+reset; run "" "" my-change
+print mine >> "$HQ/AGENTS.md"; g -C "$HQ" commit -qam mine; mine=$(git -C "$HQ" rev-parse HEAD)
+g -C "$BARE" worktree remove "$HQ"; : > "$WORK/log"
+run "" "" my-change
+eq "$(git -C "$HQ" rev-parse HEAD)" "$mine" "only its branch is left: put back on it, its commits kept"
+
+reset; mv "$ORIGIN" "$WORK/origin-away"
+run "" "" my-change
+eq "$?" "1" "a new session, origin unreachable: refused"
+contains "$(cat "$WORK/out")" "can't fetch" "a new session, origin unreachable: says so"
+lacks "$(log)" "new-session" "a new session, origin unreachable: nothing opened"
+[[ ! -e "$HQ" ]] && ok "a new session, origin unreachable: no worktree" || bad "a new session, origin unreachable: no worktree"
 
 ### tmux ###
 echo "tmux: outside tmux and Rex, inside tmux, and tmux inside Rex"
@@ -152,7 +198,7 @@ reset
 run "" "" -p $'first line\nsecond' my-change
 contains "$(log)" "LOADOUT_HQ_MUX=tmux claude --name my-change \"\$(cat $STATE/my-change.prompt)\"; exec /bin/zsh" "a prompt: claude reads it from the state file"
 eq "$(cat "$STATE/my-change.prompt")" $'first line\nsecond' "a prompt: written to the state file"
-eq "$(ls -A "$HQ")" "AGENTS.md" "a prompt: nothing written into loadout-hq"
+eq "$(git -C "$HQ" status --porcelain)" "" "a prompt: nothing written into its worktree"
 
 reset; mkdir -p "$STATE"; : > "$STATE/my-change.claude"
 run "" "" my-change
@@ -173,6 +219,7 @@ reset
 run "" block:1 my-change
 contains "$(log)" "rex new my-change -c $HQ --window agent --interactive --json -- zsh -c LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=rex claude --name my-change; exec /bin/zsh" "opens a Rex session in loadout-hq, telling claude, a new conversation named my-change"
 eq "$(cat "$STATE/my-change.rex-session")" "session:new" "keeps its id in the state folder"
+eq "$(git -C "$HQ" branch --show-current)" "my-change" "its own worktree too"
 contains "$(log)" "rex do session.select session_id=session:new" "switches to it"
 lacks "$(log)" "tmux" "never calls tmux"
 
