@@ -142,6 +142,10 @@ lacks "$(log)" "new-session" "an answer it refuses: nothing opened"
 reset
 run "" "" 'x~y'
 contains "$(cat "$WORK/out")" "not a name git takes" "'x~y': refused, git takes no such branch"
+reset
+run "" "" main
+contains "$(cat "$WORK/out")" "default branch, never a session's" "'main': refused, it's loadout-hq's default branch"
+eq "$(log)" "" "'main': nothing opened"
 reset; mv "$BARE" "$WORK/bare-away"
 run "" "" my-change
 contains "$(cat "$WORK/out")" "clone it first" "no loadout-hq: says to clone it"
@@ -165,6 +169,11 @@ print mine >> "$HQ/AGENTS.md"; g -C "$HQ" commit -qam mine; mine=$(git -C "$HQ" 
 g -C "$BARE" worktree remove "$HQ"; : > "$WORK/log"
 run "" "" my-change
 eq "$(git -C "$HQ" rev-parse HEAD)" "$mine" "only its branch is left: put back on it, its commits kept"
+
+reset; run "" "" my-change; rm -rf "$HQ"; : > "$WORK/log"
+run "" "" my-change
+eq "$(git -C "$HQ" branch --show-current)" "my-change" "its folder deleted by hand: forgotten, then put back on its branch"
+contains "$(log)" "tmux new-session -d -s my-change " "its folder deleted by hand: the session opens"
 
 reset; mv "$ORIGIN" "$WORK/origin-away"
 run "" "" my-change

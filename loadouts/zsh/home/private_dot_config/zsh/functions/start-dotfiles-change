@@ -61,16 +61,23 @@ _start_dotfiles_change_check() {
     print -u2 "start-dotfiles-change: no bare clone of loadout-hq at $_start_dotfiles_change_bare -- clone it first (loadout script run bare-repos)"
     return 1
   fi
+  # The default branch's worktree is never a session's: finishing moves it.
+  if [[ $name == $(git -C $_start_dotfiles_change_bare symbolic-ref --quiet --short HEAD) ]]; then
+    print -u2 "start-dotfiles-change: '$name' is loadout-hq's default branch, never a session's -- pick another name"
+    return 1
+  fi
   mkdir -p $_start_dotfiles_change_state
 }
 
 # The session's worktree of loadout-hq, made when it's missing: on the branch
 # when it's left from before, else a new branch from origin/main, fetched
 # first. A fetch that fails opens nothing: the session would start from docs
-# older than the pushed ones.
+# older than the pushed ones. A worktree whose folder was deleted by hand is
+# still registered, which add refuses: prune forgets it first.
 _start_dotfiles_change_worktree() {
   local name=$1 bare=$_start_dotfiles_change_bare
   [[ -d $_start_dotfiles_change_hq ]] && return
+  git -C $bare worktree prune
   if git -C $bare show-ref --verify --quiet refs/heads/$name; then
     git -C $bare worktree add --quiet $_start_dotfiles_change_hq $name || return
   else
