@@ -7,7 +7,7 @@
 # from a deleted folder, it says so: only restarting it fixes that.
 #
 # Called before starting tmux by the zsh tmux function (plugins/tmux), by
-# start-dotfiles-change and by Neovim's PersistedTerm. tmux-attach and
+# start-home-session and by Neovim's PersistedTerm. tmux-attach and
 # tmux-workmux-open keep their own copy of the first line: their tests
 # redirect `tmux` to a throwaway socket with a shell function, which a
 # separate script would escape.

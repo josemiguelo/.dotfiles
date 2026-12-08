@@ -1,12 +1,14 @@
 #!/usr/bin/env zsh
-# Tests loadouts/zsh/home/private_dot_config/zsh/functions/start-dotfiles-change:
+# Tests loadouts/zsh/home/private_dot_config/zsh/functions/start-home-session,
+# through its two launchers, start-dotfiles-change (loadout-hq, LOADOUT_HQ_*)
+# and start-t2-change (omarchy-t2-hq, T2_HQ_*), separate homes sharing only it:
 # which multiplexer it opens the session in, in loadout-hq, with what it tells
 # claude, the conversation it starts or resumes, the names it refuses, the
 # name it asks for on a terminal, and a prompt for a session already open.
 # `tmux`, `rex`, `pgrep` and the tmux scripts are fakes that log their
 # arguments, in a throwaway $HOME, so no real session is touched; jq and git
 # are the real ones, with a throwaway origin and bare clone of loadout-hq, so
-# the session's worktree, its branch and the fetch before it are real. Run: tests/test-start-dotfiles-change.zsh
+# the session's worktree, its branch and the fetch before it are real. Run: tests/test-start-home-session.zsh
 
 SCRIPT_DIR="${0:A:h}/.."
 FUNCTIONS="$SCRIPT_DIR/loadouts/zsh/home/private_dot_config/zsh/functions"
@@ -189,6 +191,7 @@ for case in ":" "fake:" "fake:block:1"; do
   run "${case%%:*}" "${case#*:}" my-change
   contains "$(log)" "tmux new-session -d -s my-change -n agent -c $HQ LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=tmux claude --name my-change; exec /bin/zsh" "[$case] opens a tmux session in loadout-hq, telling claude, a new conversation named my-change"
   lacks "$(log)" "rex " "[$case] never calls rex"
+  [[ $(log) != *T2_HQ_* ]] && ok "[$case] none of another home's variables" || bad "[$case] none of another home's variables"
   contains "$(log)" "tmux-goto =my-change" "[$case] goes to it"
 done
 
@@ -322,6 +325,50 @@ open_session
 run "" block:1 -p "rm -rf nothing" my-change
 eq "$(sent)" "" "claude not running: nothing typed into the shell"
 contains "$(cat "$WORK/out")" "prompt not sent" "claude not running: says so"
+
+### start-home-session itself ###
+echo "start-home-session's own arguments"
+for args in "loadout-hq start-dotfiles-change" "loadout-hq start-dotfiles-change lower" "loadout-hq start-dotfiles-change 9X" "loadout-hq start-dotfiles-change A-B"; do
+  HOME="$H" PATH="$H/.local/bin:$BIN:$PATH" FUNCTIONS="$FUNCTIONS" zsh -f -c '
+    fpath=($FUNCTIONS $fpath); autoload -Uz start-home-session; start-home-session ${=1} --list' _ "$args" > "$WORK/out" 2>&1
+  contains "$(cat "$WORK/out")" "usage: start-home-session" "'$args': no valid variable prefix, refused"
+done
+
+### a second home: start-t2-change ###
+echo "a second home: start-t2-change"
+BARE2="$H/Repos/gh/josemiguelo/omarchy-t2-hq"; STATE2="$H/.local/state/omarchy-t2-hq"
+run_t2() {
+  local tmux_val="$1" rex_val="$2"; shift 2
+  HOME="$H" PATH="$H/.local/bin:$BIN:$PATH" TMUX="$tmux_val" REX_BLOCK="$rex_val" \
+    SHELL=/bin/zsh FUNCTIONS="$FUNCTIONS" zsh -f -c '
+      fpath=($FUNCTIONS $fpath)
+      autoload -Uz start-t2-change
+      start-t2-change "$@"
+    ' _ "$@" > "$WORK/out" 2>&1
+}
+reset
+run_t2 "" "" t2-topic
+contains "$(cat "$WORK/out")" "start-t2-change: no bare clone of omarchy-t2-hq" "no omarchy-t2-hq: its own command and home named"
+g init -q "$WORK/origin2"; print t2 > "$WORK/origin2/AGENTS.md"; g -C "$WORK/origin2" add -A; g -C "$WORK/origin2" commit -qm one
+g clone -q --bare "$WORK/origin2" "$BARE2"
+g -C "$BARE2" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+g -C "$BARE2" worktree add -q "$BARE2/all_worktrees/main" main
+reset
+run_t2 "" "" t2-topic
+contains "$(log)" "tmux new-session -d -s t2-topic -n agent -c $BARE2/all_worktrees/t2-topic T2_HQ_SESSION=t2-topic T2_HQ_MUX=tmux claude --name t2-topic" "opens in its own home, telling claude that home"
+eq "$(git -C "$BARE2/all_worktrees/t2-topic" branch --show-current)" "t2-topic" "its own home's worktree and branch"
+[[ -e "$STATE2/t2-topic.claude" && ! -e "$STATE/t2-topic.claude" ]] && ok "its own state folder" || bad "its own state folder"
+[[ ! -e "$BARE/all_worktrees/t2-topic" ]] && ok "the other home untouched" || bad "the other home untouched"
+[[ $(log) != *LOADOUT_HQ_* ]] && ok "none of loadout-hq's variables" || bad "none of loadout-hq's variables"
+run_t2 "" "" --list
+contains "$(cat "$WORK/out")" "t2-topic" "--list: its own sessions"
+run "" "" --list
+lacks "$(cat "$WORK/out")" "t2-topic" "the other home's --list: not them"
+print -r -- "$BARE2/all_worktrees/t2-topic" > "$WORK/tmux-session"
+run "" "" t2-topic
+contains "$(cat "$WORK/out")" "start-dotfiles-change: a tmux session named 't2-topic' is open, not in its loadout-hq worktree" "a name the other home holds: refused"
+rm "$WORK/tmux-session"
+g -C "$BARE2" worktree remove --force "$BARE2/all_worktrees/t2-topic"; g -C "$BARE2" branch -qD t2-topic
 
 echo
 echo "$pass passed, $fail failed"

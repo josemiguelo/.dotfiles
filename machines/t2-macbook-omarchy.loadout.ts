@@ -17,8 +17,9 @@ machine<Data>("t2-macbook-omarchy", {
     // The name this machine has synced under since Intentional's sync began.
     intentionalSync({ device: "t2-macbook" }),
     // The KaiT2en -> Omarchy work: its repos, then the rest (docs/t2-macbook.md);
-    // and loadout-hq, where the loadout sessions start (start-dotfiles-change).
-    bareRepos({ repos: ["t2-arch-packages", "omarchy", "omarchy-iso", "loadout-hq"] }),
+    // loadout-hq, where the loadout sessions start (start-dotfiles-change); and
+    // omarchy-t2-hq, where the T2 ones do (start-t2-change).
+    bareRepos({ repos: ["t2-arch-packages", "omarchy", "omarchy-iso", "loadout-hq", "omarchy-t2-hq"] }),
     kait2enDev,
   ],
 });

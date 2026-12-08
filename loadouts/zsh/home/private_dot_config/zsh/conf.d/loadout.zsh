@@ -1,6 +1,7 @@
 # This repo, unless .zshenv named a child repo of it (~/.config/loadout/repo).
 export LOADOUT_REPO=${LOADOUT_REPO:-~/.local/share/chezmoi}
 alias sdc='start-dotfiles-change'
+alias stc='start-t2-change'
 
 # loadout's commands: ldt is loadout; machine's verbs are one letter
 # (ldts machine status, ldtsy machine sync), the rest the noun's initial and

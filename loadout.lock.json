@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.1.0",
-  "sources": "4ffc371b43c01d44c0bbef74fac6987a47ec3954819212991a4a29390bc4b51e",
+  "sources": "ff35ec7d90e99d30c7ba8c5c3330e81a43baf08022ffe2b5b02c1038181d58e0",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -2575,7 +2575,8 @@
                 "t2-arch-packages",
                 "omarchy",
                 "omarchy-iso",
-                "loadout-hq"
+                "loadout-hq",
+                "omarchy-t2-hq"
               ]
             }
           },
