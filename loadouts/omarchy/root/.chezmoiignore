@@ -1,4 +1,7 @@
-{{- /* Omarchy's logind settings: only on Omarchy machines. */ -}}
+{{- /* Omarchy's logind settings: only on Omarchy machines. The whole etc/systemd
+       tree, not only logind.conf.d: an ignored leaf leaves its parent managed, and
+       a missing /etc/systemd (macOS) is a folder to create as root, so loadout asks
+       for sudo there. */ -}}
 {{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
-etc/systemd/logind.conf.d
+etc/systemd
 {{ end }}
