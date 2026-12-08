@@ -33,6 +33,16 @@ chezmoi doesn't read the tool folders: loadout builds its sources from them, `.c
 
 What a tool does outside `$HOME` stays with the tool: a file is in its `root/`, a step that needs a check, a reload or a question is a script in its `.loadout/` (virtualization's services in `loadouts/libvirt/`, Omarchy's sshd in `loadouts/ssh/` beside the client side). What belongs to no app is a tool named after its concern: `loadouts/t2/`, `loadouts/keychron/`.
 
+Every tool's `root/` is in every machine's root source, whatever its lists say: `.chezmoi-root/` is all of them. A file for some machines only is kept off the rest by its tool's `root/.chezmoiignore`, which ignores the topmost folder only that tool adds (`etc/udev`, `etc/systemd`), never the folder holding the file: an ignored folder leaves its parents managed, and a parent a machine lacks (macOS has no `/etc/systemd`) is a folder to create as root, so loadout asks for sudo there, and the work laptop can't give it (`machine sync` aborted, 2026-12-08, when Omarchy's logind override ignored only `etc/systemd/logind.conf.d`). Check what another machine gets by rendering the root source as it, with a scratch destination and state, from a checkout a loadout command has built (`.chezmoi-root/` is empty until one runs: `loadout --repo <checkout> repo compile`); a machine this repo doesn't declare gets the data defaults.
+
+```bash
+d=$(mktemp -d); echo '{}' >"$d/c.json"
+env -u LOADOUT_REPO LOADOUT_MACHINE=<machine> chezmoi --source .chezmoi-root \
+  --destination "$d/dest" --persistent-state "$d/state" --config "$d/c.json" managed --include dirs,files
+```
+
+It shows the folders and files the machine would manage, for this machine's OS (`.chezmoi.os` doesn't change); each folder in the list that a machine lacks is a sudo prompt there.
+
 ## Scripts and helpers
 
 Paths in a manifest are relative to its folder, and its commands run there with `LOADOUT_REPO` set, so moving a file with its scripts needs no edit. Helpers several apps share live in `lib/`; one app's live in its own `.loadout/lib/` (Omarchy's in `loadouts/omarchy/.loadout/lib/`, Hyprland's in `loadouts/hypr/.loadout/lib/`, each used by the other); scripts import both by name (the `#` imports below), never by a relative path.
