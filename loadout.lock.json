@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.1.0",
-  "sources": "ff35ec7d90e99d30c7ba8c5c3330e81a43baf08022ffe2b5b02c1038181d58e0",
+  "sources": "60c2a1219078fd5f9469eeae247d630e5d469be773210e4dbd7f70444b2bedd4",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -1535,6 +1535,12 @@
         ],
         "origin": "loadouts/omarchy"
       },
+      "omarchy-lid-suspend": {
+        "description": "closing the lid suspends, on external power too",
+        "module": ".loadout/omarchy-lid-suspend.ts",
+        "sudo": true,
+        "origin": "loadouts/omarchy"
+      },
       "omarchy-plugins": {
         "description": "Omarchy shell plugins installed and enabled",
         "module": ".loadout/omarchy-plugins.ts",
@@ -2085,6 +2091,7 @@
               "lockSeconds": 1000
             }
           },
+          "omarchy-lid-suspend",
           "omarchy-default-dictation",
           {
             "name": "superwhisper-settings",
@@ -2307,6 +2314,7 @@
               "lockSeconds": 1000
             }
           },
+          "omarchy-lid-suspend",
           "omarchy-default-dictation",
           {
             "name": "superwhisper-settings",

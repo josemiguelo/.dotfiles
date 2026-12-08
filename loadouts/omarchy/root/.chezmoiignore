@@ -1,0 +1,4 @@
+{{- /* Omarchy's logind settings: only on Omarchy machines. */ -}}
+{{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
+etc/systemd/logind.conf.d
+{{ end }}

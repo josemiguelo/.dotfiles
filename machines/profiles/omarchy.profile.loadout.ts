@@ -27,7 +27,7 @@ import { obsidian } from "#tool/obsidian/obsidian";
 import { omarchyAgentsPrune, omarchyDefaultBrowser, omarchyDefaultDictation } from "#tool/omarchy/omarchy-apps";
 import { omarchyCommandOverrides, omarchyKeyboardBacklightGuard } from "#tool/omarchy/omarchy-overrides";
 import { omarchyPackageLists } from "#tool/omarchy/omarchy-package-lists";
-import { omarchyBarFn, omarchyIdle, omarchyWorkspaceLayoutMenu } from "#tool/omarchy/omarchy-shell";
+import { omarchyBarFn, omarchyIdle, omarchyLidSuspend, omarchyWorkspaceLayoutMenu } from "#tool/omarchy/omarchy-shell";
 import { omarchyWebappClaude, omarchyWebappGmail, omarchyWebappGoogleCalendar, omarchyWebappsRemove } from "#tool/omarchy/omarchy-webapps";
 import { procpsNg } from "#tool/procps-ng/procps-ng";
 import { rtkit } from "#tool/rtkit/rtkit";
@@ -152,6 +152,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     omarchyKeyboardBacklightGuard,
     // The screensaver gets ~14 minutes (it starts at 150s) before the lock.
     omarchyIdle({ lockSeconds: 1000 }),
+    omarchyLidSuspend,
     omarchyDefaultDictation,
     superwhisperSettings({ processing: "offline", general: { language: "auto" } }),
   ],

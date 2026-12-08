@@ -53,6 +53,15 @@ export const omarchyIdle = script("omarchy-idle", {
   rules: () => import("./.loadout/omarchy-idle.rules.ts"),
 });
 
+// Closing the lid suspends on external power too, as before Omarchy 4.6 (which
+// only locks then): root/etc/systemd/logind.conf.d/40-lid-suspend-on-power.conf,
+// and this reloads logind to use it.
+export const omarchyLidSuspend = script("omarchy-lid-suspend", {
+  description: "closing the lid suspends, on external power too",
+  module: () => import("./.loadout/omarchy-lid-suspend.ts"),
+  needsSudo: true,
+});
+
 // Appearance > This Workspace's Layout in the Omarchy menu: each layout for
 // the focused workspace only (omarchy-workspace-layout-set), with Omarchy's
 // own entry relabelled "Default Workspace Layout".
