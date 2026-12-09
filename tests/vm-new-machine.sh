@@ -58,7 +58,10 @@ say "serving loadout $VERSION ($LOADOUT) and the dotfiles' $(git -C "$DOTFILES" 
 (cd "$LOADOUT" && bun run build >/dev/null 2>&1)
 tar -C "$LOADOUT/build" -czf "$RUN/serve/$VERSION/loadout-$VERSION-linux-x64.tar.gz" loadout
 cp "$LOADOUT/install.sh" "$RUN/serve/"
-git clone --quiet --bare --branch "$(git -C "$DOTFILES" branch --show-current)" "$DOTFILES" "$RUN/serve/dotfiles.git"
+# As master, whatever branch it is here: the machine's main checkout is
+# master's worktree.
+git init --quiet --bare --initial-branch=master "$RUN/serve/dotfiles.git"
+git -C "$DOTFILES" push --quiet "$RUN/serve/dotfiles.git" HEAD:refs/heads/master
 git -C "$RUN/serve/dotfiles.git" update-server-info
 # bootstrap.sh as it is in this checkout, and what runs it with everything
 # from here: `bash <(curl -fsSL 10.0.2.2:8123/go)` in the VM.
@@ -142,14 +145,21 @@ vml "set -e
   sudo hostnamectl set-hostname omarchy-vm
   [ -s /var/lib/pacman/sync/core.db ] || omarchy update -y
   command -v chezmoi >/dev/null || omarchy pkg add chezmoi
-  chezmoi init --apply $H/dotfiles.git
-  git -C ~/.local/share/chezmoi config core.hooksPath .githooks
+  D=\$HOME/Repos/gh/josemiguelo/dotfiles
+  git clone --quiet --bare $H/dotfiles.git \$D
+  git -C \$D config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+  git -C \$D fetch --quiet origin
+  git -C \$D config core.hooksPath .githooks
+  git -C \$D worktree add --quiet \$D/all_worktrees/master master
+  git -C \$D/all_worktrees/master branch --quiet --set-upstream-to=origin/master master
   curl -fsSL $H/install.sh | LOADOUT_VERSION=$VERSION LOADOUT_DOWNLOAD_BASE=$H sh
-  ~/.local/bin/loadout --version" >"$RUN/bootstrap.log" 2>&1
+  ~/.local/bin/loadout --version
+  ~/.local/bin/loadout --repo \$D/all_worktrees/master machine explain >/dev/null
+  chezmoi --source \$D/all_worktrees/master apply" >"$RUN/bootstrap.log" 2>&1
 
 loadout_vm() {
-  vml "export PATH=\$HOME/.local/bin:\$PATH LOADOUT_REPO=\$HOME/.local/share/chezmoi
-    export MISE_IGNORED_CONFIG_PATHS=\$HOME/.local/share/chezmoi:\$HOME/.local/share/chezmoi__worktrees
+  vml "export PATH=\$HOME/.local/bin:\$PATH LOADOUT_REPO=\$HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master
+    export MISE_IGNORED_CONFIG_PATHS=\$HOME/Repos/gh/josemiguelo/dotfiles
     export ONEPASSWORD_WAIT=0 ATUIN_LOGIN_WAIT=0 OP_UNLOCK_WAIT=0 OBSIDIAN_WAIT=0
     loadout --repo \$LOADOUT_REPO --machine omarchy-vm $1 </dev/null"
 }

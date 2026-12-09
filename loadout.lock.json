@@ -1,11 +1,11 @@
 {
   "format": 2,
-  "toolVersion": "1.1.0",
-  "sources": "60c2a1219078fd5f9469eeae247d630e5d469be773210e4dbd7f70444b2bedd4",
+  "toolVersion": "1.1.1",
+  "sources": "d6188f48a8b2c7f778323a6367ffb4d0e3c6d926e456914e51d2865b581f1401",
   "manifest": {
     "meta": {
       "name": "jm's machines",
-      "min-tool-version": "1.1.0"
+      "min-tool-version": "1.1.1"
     },
     "layout": {
       "state": "machines/state",
@@ -1219,8 +1219,8 @@
       },
       "dotfiles-ssh-remote": {
         "description": "point the chezmoi checkout's pushes at the ssh dotfiles remote",
-        "run": "git -C $HOME/.local/share/chezmoi remote set-url origin https://github.com/josemiguelo/.dotfiles.git && git -C $HOME/.local/share/chezmoi config remote.origin.pushurl git@github.com:josemiguelo/.dotfiles.git",
-        "check": "test \"$(git -C $HOME/.local/share/chezmoi config --get remote.origin.url)\" = https://github.com/josemiguelo/.dotfiles.git && test \"$(git -C $HOME/.local/share/chezmoi config --get remote.origin.pushurl)\" = git@github.com:josemiguelo/.dotfiles.git",
+        "run": "git -C $HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master remote set-url origin https://github.com/josemiguelo/.dotfiles.git && git -C $HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master config remote.origin.pushurl git@github.com:josemiguelo/.dotfiles.git",
+        "check": "test \"$(git -C $HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master config --get remote.origin.url)\" = https://github.com/josemiguelo/.dotfiles.git && test \"$(git -C $HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master config --get remote.origin.pushurl)\" = git@github.com:josemiguelo/.dotfiles.git",
         "origin": "loadouts/chezmoi"
       },
       "download-fonts": {

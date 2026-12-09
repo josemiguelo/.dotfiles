@@ -3,7 +3,7 @@
 # brings it up to date first and puts what chezmoi writes (add) back in the
 # tool folders, where plain chezmoi would write into the build and lose it.
 # chezmoi always reads the main checkout, whatever the current directory, so
-# inside a feature worktree of it (workmux, ../chezmoi__worktrees/<feature>)
+# inside a feature worktree of it (workmux, all_worktrees/<feature>)
 # the read-only ones (chzdi, chzapnv) follow the worktree (loadout --repo),
 # and the ones that change things (chzap, chzad, chzup) refuse: a full apply
 # from a worktree leaves its new files in $HOME if the feature is abandoned.
@@ -14,13 +14,14 @@
 # a git checkout other than the source that shares the source's repository.
 # source-path is the repo's .chezmoiroot folder, not its top.
 _chz_worktree() {
-  local top common src
+  local top common src srccommon
   top=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
   src=$(command chezmoi source-path 2>/dev/null) || return 0
   src=$(git -C "$src" rev-parse --show-toplevel 2>/dev/null) || return 0
   [[ ${top:A} == ${src:A} ]] && return 0
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
-  [[ ${common:A} == ${src:A}/.git ]] && print -r -- "$top"
+  srccommon=$(git -C "$src" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || return 0
+  [[ ${common:A} == ${srccommon:A} ]] && print -r -- "$top"
   return 0
 }
 

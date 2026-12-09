@@ -125,6 +125,21 @@ eq "$calls" "loadout chezmoi diff" "the main checkout is still not a worktree"
 run_root "$WT" chzap
 eq "$code" 1 "chzap still refuses in the worktree"
 
+echo "in a bare clone: master's worktree is the source, the others are features"
+BARE="$WORK/bare"
+g clone -q --bare "$WORK/origin.git" "$BARE"
+g -C "$BARE" worktree add -q "$BARE/all_worktrees/master" master
+g -C "$BARE" worktree add -q -b bfeat "$BARE/all_worktrees/bfeat"
+run_bare() { local s=$SRC; SRC="$BARE/all_worktrees/master"; run "$@"; SRC=$s }
+run_bare "$BARE/all_worktrees/bfeat" chzdi
+eq "$calls" "loadout --repo $BARE/all_worktrees/bfeat chezmoi diff" "a feature worktree of a bare clone is found"
+run_bare "$BARE/all_worktrees/master" chzdi
+eq "$calls" "loadout chezmoi diff" "master's worktree is the main checkout"
+run_bare "$BARE/all_worktrees/bfeat" chzap
+eq "$code" 1 "chzap refuses in a bare clone's feature worktree"
+run_bare "$WT" chzdi
+eq "$calls" "loadout chezmoi diff" "another repo's worktree isn't a feature of the source"
+
 PREVIEW="$WORK/runtime/chztry/wt"
 echo "chztry"
 run_out "$WT" chztry sh -c 'echo "cfg=$XDG_CONFIG_HOME zdot=$ZDOTDIR star=$STARSHIP_CONFIG path1=${PATH%%:*} tmux=$TMUX"'

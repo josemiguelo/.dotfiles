@@ -1,2 +1,6 @@
+# The dotfiles' main checkout, for plain chezmoi and what asks it
+# (source-path, chezmoi git, chezmoi.nvim); loadout passes its own --source.
+sourceDir = "~/Repos/gh/josemiguelo/dotfiles/all_worktrees/master"
+
 [cd]
   command = "zsh"

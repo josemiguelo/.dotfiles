@@ -1,7 +1,8 @@
 -- LazyVim's chezmoi extra (lazyvim.json) knows one source, the main checkout:
--- its auto-apply only fires under ~/.local/share/chezmoi/, and its picker
--- always lists and opens that checkout's files. This layers on feature
--- worktrees (workmux, at ~/.local/share/chezmoi__worktrees/<feature>):
+-- its auto-apply only fires under chezmoi's sourceDir (chezmoi.toml), and its
+-- picker always lists and opens that checkout's files. This layers on feature
+-- worktrees (workmux, at ~/Repos/gh/josemiguelo/dotfiles/all_worktrees/<feature>,
+-- beside master's, the main checkout):
 -- opening a file there says that saving doesn't apply it, and when nvim's cwd
 -- is inside one, <leader>sz and the dashboard's `c` list and open the
 -- worktree's source files, without auto-apply. Outside a worktree both behave
@@ -16,15 +17,16 @@
 -- its symlink in the build; a tool's root/ files land in / as root, so saving
 -- one says how to apply it instead.
 
-local worktrees = vim.env.HOME .. "/.local/share/chezmoi__worktrees/"
+local worktrees = vim.env.HOME .. "/Repos/gh/josemiguelo/dotfiles/all_worktrees/"
 
--- The feature worktree a path is inside, as (root, name), or nil.
+-- The feature worktree a path is inside, as (root, name), or nil (master's is
+-- the main checkout).
 local function worktree_of(path)
   if path:sub(1, #worktrees) ~= worktrees then
     return nil
   end
   local name = path:sub(#worktrees + 1):match("^[^/]+")
-  if not name then
+  if not name or name == "master" then
     return nil
   end
   return worktrees .. name, name
@@ -127,7 +129,7 @@ vim.api.nvim_create_autocmd("FileType", {
 -- a tool's home/ is applied through its symlink in the build;
 -- one in the build itself as it is; anything else (README.md, a manifest, a
 -- script) isn't chezmoi's.
-local checkout = vim.env.HOME .. "/.local/share/chezmoi/"
+local checkout = worktrees .. "master/"
 local build = checkout .. ".chezmoi-home/"
 
 -- The path chezmoi knows a checkout file by (its place in the build), or nil.

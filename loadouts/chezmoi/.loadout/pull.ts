@@ -26,9 +26,13 @@ if (!SOURCE) {
   process.exit(1);
 }
 
+// FETCH_HEAD is in the repo's common git dir: the bare clone, for a worktree.
+const common = await $`git -C ${SOURCE} rev-parse --path-format=absolute --git-common-dir`.quiet().nothrow();
+const FETCH_HEAD = `${common.stdout.toString().trim()}/FETCH_HEAD`;
+
 /** Fetches unless FETCH_HEAD is under 6h old; offline keeps the last-known refs. */
 async function fetchThrottled() {
-  const fetched = statSync(`${SOURCE}/.git/FETCH_HEAD`, { throwIfNoEntry: false })?.mtimeMs;
+  const fetched = statSync(FETCH_HEAD, { throwIfNoEntry: false })?.mtimeMs;
   if (fetched === undefined || Date.now() - fetched >= 360 * 60 * 1000) {
     await $`git -C ${SOURCE} fetch -q`.quiet().nothrow();
   }

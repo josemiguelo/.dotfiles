@@ -6,7 +6,8 @@ import { omarchyInstaller } from "#installers/omarchy";
 
 export const chezmoi = program("chezmoi", { installWith: [brewInstaller, omarchyInstaller] });
 
-export const dotfilesCheckout = "$HOME/.local/share/chezmoi";
+// The main checkout: master's worktree of the bare clone (#bare-repo's layout).
+export const dotfilesCheckout = "$HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master";
 
 export const dotfilesHttps = "https://github.com/josemiguelo/.dotfiles.git";
 

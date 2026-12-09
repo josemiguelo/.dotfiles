@@ -121,14 +121,15 @@ local custom_explorer_layout = {
 -- `.chezmoiremove`, the builds `.chezmoi-home/` and `.chezmoi-root/`), which
 -- they'd skip. A repo's worktrees count
 -- as the repo. .git stays out and .gitignore still applies; elsewhere hidden
--- files stay hidden. <a-h> in the picker flips it.
+-- files stay hidden. <a-h> in the picker flips it. A plain clone is named by
+-- its folder, a bare one by the bare repo's.
 local show_hidden_repos = {
-  "~/.local/share/chezmoi",
+  "~/Repos/gh/josemiguelo/dotfiles",
 }
 
--- The main checkout of the repo `dir` is in (a worktree's, for a worktree),
--- or nil outside one.
-local function main_checkout(dir)
+-- The repo `dir` is in: a plain clone's folder (for its worktrees too), a
+-- bare clone's folder for its worktrees, or nil outside one.
+local function repo_of(dir)
   local root = vim.fs.root(dir, ".git")
   if not root then
     return nil
@@ -137,13 +138,14 @@ local function main_checkout(dir)
   if vim.fn.isdirectory(git) == 1 then
     return root
   end
-  -- A worktree's .git is a file: "gitdir: <main>/.git/worktrees/<name>".
+  -- A worktree's .git is a file: "gitdir: <main>/.git/worktrees/<name>", or
+  -- in a bare clone "gitdir: <bare>/worktrees/<name>".
   local line = (vim.fn.readfile(git, "", 1))[1] or ""
-  return line:match("^gitdir: (.*)/%.git/worktrees/[^/]+$") or root
+  return line:match("^gitdir: (.*)/%.git/worktrees/[^/]+$") or line:match("^gitdir: (.*)/worktrees/[^/]+$") or root
 end
 
 local function shows_hidden(dir)
-  local repo = main_checkout(dir)
+  local repo = repo_of(dir)
   if not repo then
     return false
   end

@@ -15,10 +15,11 @@
 #   3. the hostname
 #   4. ~/.local given back to the user where a root-run installer took it
 #   5. loadout
-#   6. chezmoi init over https (the repo is public; github-ssh-key registers
-#      this machine's key later, and pushes go over ssh), a loadout command to
-#      build chezmoi's source from the tool folders (it isn't committed), then
-#      chezmoi apply
+#   6. a bare clone over https in ~/Repos/gh/josemiguelo/dotfiles, master
+#      checked out in its all_worktrees/master (the repo is public;
+#      github-ssh-key registers this machine's key later, and pushes go over
+#      ssh), a loadout command to build chezmoi's source from the tool folders
+#      (it isn't committed), then chezmoi apply
 #   7. loadout machine new --yes, MISE_IGNORED_CONFIG_PATHS set as zsh
 #      would (from the repo's dirs mise would otherwise ask to trust its copy
 #      of mise's config)
@@ -54,7 +55,9 @@ GH=josemiguelo/.dotfiles
 # host; install.sh reads LOADOUT_VERSION and LOADOUT_DOWNLOAD_BASE itself).
 DOTFILES=${BOOTSTRAP_DOTFILES:-https://github.com/$GH.git}
 RAW=${BOOTSTRAP_RAW:-https://raw.githubusercontent.com/$GH/master}
-REPO=$HOME/.local/share/chezmoi
+# The bare clone, and master's worktree in it: the main checkout.
+REPO_DIR=$HOME/Repos/gh/josemiguelo/dotfiles
+REPO=$REPO_DIR/all_worktrees/master
 LOADOUT_INSTALL=${BOOTSTRAP_LOADOUT_INSTALL:-https://raw.githubusercontent.com/josemiguelo/loadout/master/install.sh}
 
 say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
@@ -75,6 +78,27 @@ fetch_run() {
 run() {
   printf '  + %s\n' "$*"
   [ -n "$DRY" ] || "$@"
+}
+
+# bare_clone <url> <dir> <branch>: a bare clone of url in dir, its default
+# branch (branch until the clone says) checked out in dir/all_worktrees/
+# and tracking origin, as bare-repos clones (lib/bare-repo.ts); its hooks are
+# the repo's .githooks (a commit whose lock is stale is refused). Skips what's
+# there. WT is the worktree.
+bare_clone() {
+  if [ ! -d "$2" ]; then
+    run git clone --quiet --bare "$1" "$2"
+    # A bare clone fetches nothing until it's told what.
+    run git -C "$2" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+    run git -C "$2" fetch --quiet origin
+  fi
+  run git -C "$2" config core.hooksPath .githooks
+  _branch=$(git -C "$2" symbolic-ref --quiet --short HEAD 2>/dev/null || echo "$3")
+  WT=$2/all_worktrees/$_branch
+  if [ ! -d "$WT" ]; then
+    run git -C "$2" worktree add --quiet "$WT" "$_branch"
+    run git -C "$WT" branch --quiet --set-upstream-to="origin/$_branch" "$_branch"
+  fi
 }
 
 main() {
@@ -171,36 +195,28 @@ EOF
   fi
 
   say "6. dotfiles"
+  bare_clone "$DOTFILES" "$REPO_DIR" master
+  [ "$WT" = "$REPO" ] || die "$REPO_DIR's default branch isn't master: everything here expects master's worktree at $REPO"
   LREPO=$REPO
   if [ -n "$CHILD" ]; then
-    # Bare, with its default branch's worktree, as bare-repos clones; its
-    # folder drops a leading dot (.dotfiles-work lands in dotfiles-work).
+    # Its folder drops a leading dot (.dotfiles-work lands in dotfiles-work).
     name=$(basename "$CHILD" .git)
     dir=$HOME/Repos/gh/josemiguelo/${name#.}
     if [ ! -d "$dir" ]; then
       ssh -T -o BatchMode=yes -o ConnectTimeout=10 git@github.com 2>&1 | grep -q "successfully authenticated" || [ -n "$DRY" ] ||
         die "the child repo is private: put this machine's ssh key on GitHub first (ssh-keygen -t ed25519, then gh ssh-key add ~/.ssh/id_ed25519.pub), then run this again"
-      run git clone --quiet --bare "$CHILD" "$dir"
-      run git -C "$dir" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
-      run git -C "$dir" fetch --quiet origin
     fi
-    # Its hooks, as this repo's (a commit whose lock is stale is refused).
-    run git -C "$dir" config core.hooksPath .githooks
-    branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null || echo main)
-    [ -d "$dir/all_worktrees/$branch" ] || run git -C "$dir" worktree add --quiet "$dir/all_worktrees/$branch" "$branch"
-    LREPO=$dir/all_worktrees/$branch
+    bare_clone "$CHILD" "$dir" main
+    LREPO=$WT
     run sh -c 'printf "%s\n" "$1" >"$2"' sh "$LREPO" "$HOME/.config/loadout/repo"
     export LOADOUT_REPO="$LREPO"
   fi
-  run chezmoi init "$DOTFILES"
   # chezmoi's source (.chezmoi-home, which .chezmoiroot names) is built from
   # the tool folders by loadout and isn't committed: any loadout command
-  # writes it.
+  # writes it. chezmoi's config, which names the checkout, comes with the
+  # apply: until then it's given.
   run sh -c 'PATH="$HOME/.local/bin:$PATH" loadout --repo "$1" machine explain >/dev/null' sh "$REPO"
-  run chezmoi apply
-  # The repo's hooks (.githooks/pre-commit refuses manifests committed without
-  # their compiled lock).
-  run git -C "$REPO" config core.hooksPath .githooks
+  run chezmoi --source "$REPO" apply
 
   say "7. loadout machine new"
   if [ -n "$CHILD" ]; then
@@ -209,7 +225,7 @@ EOF
   fi
   setup=0
   run env LOADOUT_REPO="$LREPO" \
-    MISE_IGNORED_CONFIG_PATHS="$REPO:$HOME/.local/share/chezmoi__worktrees" \
+    MISE_IGNORED_CONFIG_PATHS="$REPO_DIR" \
     loadout --repo "$LREPO" --machine "$MACHINE" machine new --yes || setup=$?
 
   if [ "$setup" -eq 0 ]; then

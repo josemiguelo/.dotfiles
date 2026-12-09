@@ -18,7 +18,9 @@ and becomes the hostname (each install keeps its own state file, so a reinstall 
 `t2-macbook-omarchy-2`). The work laptop is a private
 [child repo](https://github.com/josemiguelo/loadout/wiki/Repo-Layout#a-private-child-repo)'s machine: `bootstrap.sh <machine> --child <ssh url>` keeps its
 hostname, clones the child, and sets it up from there. [`bootstrap.sh`](bootstrap.sh) installs git and
-chezmoi, sets the hostname, applies the dotfiles over https, installs loadout
+chezmoi, sets the hostname, clones the dotfiles over https (bare, in
+`~/Repos/gh/josemiguelo/dotfiles`, with `master` checked out in
+`all_worktrees/master`) and applies them, installs loadout
 and runs `loadout machine new`; `--dry-run` prints the commands
 instead. What it asks for: the sudo password and, once, a GitHub login in the
 browser (`github-ssh-key` adds this machine's new ssh key, made without a

@@ -22,7 +22,7 @@ const HOOK_TEXT = `#!/bin/bash
 # (loadouts/t2/.loadout/post-update-check.ts).
 loadout=$(command -v loadout || echo "$HOME/.local/bin/loadout")
 [[ -x $loadout ]] || exit 0
-json=$("$loadout" --repo "\${LOADOUT_REPO:-$HOME/.local/share/chezmoi}" machine status --json --no-write 2>/dev/null) || exit 0
+json=$("$loadout" --repo "\${LOADOUT_REPO:-$HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master}" machine status --json --no-write 2>/dev/null) || exit 0
 pending=$(jq -r '
   [(.programs | to_entries[] | select(.value.status != "installed")),
    (.scripts | to_entries[] | select(.value.status != "done"))]

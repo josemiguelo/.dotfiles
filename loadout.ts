@@ -13,6 +13,6 @@ repo({
   name: "jm's machines",
   stateFolder: "machines/state",
   dotfiles: { tools: "loadouts/*", home: ".chezmoi-home", root: ".chezmoi-root" },
-  minLoadoutVersion: "1.1.0",
+  minLoadoutVersion: "1.1.1",
   data: schema,
 });

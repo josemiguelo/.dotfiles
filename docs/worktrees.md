@@ -1,8 +1,10 @@
 # Feature worktrees
 
-Features are developed in workmux worktrees at `../chezmoi__worktrees/<feature>` (`.workmux.yaml`). `workmux add <feature>` starts one from the last commit, so commit `master` first, or pass `-w` to carry uncommitted changes.
+The repo is a bare clone in `~/Repos/gh/josemiguelo/dotfiles` (bootstrap.sh makes it); `master`'s worktree, `all_worktrees/master`, is the main checkout (`LOADOUT_REPO`, chezmoi's `sourceDir`), and features are workmux worktrees beside it, `all_worktrees/<feature>`. `workmux add <feature>` starts one from the last commit, so commit `master` first, or pass `-w` to carry uncommitted changes.
 
 chezmoi always reads one source, `chezmoi source-path`: the main checkout's `.chezmoi-home/`, which loadout builds from `master`'s tool folders. Inside a worktree a plain `chezmoi apply` applies `master`, and a plain `chezmoi add` writes into that build, where the next loadout command overwrites it. So use `loadout --repo <worktree> chezmoi …` there: it brings the worktree's own build up to date first and keeps chezmoi's writes in the tool folders (`chezmoi --source <worktree>` reads that build as it is, maybe stale). A fresh worktree has no `.chezmoi-home/` until a loadout command runs in it (`loadout --repo <worktree> repo compile`): chezmoi and `chztry` need one first. The `chz*` shortcuts (`plugins/chezmoi`) do this for the read-only ones (`chzdi`, `chzapnv`) and refuse the others. In Neovim (`features/chezmoi.lua`), a file saved in a worktree isn't auto-applied, and `<leader>sz` lists that worktree's files.
+
+A machine set up before this layout has a plain clone in `~/.local/share/chezmoi`: once that clone has pulled the commit that moved it, `loadout bun ~/.local/share/chezmoi/loadouts/chezmoi/.loadout/move-checkout.ts` moves it (it refuses while the clone has feature worktrees, unpushed commits or changes outside `machines/state/`) and says what to run next.
 
 ## Trying a feature
 
