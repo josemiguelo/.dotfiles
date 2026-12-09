@@ -10,14 +10,16 @@
 # `loadout config apply` from the main checkout restores. It asks chezmoi
 # through `loadout --repo <checkout> chezmoi`, which brings each checkout's
 # build (.chezmoi-home/, .chezmoi-root/) up to date first. Deletes nothing.
-# Usage: dotfiles-worktree-check [worktree] [main-checkout]; the hook gets
-# them from WM_WORKTREE_PATH and WM_PROJECT_ROOT.
+# Usage: dotfiles-worktree-check [worktree] [main-checkout]; the hook gets the
+# worktree from WM_WORKTREE_PATH. The main checkout is chezmoi's source (its
+# top), never WM_PROJECT_ROOT: in the bare-clone layout that's the bare repo,
+# which has no checkout (2026-12-09: every cleanup failed on it).
 set -eu
 export LC_ALL=C
 
 wt=${1:-${WM_WORKTREE_PATH:-$(git rev-parse --show-toplevel)}}
 # chezmoi's source is the repo's .chezmoiroot folder; the checkout is its top.
-main=${2:-${WM_PROJECT_ROOT:-$(git -C "$(chezmoi source-path)" rev-parse --show-toplevel)}}
+main=${2:-$(git -C "$(chezmoi source-path)" rev-parse --show-toplevel)}
 wt=$(cd "$wt" && pwd -P)
 main=$(cd "$main" && pwd -P)
 if [ "$wt" = "$main" ]; then

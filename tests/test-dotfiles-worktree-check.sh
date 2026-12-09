@@ -102,6 +102,12 @@ contains "$out" "is the main source" "in the main checkout: says why"
 out=$(cd "$WT" && env -u WM_WORKTREE_PATH -u WM_PROJECT_ROOT sh "$SCRIPT" 2>&1); code=$?
 contains "$out" "differ from $SRC" "in a worktree: compares it with the main checkout"
 
+echo "as workmux's hook, in the bare-clone layout: WM_PROJECT_ROOT is the bare repo"
+g init -q --bare "$WORK/bare.git"
+out=$(cd "$WT" && WM_WORKTREE_PATH="$WT" WM_PROJECT_ROOT="$WORK/bare.git" sh "$SCRIPT" 2>&1); code=$?
+contains "$out" "differ from $SRC" "compares the worktree with chezmoi's source, not the bare repo"
+not_contains "$out" "bare.git" "never reads the bare repo"
+
 echo "no arguments, with chezmoi's source in a .chezmoiroot folder (as the dotfiles' .chezmoi-home)"
 mkdir -p "$SRC/home" && g -C "$SRC" mv dot_a home/dot_a && echo home > "$SRC/.chezmoiroot" || bad "the .chezmoiroot fixture"
 out=$(cd "$SRC" && env -u WM_WORKTREE_PATH -u WM_PROJECT_ROOT sh "$SCRIPT" 2>&1); code=$?
