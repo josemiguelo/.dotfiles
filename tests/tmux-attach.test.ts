@@ -77,6 +77,8 @@ async function attach(dir?: string, env: Record<string, string | undefined> = {}
   writeFileSync(WORKMUX_LOG, "");
   f.resetCalls();
   const r = await f.run("tmux-attach", dir === undefined ? [] : [dir], { env: { FAKE_ATTACH: "1", ...env } });
+  // Every case ends well: an empty list from a crash would pass otherwise.
+  expect(r.code).toBe(0);
   const lines = read(`${FZF}/input`).split("\n").filter(Boolean);
   return {
     ...r,

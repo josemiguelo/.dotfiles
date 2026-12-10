@@ -84,7 +84,7 @@ describe("list", () => {
   test("worktrees and zoxide directories, never calling rex", () => {
     reset();
     writeFileSync(`${WORK}/zoxide`, ` 9.0 ${WORK}/my dir.x\n 1.0 ${WORK}/rare\n`);
-    run("list", CFG_WT);
+    expect(run("list", CFG_WT)).toBe(0);
     expect(out).toContain(`worktree${T}${CFG_WT}${T}proj feat-cfg${T}${CFG_WT}`);
     expect(out).toContain(`dir${T}${WORK}/my dir.x${T}my_dir_x${T}${WORK}/my dir.x`);
     expect(out).not.toContain(`${WORK}/rare`);
@@ -92,11 +92,11 @@ describe("list", () => {
     expect(log()).toBe("");
   });
   test("from the worktrees folder: still lists them", () => {
-    run("list", `${WORK}/proj__worktrees`);
+    expect(run("list", `${WORK}/proj__worktrees`)).toBe(0);
     expect(out).toContain("proj feat-plain");
   });
   test("outside a repo: no worktrees", () => {
-    run("list", WORK);
+    expect(run("list", WORK)).toBe(0);
     expect(out.split("\n").filter((l) => l.startsWith("worktree")).length).toBe(0);
   });
 });
@@ -104,14 +104,14 @@ describe("list", () => {
 describe("dir", () => {
   test("a new session in the directory, and shows it", () => {
     reset();
-    run("dir", `${WORK}/plain`);
+    expect(run("dir", `${WORK}/plain`)).toBe(0);
     expect(log()).toContain(`rex [new] [plain] [-c] [${WORK}/plain] [--json]`);
     expect(log()).toContain("rex [do] [session.select] [session_id=session:new]");
   });
   test("an open session of that name: no second one, shows it", () => {
     reset();
     writeFileSync(`${WORK}/sessions`, '{"session_id":"session:old","label":"plain"}\n');
-    run("dir", `${WORK}/plain`);
+    expect(run("dir", `${WORK}/plain`)).toBe(0);
     expect(log()).not.toContain("[new]");
     expect(log()).toContain("[session_id=session:old]");
   });
@@ -135,7 +135,7 @@ windows:
       root: ${WORK}/elsewhere
 `,
     );
-    run("dir", `${WORK}/named`);
+    expect(run("dir", `${WORK}/named`)).toBe(0);
     expect(log()).toContain(
       `rex [new] [named] [--window] [repo] [-c] [${H}/layout-root] [--interactive] [--json] [--] [zsh] [-c] [nvim; exec /bin/zsh]`,
     );
@@ -147,7 +147,7 @@ windows:
     reset();
     writeFileSync(`${WORK}/own/.tmuxinator.yml`, "name: x\nwindows:\n  - mine: ls -la\n");
     writeFileSync(`${H}/.config/tmuxinator/own.yml`, "name: own\nwindows:\n  - theirs: pwd\n");
-    run("dir", `${WORK}/own`);
+    expect(run("dir", `${WORK}/own`)).toBe(0);
     expect(log()).toContain(`[--window] [mine] [-c] [${WORK}/own]`);
     expect(log()).toContain("[ls -la; exec /bin/zsh]");
   });
@@ -156,12 +156,12 @@ windows:
 describe("worktree", () => {
   test("workmux opens it in Rex, with the worktree's own .workmux.yaml", () => {
     reset();
-    run("worktree", CFG_WT);
+    expect(run("worktree", CFG_WT)).toBe(0);
     expect(log()).toBe(`workmux backend=rex cwd=${CFG_WT} open -s --config ${CFG_WT}/.workmux.yaml feat-cfg`);
   });
   test("without one: no --config", () => {
     reset();
-    run("worktree", PLAIN_WT);
+    expect(run("worktree", PLAIN_WT)).toBe(0);
     expect(log()).toBe(`workmux backend=rex cwd=${PLAIN_WT} open -s feat-plain`);
   });
 });

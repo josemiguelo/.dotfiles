@@ -8,7 +8,7 @@
 // $GCLONE_TEST_CONFIRM (yes/no). Every removal stays inside the fixture.
 // Run: loadout bun test tests/gclone.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ALIASES, VALUE_SHORT, parse, readArgs } from "#gclone";
@@ -280,6 +280,20 @@ describe("gclone", () => {
       `${WORK}/here/bare/all_worktrees/${DEFAULT}`,
     );
     fixtureRm(`${WORK}/here`);
+  });
+
+  test("an explicit folder from a linked folder: under the folder as the shell names it, not the link's target", () => {
+    mkdirSync(`${WORK}/real`, { recursive: true });
+    symlinkSync(`${WORK}/real`, `${WORK}/link`);
+    const r = sh(command("repos", "gclone", "git@github.com:acme/widget.git", "there"), {
+      cwd: `${WORK}/link`,
+      env: env({ GCLONE_TEST_CONFIRM: "no", PWD: `${WORK}/link` }),
+    });
+    expect(r.code).toBe(0);
+    expect(r.out).toBe(`${WORK}/link/there`);
+    expect(existsSync(`${WORK}/real/there/.git`)).toBe(true);
+    fixtureRm(`${WORK}/link`);
+    fixtureRm(`${WORK}/real`);
   });
 
   test("shortened options reach git as given: --ba clones bare, with the worktree", () => {

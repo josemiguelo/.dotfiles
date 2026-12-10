@@ -1,12 +1,13 @@
 # The command palette's registry (kitty's ctrl+cmd+p, and Rex's own palette
-# after `rex config reload`): one command per line, its name,
-# a tab, then what it does. A name is a zsh function or alias. The text typed
-# after it in the palette is its arguments, as on a command line. A line may
-# carry a third tab-separated field, the command line to run instead of the
-# name, for an entry whose name is only a label. A fourth field, `no-args`, runs
-# it without asking for arguments. A fifth, `Worktree name|Branch name`, asks
-# one question per name, each on its own (a titled input in Rex, `Worktree name: `
-# in kitty), and passes the answers as the arguments; every answer is needed,
-# and it wins over `no-args`.
+# after `rex config reload`): one command per line, its name, a tab, then what
+# it does. It runs in `zsh -ic`, so a name is anything an interactive zsh
+# runs: a command on PATH, or a function or alias .zshrc defines. The text
+# typed after it in the palette is its arguments, as on a command line. A line
+# may carry a third tab-separated field, the command line to run instead of
+# the name, for an entry whose name is only a label. A fourth field, `no-args`,
+# runs it without asking for arguments. A fifth, `Worktree name|Branch name`,
+# asks one question per name, each on its own (a titled input in Rex,
+# `Worktree name: ` in kitty), and passes the answers as the arguments; every
+# answer is needed, and it wins over `no-args`.
 New dotfiles change	A loadout session in loadout-hq, named by its topic	start-dotfiles-change	no-args	Session name
 New T2 change	A T2 Macs on Omarchy session in omarchy-t2-hq, named by its topic	start-t2-change	no-args	Session name

@@ -15,13 +15,14 @@
 // chztry runs a program on the worktree's configs, without applying anything
 // to $HOME. loadout, chezmoi and git are the PATH's: these run from the
 // interactive shell (and the hook from workmux, started there).
-import { realpathSync, rmSync, mkdirSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
-import { constants } from "node:os";
+import { run } from "#terminal";
 
 // Every spawn passes env: process.env. Left to itself, Bun.spawn hands on the
-// environment loadout started bun with, BUN_BE_BUN=1 included, and a loadout
-// started with that runs as bun.
+// environment this process started with, not process.env as changed since
+// (a PATH set since is ignored), and under `bun test` that one holds
+// BUN_BE_BUN=1, with which a loadout started below runs as bare bun.
 
 /** argv's output, trimmed, or undefined when it fails. */
 function outputOf(argv: string[], cwd?: string) {
@@ -55,31 +56,6 @@ export function featureWorktree(dir = process.cwd()) {
   const common = outputOf(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], dir);
   const srcCommon = outputOf(["git", "-C", src, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
   if (common && srcCommon && real(common) === real(srcCommon)) return top;
-}
-
-/**
- * argv on this terminal, with env: its exit status (128 + the signal's number
- * when one ended it). This process ignores Ctrl-C meanwhile, as a shell does
- * while a command runs: the program decides what it means.
- */
-export async function run(argv: string[], env: Record<string, string | undefined> = process.env) {
-  const ignore = () => {};
-  process.on("SIGINT", ignore);
-  process.on("SIGQUIT", ignore);
-  try {
-    const bin = Bun.which(argv[0], { PATH: env.PATH ?? "" });
-    if (!bin) {
-      console.error(`${argv[0]}: command not found`);
-      return 127;
-    }
-    const p = Bun.spawn([bin, ...argv.slice(1)], { env, stdio: ["inherit", "inherit", "inherit"] });
-    const code = await p.exited;
-    const signal = p.signalCode;
-    return signal ? 128 + (typeof signal === "number" ? signal : constants.signals[signal]) : code;
-  } finally {
-    process.off("SIGINT", ignore);
-    process.off("SIGQUIT", ignore);
-  }
 }
 
 /** Says why what changes things won't run in the worktree, and what to run instead. */
@@ -117,12 +93,42 @@ export async function update(args: string[]) {
   return pulled === 0 ? run(["loadout", "chezmoi", "apply", ...args]) : pulled;
 }
 
+/** A word as sh reads it back, single-quoted, as loadout quotes a shim's paths. */
+const shQuote = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`;
+
+/** A shim's exec line: loadout's path as quoted, then the command's source, quoted. */
+const SHIM_EXEC = /^exec ('(?:[^']|'\\'')*') bun '((?:[^']|'\\'')*)' "\$@"$/m;
+
+/**
+ * Rewrites each command shim in bin (a preview's ~/.local/bin) to run the
+ * worktree's copy of its command: the same shim, with the worktree's
+ * loadouts/<tool>/.loadout/bin/<name>.ts. The build's shims name the main
+ * checkout's copy, which the feature doesn't change. A machine's shims never
+ * point into a worktree (one that's gone would break its commands); the
+ * preview is disposable, rendered afresh on every call, so its shims do.
+ */
+function pointCommandsAt(bin: string, wt: string) {
+  if (!existsSync(bin)) return;
+  for (const name of readdirSync(bin)) {
+    const file = `${bin}/${name}`;
+    if (!lstatSync(file).isFile()) continue;
+    const shim = readFileSync(file, "utf8");
+    const m = shim.match(SHIM_EXEC);
+    if (!m) continue;
+    const source = m[2].replaceAll(`'\\''`, "'");
+    const at = source.lastIndexOf("/loadouts/");
+    if (at < 0) continue;
+    writeFileSync(file, shim.replace(SHIM_EXEC, () => `exec ${m[1]} bun ${shQuote(wt + source.slice(at))} "$@"`));
+  }
+}
+
 /**
  * chztry <program> [args...]: renders the worktree into a preview home (all
  * of it, but no scripts or externals: nothing runs, nothing downloads) and
  * runs the program with its configs from there: ~/.config through
  * XDG_CONFIG_HOME, zsh through ZDOTDIR, starship through STARSHIP_CONFIG, the
- * worktree's ~/.local/bin first on PATH. Everything started from it (a shell
+ * worktree's ~/.local/bin first on PATH, its commands' shims running the
+ * worktree's copies (pointCommandsAt). Everything started from it (a shell
  * in nvim, panes in tmux) inherits that. tmux gets its own server, so the
  * preview config isn't read by the server you're in. Data, state and caches
  * stay the real ones (nvim's plugins aren't reinstalled). Each call
@@ -152,6 +158,7 @@ export async function tryIn(args: string[]) {
     "apply", "--force", "--exclude", "scripts,externals",
   ]);
   if (rendered !== 0) return rendered;
+  pointCommandsAt(`${preview}/.local/bin`, wt);
   const env: Record<string, string | undefined> = {
     ...process.env,
     XDG_CONFIG_HOME: `${preview}/.config`,
@@ -161,7 +168,7 @@ export async function tryIn(args: string[]) {
   };
   if (args[0] === "tmux") {
     delete env.TMUX;
-    return run(["tmux", "-L", `chztry-${basename(wt)}`, ...args.slice(1)], env);
+    return run(["tmux", "-L", `chztry-${basename(wt)}`, ...args.slice(1)], { env });
   }
-  return run(args, env);
+  return run(args, { env });
 }

@@ -13,6 +13,7 @@
     "#brew": "./lib/brew.ts",
     "#user": "./lib/user.ts",
     "#gum": "./lib/gum.ts",
+    "#terminal": "./lib/terminal.ts",
     "#fzf": "./lib/fzf.ts",
     "#bare-repo": "./lib/bare-repo.ts",
     "#gclone": "./loadouts/repos/.loadout/lib/gclone.ts",

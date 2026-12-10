@@ -4,10 +4,10 @@
 // kitty-tmux-attach, it runs without a login shell's environment, so it sets
 // PATH (brew) and fzf's theme itself.
 //
-// A command is a zsh function or alias: it runs in `zsh -ic`, which loads
-// .zshrc where start-dotfiles-change and the rest are defined. The text typed
-// after it is passed as its arguments, as shell words, just as on a command
-// line.
+// A command is anything an interactive zsh runs: a program on the login
+// PATH (start-dotfiles-change and the rest of ~/.local/bin), or a function or
+// alias .zshrc defines. It runs in `zsh -ic`; the text typed after it is
+// passed as its arguments, as shell words, just as on a command line.
 //
 // The registry is one `name<TAB>description` line per command; '#' comments and
 // blank lines are skipped. An optional third field, `<TAB>command`, is what runs
@@ -23,10 +23,11 @@
 // repo, adds one machine's own commands (the work laptop's child repo deploys
 // its there).
 import { existsSync, accessSync, constants as fs, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { constants, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gum } from "#gum";
 import { fzfEnv } from "#fzf";
+import { run } from "#terminal";
 
 const HOME = process.env.HOME ?? "";
 const CONFIG = process.env.XDG_CONFIG_HOME || `${HOME}/.config`;
@@ -40,25 +41,6 @@ const readable = (path: string) => {
     return false;
   }
 };
-
-/**
- * argv on this terminal, with this process's environment as it is now (never
- * the one bun started with: it holds loadout's BUN_BE_BUN, which would turn a
- * loadout started below into bun). Its exit status, 128 + the signal's
- * number when one ended it. Ctrl-C is the program's meanwhile, as in a shell.
- */
-async function run(argv: string[]) {
-  const ignore = () => {};
-  process.on("SIGINT", ignore);
-  try {
-    const p = Bun.spawn(argv, { env: process.env, stdio: ["inherit", "inherit", "inherit"] });
-    const code = await p.exited;
-    const signal = p.signalCode;
-    return signal ? 128 + (typeof signal === "number" ? signal : constants.signals[signal]) : code;
-  } finally {
-    process.off("SIGINT", ignore);
-  }
-}
 
 /** One line typed on the terminal, after prompt. */
 async function waitForEnter(prompt: string) {

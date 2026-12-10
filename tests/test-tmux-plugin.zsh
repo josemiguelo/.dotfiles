@@ -7,6 +7,8 @@
 # into a throwaway directory (kept short: a socket path past ~100 characters
 # fails), so this never touches your real server. $HOME is a fixture holding
 # the two shims, so the server a bootstrap starts is rooted there.
+# DOTFILES_TEST_LOADOUT names another loadout for the shims, as for the
+# commands' tests (docs/testing.md).
 # Run: tests/test-tmux-plugin.zsh
 
 SCRIPT_DIR="${0:A:h}/.."
@@ -32,7 +34,7 @@ contains() { [[ "$1" == *"$2"* ]] && ok "$3" || bad "$3 (expected to contain [$2
 
 FIXTURE_HOME="$WORK/home"
 mkdir -p "$FIXTURE_HOME/.local/bin"
-LOADOUT="${HOME}/.local/bin/loadout"
+LOADOUT="${DOTFILES_TEST_LOADOUT:-$HOME/.local/bin/loadout}"
 for name in tmux-ensure-server tmux-server-cwd; do
   printf '#!/bin/sh\nexec %s bun %s "$@"\n' "${(q)LOADOUT:A}" "${(q):-$BIN/$name.ts}" >"$FIXTURE_HOME/.local/bin/$name"
   chmod +x "$FIXTURE_HOME/.local/bin/$name"
@@ -62,6 +64,23 @@ err=$(run "$PROJECT" new -d -s b 2>&1)
 eq "$err" "" "a second start is quiet (no duplicate _bootstrap)"
 eq "$(sessions)" "_bootstrap a b " "and adds only its own session"
 reset
+
+echo "a server running from a deleted folder"
+if [[ $OSTYPE == linux* ]]; then
+  gone="${WORK:A}/gone"
+  mkdir -p "$gone"
+  # kill-server returns before the server exits: a client that connects
+  # meanwhile finds it dying ("server exited unexpectedly").
+  for i in {1..20}; do command tmux ls >/dev/null 2>&1 || break; sleep 0.1; done
+  (cd "$gone" && command tmux new -d -s old)
+  rm -rf -- "$gone"
+  err=$(run "$PROJECT" new -d -s g 2>&1)
+  contains "$err" "deleted folder ($gone)" "a start warns that only a restart fixes it"
+  eq "$(sessions)" "g old " "and still opens the session, with no _bootstrap"
+  reset
+else
+  echo "  skip - the kernel's \" (deleted)\" suffix is Linux's: no warning to test on $OSTYPE"
+fi
 
 echo "commands that don't start a server"
 run "$PROJECT" ls >/dev/null 2>&1

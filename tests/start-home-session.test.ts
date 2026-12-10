@@ -4,8 +4,8 @@
 // which multiplexer it opens the session in, in loadout-hq, with what it tells
 // claude, the conversation it starts or resumes, the names it refuses, the
 // name it asks for on a terminal, and a prompt for a session already open.
-// `tmux`, `rex`, `pgrep` and the tmux scripts are fakes that log their
-// arguments, in a throwaway $HOME, so no real session is touched; git is the
+// `tmux`, `rex` and `pgrep` are fakes that log their arguments, in a
+// throwaway $HOME, so no real session is touched; git is the
 // real one, with a throwaway origin and bare clone of loadout-hq, so the
 // session's worktree, its branch and the fetch before it are real.
 // Run: loadout bun test tests/start-home-session.test.ts
@@ -58,16 +58,21 @@ beforeAll(() => {
   // A commit origin has and the clone hasn't fetched: a new worktree starts there.
   writeFileSync(`${ORIGIN}/AGENTS.md`, "agents\nmore\n");
   g("-C", ORIGIN, "commit", "-qam", "two");
-  for (const name of ["tmux-ensure-server", "tmux-goto"])
-    exe(`${H}/.local/bin/${name}`, `#!/bin/sh\necho "${name} $*" >> ${WORK}/log\n`);
-  // tmux: has-session succeeds when $WORK/tmux-session exists, and the session
-  // runs in the folder $WORK/tmux-session holds.
+  // tmux: a server runs unless $WORK/no-server exists; has-session succeeds
+  // when $WORK/tmux-session exists, and the session runs in the folder
+  // $WORK/tmux-session holds; the current session (inside tmux) is "outer".
+  // The server's pid is unknown, so its folder is never a deleted one.
   exe(
     `${BIN}/tmux`,
     `#!/bin/sh
 echo "tmux $*" >> ${WORK}/log
+[ "$1" = list-sessions ] && { [ ! -e ${WORK}/no-server ]; exit; }
 [ "$1" = has-session ] && { [ -e ${WORK}/tmux-session ]; exit; }
-[ "$1" = display-message ] && { cat ${WORK}/tmux-session; exit; }
+case "$*" in
+  *session_path*) cat ${WORK}/tmux-session; exit ;;
+  "display-message -p #S") echo outer; exit ;;
+  display-message*) exit 1 ;;
+esac
 exit 0
 `,
   );
@@ -96,7 +101,7 @@ esac
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
 function reset() {
-  for (const f of ["log", "sent", "open", "labels", "claude", "no-remote", "tmux-session"]) rmSync(`${WORK}/${f}`, { force: true });
+  for (const f of ["log", "sent", "open", "labels", "claude", "no-remote", "tmux-session", "no-server"]) rmSync(`${WORK}/${f}`, { force: true });
   rmSync(STATE, { recursive: true, force: true });
   if (existsSync(`${WORK}/origin-away`)) renameSync(`${WORK}/origin-away`, ORIGIN);
   for (const line of git("-C", BARE, "worktree", "list", "--porcelain").split("\n")) {
@@ -271,27 +276,43 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
   for (const [tmux, rex] of [["", ""], ["fake", ""], ["fake", "block:1"]] as const)
     test(`[${tmux}:${rex}] opens a tmux session in loadout-hq, telling claude, a new conversation, and goes to it`, () => {
       reset();
-      run(tmux, rex, "my-change");
+      expect(run(tmux, rex, "my-change")).toBe(0);
       expect(log()).toContain(
         `tmux new-session -d -s my-change -n agent -c ${HQ} LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=tmux claude --name my-change; exec /bin/zsh`,
       );
       expect(log()).not.toContain("rex ");
       expect(log()).not.toContain("T2_HQ_");
-      expect(log()).toContain("tmux-goto =my-change");
+      // Attached outside tmux, switched to inside it.
+      expect(log()).toContain(tmux ? "tmux switch-client -t =my-change" : "tmux attach-session -t =my-change");
+      expect(log()).not.toContain(tmux ? "attach-session" : "switch-client");
     });
+  test("no server: one started from $HOME first, then the session", () => {
+    reset();
+    touch(`${WORK}/no-server`);
+    run("", "", "my-change");
+    const calls = log().split("\n");
+    const bootstrap = calls.indexOf("tmux new-session -d -s _bootstrap");
+    expect(bootstrap).toBeGreaterThanOrEqual(0);
+    expect(bootstrap).toBeLessThan(calls.findIndex((c) => c.startsWith("tmux new-session -d -s my-change ")));
+  });
+  test("a server running: no second _bootstrap", () => {
+    reset();
+    run("", "", "my-change");
+    expect(log()).not.toContain("_bootstrap");
+  });
   test("open in loadout-hq: no second session, goes to it", () => {
     reset();
     put(`${WORK}/tmux-session`, HQ);
-    run("", "", "my-change");
+    expect(run("", "", "my-change")).toBe(0);
     expect(log()).not.toContain("new-session");
-    expect(log()).toContain("tmux-goto =my-change");
+    expect(log()).toContain("tmux attach-session -t =my-change");
   });
   test("the name is another session's: refused, doesn't go there", () => {
     reset();
     put(`${WORK}/tmux-session`, "/elsewhere");
     expect(run("", "", "my-change")).toBe(1);
     expect(out).toContain("pick another name");
-    expect(log()).not.toContain("tmux-goto");
+    expect(log()).not.toContain("attach-session");
   });
   test("a prompt: claude reads it from the state file, nothing written into its worktree", () => {
     reset();
@@ -349,40 +370,57 @@ describe("--list and --drop", () => {
     rmSync(`${WORK}/tmux-session`);
   });
   test("--drop: worktree, branch and state gone, says so and that other repos' worktrees stay", () => {
+    reset();
+    run("", "", "clean-one");
     mkdirSync(STATE, { recursive: true });
     touch(`${STATE}/clean-one.claude`);
-    run("", "", "--drop", "clean-one");
+    expect(run("", "", "--drop", "clean-one")).toBe(0);
     expect(out).toContain("dropped 'clean-one'");
     expect(existsSync(`${BARE}/all_worktrees/clean-one`)).toBe(false);
     expect(sh(["git", "-C", BARE, "show-ref", "--verify", "--quiet", "refs/heads/clean-one"]).code).not.toBe(0);
     expect(existsSync(`${STATE}/clean-one.claude`)).toBe(false);
     expect(out).toContain("other repos stay");
   });
+  /** dirty-one with uncommitted changes, ahead-one with a commit origin/main lacks. */
+  const unfinished = () => {
+    reset();
+    run("", "", "dirty-one");
+    run("", "", "ahead-one");
+    writeFileSync(`${BARE}/all_worktrees/dirty-one/AGENTS.md`, "wip\n", { flag: "a" });
+    writeFileSync(`${BARE}/all_worktrees/ahead-one/AGENTS.md`, "new\n", { flag: "a" });
+    g("-C", `${BARE}/all_worktrees/ahead-one`, "commit", "-qam", "ahead");
+  };
   test("--drop, uncommitted changes or commits origin/main lacks: refused, listed, kept", () => {
+    unfinished();
     expect(run("", "", "--drop", "dirty-one")).toBe(1);
     expect(out).toContain("AGENTS.md");
+    expect(existsSync(`${BARE}/all_worktrees/dirty-one`)).toBe(true);
     expect(run("", "", "--drop", "ahead-one")).toBe(1);
     expect(out).toContain("ahead");
     expect(existsSync(`${BARE}/all_worktrees/ahead-one`)).toBe(true);
   });
   test("--drop --force: dropped anyway", () => {
-    run("", "", "--drop", "--force", "ahead-one");
+    unfinished();
+    expect(run("", "", "--drop", "--force", "ahead-one")).toBe(0);
     expect(existsSync(`${BARE}/all_worktrees/ahead-one`)).toBe(false);
-    run("", "", "--drop", "--force", "dirty-one");
+    expect(run("", "", "--drop", "--force", "dirty-one")).toBe(0);
     expect(existsSync(`${BARE}/all_worktrees/dirty-one`)).toBe(false);
   });
   test("--drop, session open: refused", () => {
+    reset();
     run("", "", "open-one");
     put(`${WORK}/tmux-session`, `${BARE}/all_worktrees/open-one`);
     expect(run("", "", "--drop", "open-one")).toBe(1);
     expect(out).toContain("close its session first");
-    rmSync(`${WORK}/tmux-session`);
+    expect(existsSync(`${BARE}/all_worktrees/open-one`)).toBe(true);
   });
   test("--drop, no such session: says so", () => {
-    run("", "", "--drop", "nothing-here");
+    reset();
+    expect(run("", "", "--drop", "nothing-here")).toBe(1);
     expect(out).toContain("no session named 'nothing-here'");
   });
   test("--drop main: refused, main's worktree kept", () => {
+    reset();
     expect(run("", "", "--drop", "main")).toBe(1);
     expect(existsSync(`${BARE}/all_worktrees/main`)).toBe(true);
   });

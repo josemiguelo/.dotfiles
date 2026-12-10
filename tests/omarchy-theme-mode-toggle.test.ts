@@ -25,6 +25,15 @@ const fake = (name: string, body: string) => {
 fake("omarchy-theme-color", '[ "$1" = mode ] && echo "$FAKE_MODE"');
 fake("omarchy-theme-set", `echo "$*" > "${LOG}"; exit "\${FAKE_SET_STATUS:-0}"`);
 
+/** theme-mode.conf holding text; none for undefined. */
+function conf(text: string | undefined) {
+  rmSync(CONF, { force: true });
+  if (text === undefined) return;
+  mkdirSync(join(CONF, ".."), { recursive: true });
+  writeFileSync(CONF, text);
+}
+const PAIR = "# comment\ndark=tokyo-night\nlight=old\nlight=catppuccin-latte\n";
+
 function toggle(args: string[] = [], extra: Record<string, string> = {}) {
   rmSync(LOG, { force: true });
   const p = Bun.spawnSync(command("hypr", "omarchy-theme-mode-toggle", ...args), {
@@ -38,6 +47,7 @@ function toggle(args: string[] = [], extra: Record<string, string> = {}) {
 
 describe("omarchy-theme-mode-toggle", () => {
   test("no theme-mode.conf: says who writes it, exit 1", () => {
+    conf(undefined);
     const r = toggle();
     expect(r.code).toBe(1);
     expect(r.err).toContain("omarchy-theme-mode writes it");
@@ -45,21 +55,30 @@ describe("omarchy-theme-mode-toggle", () => {
   });
 
   test("dark now: the light theme, the last line naming it winning", () => {
-    mkdirSync(join(CONF, ".."), { recursive: true });
-    writeFileSync(CONF, "# comment\ndark=tokyo-night\nlight=old\nlight=catppuccin-latte\n");
+    conf(PAIR);
     expect(toggle([], { FAKE_MODE: "dark" })).toMatchObject({ code: 0, set: "catppuccin-latte" });
   });
-  test("light now: the dark theme", () => expect(toggle([], { FAKE_MODE: "light" }).set).toBe("tokyo-night"));
-  test("the mode named wins", () => expect(toggle(["dark"], { FAKE_MODE: "dark" }).set).toBe("tokyo-night"));
-  test("omarchy-theme-set's status is its", () => expect(toggle(["light"], { FAKE_SET_STATUS: "3" }).code).toBe(3));
+  test("light now: the dark theme", () => {
+    conf(PAIR);
+    expect(toggle([], { FAKE_MODE: "light" })).toMatchObject({ code: 0, set: "tokyo-night" });
+  });
+  test("the mode named wins", () => {
+    conf(PAIR);
+    expect(toggle(["dark"], { FAKE_MODE: "dark" })).toMatchObject({ code: 0, set: "tokyo-night" });
+  });
+  test("omarchy-theme-set's status is its", () => {
+    conf(PAIR);
+    expect(toggle(["light"], { FAKE_SET_STATUS: "3" })).toMatchObject({ code: 3, set: "catppuccin-latte" });
+  });
   test("anything else: usage, exit 2", () => {
+    conf(PAIR);
     const r = toggle(["blue"]);
     expect(r.code).toBe(2);
     expect(r.err).toContain("usage:");
     expect(r.set).toBeUndefined();
   });
   test("a mode the file doesn't name: exit 1", () => {
-    writeFileSync(CONF, "dark=tokyo-night\n");
+    conf("dark=tokyo-night\n");
     const r = toggle(["light"]);
     expect(r.code).toBe(1);
     expect(r.err).toContain("names no light theme");

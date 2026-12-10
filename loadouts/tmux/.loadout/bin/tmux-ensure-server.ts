@@ -5,17 +5,10 @@
 // and tmux-session-cycle hide it. When a server is already running from a
 // deleted folder, it says so: only restarting it fixes that.
 //
-// Called before starting tmux by the zsh tmux function (plugins/tmux), the
-// Claude session launchers (#home-session) and Neovim's PersistedTerm.
-// tmux-attach and tmux-workmux-open start the server the same way in-process
-// (#tmux/session's startServerFromHome).
-import { serverCwd, startServerFromHome } from "#tmux/session";
+// Called before starting tmux by the zsh tmux function (plugins/tmux) and
+// Neovim's PersistedTerm. tmux-attach, tmux-workmux-open and the Claude
+// session launchers (#home-session) do the same in-process (#tmux/session's
+// startServerFromHome and ensureServer).
+import { ensureServer } from "#tmux/session";
 
-if (import.meta.main && !(await startServerFromHome())) {
-  const cwd = await serverCwd();
-  if (cwd?.endsWith(" (deleted)")) {
-    console.warn(
-      `tmux: the server runs from a deleted folder (${cwd.slice(0, -" (deleted)".length)}), so new panes ignore -c; restart it (tmux kill-server ends every session)`,
-    );
-  }
-}
+if (import.meta.main) await ensureServer();

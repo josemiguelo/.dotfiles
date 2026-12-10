@@ -5,7 +5,8 @@
 // the line left over shows nothing was read. gum is a fake that logs its
 // arguments and stdin, prints a line and exits with $FAKE_GUM_RC. The
 // terminal's answers to gum's queries are typed into a real pseudo-terminal
-// (script(1)) and read back after drainTerminal.
+// (script(1)) and read back after drainTerminal, and after gum() runs an
+// interactive command there.
 // Run: loadout bun test tests/gum.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -92,7 +93,11 @@ describe("drainTerminal, on a terminal", () => {
     PTY_SCRIPT,
     [
       "sleep 0.5",
+      // A size first: gum panics on a terminal 0 columns wide.
+      "stty cols 80 rows 24",
       '[ "$1" != drain ] || BUN_BE_BUN=1 "$2" -e \'import { drainTerminal } from "#gum"; await drainTerminal();\'',
+      // gum() running confirm, which leaves the answers behind as it exits.
+      `[ "$1" != gum ] || PATH="${FAKEBIN}:$PATH" GUM_LOG="${LOG}" BUN_BE_BUN=1 "$2" -e 'import { gum } from "#gum"; await gum(["confirm", "Sure?"]);'`,
       'stty -icanon -echo min 0 time 3; left=$(cat); stty sane',
       'printf "%s" "$left" > "$3"',
     ].join("\n"),
@@ -113,4 +118,9 @@ describe("drainTerminal, on a terminal", () => {
   };
   test("without it, the answers stay, to be read by what comes next", async () => expect(await left("keep")).toBe("2026;2$y2027;0$y"), 20000);
   test("drops them", async () => expect(await left("drain")).toBe(""), 20000);
+  test("gum() drains after an interactive command: nothing left", async () => {
+    writeFileSync(LOG, "");
+    expect(await left("gum")).toBe("");
+    expect(readFileSync(LOG, "utf8").trim()).toBe("confirm|Sure?|");
+  }, 20000);
 });

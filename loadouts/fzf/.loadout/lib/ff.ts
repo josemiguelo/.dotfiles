@@ -20,7 +20,8 @@ export async function ff(args: string[], { capture = false } = {}) {
     return { code: 1, out: "" };
   }
   const preview = process.env.TERM === "xterm-kitty" ? KITTY_PREVIEW : BAT_PREVIEW;
-  // env: process.env, never what bun started with (loadout's BUN_BE_BUN).
+  // env: process.env: Bun.spawn left to itself gets the environment this
+  // process started with, not process.env as changed since.
   const p = Bun.spawn(["fzf", "--preview", preview, ...args], {
     env: process.env,
     stdin: "inherit",

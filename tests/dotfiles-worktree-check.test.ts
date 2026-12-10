@@ -94,8 +94,14 @@ describe("dotfiles-worktree-check", () => {
     writeFileSync(`${WT}/dot_a`, "changed\n");
     sh(["chezmoi", "--source", WT, "apply", `${H}/.a`]);
     const r = check([WT, SRC]);
-    expect(r.out).toContain("differ from");
-    expect(r.out).toContain(".a");
+    // chezmoi status's line for it: modified, by its path under $HOME.
+    expect(r.out).toContain(`These differ from ${SRC}'s state; loadout config apply restores them:\n   M .a\n`);
+  });
+
+  test("a folder that isn't there: exits 2, one line saying so, no stack trace", () => {
+    const r = check([`${WT}-gone`, SRC]);
+    expect(r.code).toBe(2);
+    expect(r.out).toBe(`dotfiles-worktree-check: ${WT}-gone: no such folder\n`);
   });
 
   test("the main source given as the worktree: exits 2, says why", () => {

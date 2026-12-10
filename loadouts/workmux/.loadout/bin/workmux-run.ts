@@ -4,18 +4,14 @@
 // In tmux or a Rex terminal, `open` and `add` only need -s. Anywhere else the
 // backend is tmux, and `workmux add`/`open` both refuse session mode outside it
 // ("Session mode ... only supported with tmux"):
-// - open: outside both, hand off to tmux-workmux-open (shared with the
-//   tmux-attach picker), which bootstraps into tmux to run it.
+// - open: outside both, #tmux/session's workmuxOpen (tmux-workmux-open's,
+//   shared with the tmux-attach picker), which bootstraps into tmux to run it.
 // - add: outside both, do the slow part (checkout, hooks, file ops) headless
 //   under a gum spinner first -- headless needs no backend at all, sidestepping
-//   the error entirely -- then hand off the same way.
+//   the error entirely -- then open it the same way.
 import { gum } from "#gum";
-
-const HOME = process.env.HOME!;
-const OPEN = `${HOME}/.local/bin/tmux-workmux-open`;
-
-/** argv on this terminal; its exit code. */
-const onTerminal = (argv: string[]) => Bun.spawn(argv, { env: process.env, stdio: ["inherit", "inherit", "inherit"] }).exited;
+import { run as onTerminal } from "#terminal";
+import { workmuxOpen } from "#tmux/session";
 
 const inMux = () => Boolean(process.env.TMUX || process.env.REX_BLOCK);
 
@@ -33,9 +29,9 @@ async function open(workmux: string, args: string[]) {
       ? ["--config", config]
       : [];
   // -s forces session mode; safe even though it's already the configured
-  // default, and matches tmux-workmux-open's same defensive choice.
+  // default, and matches workmuxOpen's same defensive choice.
   if (inMux()) return onTerminal([workmux, "open", "-s", ...configArgs, ...args]);
-  return onTerminal([OPEN, ...configArgs, ...args]);
+  return workmuxOpen([...configArgs, ...args]);
 }
 
 async function add(workmux: string, args: string[]) {
@@ -57,12 +53,12 @@ async function add(workmux: string, args: string[]) {
     process.stderr.write(`workmux: couldn't determine the created worktree's handle from: ${made.out}\n`);
     return 1;
   }
-  return onTerminal([OPEN, handle]);
+  return workmuxOpen([handle]);
 }
 
 if (import.meta.main) {
   const [sub, ...args] = process.argv.slice(2);
-  const workmux = Bun.which("workmux");
+  const workmux = Bun.which("workmux", { PATH: process.env.PATH ?? "" });
   if (!workmux) {
     process.stderr.write("workmux-run: workmux isn't on PATH\n");
     process.exit(1);

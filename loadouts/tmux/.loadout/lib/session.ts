@@ -1,8 +1,10 @@
-// What the tmux scripts in ~/.local/bin share, in-process (a bun start costs
-// ~50ms, so they import this rather than run each other): tmux with this
-// process's environment, the server started from $HOME, the server's own
-// directory, going to a session, and opening workmux worktrees.
+// What the tmux commands in ~/.local/bin, and the commands that open tmux
+// sessions, share in-process (one command never starts another where an
+// import does): tmux with this process's environment, the server started
+// from $HOME, the server's own directory, going to a session, and opening
+// workmux worktrees.
 import { existsSync, readlinkSync, realpathSync } from "node:fs";
+import { run } from "#terminal";
 
 /** argv[0] found on PATH as it is now: Bun.spawn would search the PATH the script started with. */
 const resolve = (argv: string[]) => [Bun.which(argv[0], { PATH: process.env.PATH }) ?? argv[0], ...argv.slice(1)];
@@ -21,11 +23,6 @@ export async function capture(argv: string[], { cwd }: { cwd?: string } = {}) {
   }
 }
 
-/** argv on this terminal (attach-session, switch-client, workmux open); its exit code. */
-export async function onTerminal(argv: string[], { stdout = "inherit" }: { stdout?: "inherit" | "ignore" } = {}) {
-  return Bun.spawn(resolve(argv), { env: process.env, stdio: ["inherit", stdout, "inherit"] }).exited;
-}
-
 /** tmux args, captured. */
 export const tmux = (...args: string[]) => capture(["tmux", ...args]);
 
@@ -41,6 +38,21 @@ export async function startServerFromHome() {
   if ((await tmux("list-sessions")).code === 0) return false;
   await capture(["tmux", "new-session", "-d", "-s", "_bootstrap"], { cwd: process.env.HOME });
   return true;
+}
+
+/**
+ * startServerFromHome, and when a server already runs from a deleted folder,
+ * a warning that says so: only restarting it fixes that. For what starts tmux
+ * (tmux-ensure-server, #home-session).
+ */
+export async function ensureServer() {
+  if (await startServerFromHome()) return;
+  const dir = await serverCwd();
+  if (dir?.endsWith(" (deleted)")) {
+    console.warn(
+      `tmux: the server runs from a deleted folder (${dir.slice(0, -" (deleted)".length)}), so new panes ignore -c; restart it (tmux kill-server ends every session)`,
+    );
+  }
 }
 
 /**
@@ -69,10 +81,10 @@ export async function serverCwd() {
  */
 export async function goto(target: string) {
   if (!target) return 0;
-  if (!process.env.TMUX) return onTerminal(["tmux", "attach-session", "-t", target]);
+  if (!process.env.TMUX) return run(["tmux", "attach-session", "-t", target]);
 
   const current = (await tmux("display-message", "-p", "#S")).out;
-  if (!current.startsWith("floating-")) return onTerminal(["tmux", "switch-client", "-t", target]);
+  if (!current.startsWith("floating-")) return run(["tmux", "switch-client", "-t", target]);
 
   // @floating_target_client is captured by the plugin when the popup opens.
   const outer = (await tmux("show", "-gv", "@floating_target_client")).out;
@@ -146,6 +158,6 @@ export async function workmuxOpen(args: string[]) {
   // the success banner, so we land straight in the session. Each arg is
   // quoted in the throwaway session's shell command, since args can contain
   // spaces or shell metacharacters.
-  if (process.env.TMUX) return onTerminal(open, { stdout: "ignore" });
-  return onTerminal(["tmux", "new-session", "-s", `wmboot-${process.pid}`, "-c", cwd(), `${open.map(shQuote).join(" ")} >/dev/null`]);
+  if (process.env.TMUX) return run(open, { stdout: "ignore" });
+  return run(["tmux", "new-session", "-s", `wmboot-${process.pid}`, "-c", cwd(), `${open.map(shQuote).join(" ")} >/dev/null`]);
 }

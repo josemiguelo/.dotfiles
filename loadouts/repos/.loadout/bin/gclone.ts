@@ -42,6 +42,7 @@ import { $ } from "bun";
 import { addWorktree, defaultBranch } from "#bare-repo";
 import { gum, confirm } from "#gum";
 import { HOSTS, identity, parse, readArgs } from "#gclone";
+import { cwd } from "#tmux/session";
 
 const HOME = process.env.HOME ?? "";
 
@@ -192,7 +193,9 @@ async function main(argv: string[]) {
   const { host, short, owner } = repo;
   let target: string;
   if (positional.length > 1) {
-    target = resolve(positional[1]);
+    // Against the folder as the shell names it ($PWD, links kept), as zsh's
+    // :a did: the path printed is the one the shell cds to.
+    target = resolve(cwd(), positional[1]);
   } else {
     target = `${HOME}/Repos/${short}/${owner}/${repo.repo}`;
     if (!HOSTS[host]) await log("warn", "Unknown host, using its name as the folder:", "host", host);

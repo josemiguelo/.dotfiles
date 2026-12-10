@@ -8,6 +8,7 @@
 // commands are on their PATH.
 // usage: omarchy-theme-mode-toggle [dark|light]
 import { readFileSync, existsSync } from "node:fs";
+import { run } from "#terminal";
 
 const CONF = `${process.env.HOME}/.config/omarchy/theme-mode.conf`;
 
@@ -36,7 +37,7 @@ async function main(arg = "") {
 
   const theme = value(readFileSync(CONF, "utf8"), want);
   if (!theme) fail(`${CONF} names no ${want} theme`);
-  return Bun.spawn(["omarchy-theme-set", theme], { env: process.env, stdio: ["inherit", "inherit", "inherit"] }).exited;
+  return run(["omarchy-theme-set", theme]);
 }
 
 if (import.meta.main) process.exit(await main(process.argv[2]));

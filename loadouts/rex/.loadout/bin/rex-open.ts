@@ -12,6 +12,7 @@
 // uses) gets that layout's windows as tabs. Only what those use is read: root,
 // and each window's command or root.
 import { existsSync, readdirSync, statSync } from "node:fs";
+import { run as onTerminal } from "#terminal";
 
 const HOME = process.env.HOME!;
 
@@ -141,15 +142,14 @@ async function openDir(path: string) {
 
 // workmux finds a project's .workmux.yaml from the cwd upward, so a worktree's
 // own file is passed with --config, as tmux-workmux-open does.
-function openWorktree(path: string) {
+async function openWorktree(path: string) {
   const config = existsSync(`${path}/.workmux.yaml`) ? ["--config", `${path}/.workmux.yaml`] : [];
   const workmux = Bun.which("workmux", { PATH: process.env.PATH });
   if (!workmux) throw new Error("workmux isn't on PATH");
-  return Bun.spawnSync([workmux, "open", "-s", ...config, path.split("/").pop()!], {
+  return onTerminal([workmux, "open", "-s", ...config, path.split("/").pop()!], {
     cwd: path,
     env: { ...process.env, WORKMUX_BACKEND: "rex", PWD: path },
-    stdio: ["inherit", "inherit", "inherit"],
-  }).exitCode;
+  });
 }
 
 async function main(sub: string | undefined, arg: string) {

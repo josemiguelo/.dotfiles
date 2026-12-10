@@ -4,7 +4,8 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fzfEnv } from "#fzf";
-import { capture, cwd, goto, onTerminal, startServerFromHome, tmux, workmuxOpen } from "#tmux/session";
+import { capture, cwd, goto, startServerFromHome, tmux, workmuxOpen } from "#tmux/session";
+import { run as onTerminal } from "#terminal";
 
 // Icons for differentiation (Nerd Fonts).
 export const SESSION_ICON = "";
@@ -223,8 +224,8 @@ async function determineTarget(choice: string): Promise<{ target: string } | { c
   const icon = choice.slice(0, space);
   const value = choice.slice(space + 1);
 
-  // The last word is the handle. workmuxOpen (shared with the workmux wrapper
-  // through tmux-workmux-open) handles the -s and inside-vs-outside-tmux details.
+  // The last word is the handle. workmuxOpen (shared with tmux-workmux-open
+  // and the workmux wrapper's workmux-run) handles the -s and inside-vs-outside-tmux details.
   if (icon === WORKTREE_ICON) return { code: await workmuxOpen([value.split(" ").pop()!]) };
   if (icon === SESSION_ICON) return { target: value };
 

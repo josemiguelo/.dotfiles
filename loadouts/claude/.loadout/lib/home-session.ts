@@ -51,6 +51,7 @@
 // name in another folder is refused, so names stay unique across homes.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gum } from "#gum";
+import { ensureServer, goto } from "#tmux/session";
 
 /** Where a stream goes: 2 sends stdout to stderr. */
 type Stream = "pipe" | "inherit" | "ignore" | 2;
@@ -175,10 +176,10 @@ class Home {
   }
 
   // The session, its one window running claude in its worktree of the home repo.
-  open(name: string, prompt: string) {
+  async open(name: string, prompt: string) {
     // A server started from a folder keeps it as its own cwd for life: start it
-    // from $HOME.
-    run([`${process.env.HOME}/.local/bin/tmux-ensure-server`], { stdout: "inherit" });
+    // from $HOME, as tmux-ensure-server does.
+    await ensureServer();
     return run(["tmux", "new-session", "-d", "-s", name, "-n", "agent", "-c", this.hq, this.agent(name, "tmux", prompt)], {
       stdout: "inherit",
     }).ok;
@@ -201,11 +202,13 @@ class Home {
     }
   }
 
-  // This terminal onto the session, through tmux-goto: attach outside tmux,
+  // This terminal onto the session, as tmux-goto does, in-process (this bun
+  // waits under an attached client until it detaches): attach outside tmux,
   // switch inside it, and from a floating scratchpad switch the client that
-  // opened it and close the popup, so the session never lands inside the popup.
+  // opened it and close the popup, so the session never lands inside the
+  // popup.
   go(name: string) {
-    return run([`${process.env.HOME}/.local/bin/tmux-goto`, `=${name}`], { stdout: "inherit" }).code;
+    return goto(`=${name}`);
   }
 
   // The same for Rex.
@@ -390,7 +393,7 @@ class Home {
       return 1;
     }
     if (!this.tmuxHas(name)) {
-      if (!this.worktree(name) || !this.open(name, prompt)) return 1;
+      if (!this.worktree(name) || !(await this.open(name, prompt))) return 1;
     } else if (prompt) {
       this.send(name, prompt);
     }

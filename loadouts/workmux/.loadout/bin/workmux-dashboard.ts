@@ -7,10 +7,11 @@
 // rule as workmux.plugin.zsh: kitty sets KITTY_WINDOW_ID in the overlay, and a
 // tmux server started from kitty hands it to its popups too, which would
 // otherwise make workmux pick the kitty backend and find no agents.
+import { run } from "#terminal";
 
 if (import.meta.main) {
   const home = process.env.HOME!;
-  const brew = Bun.spawnSync(["sh", "-c", '. "$1" && printf %s "$BREW_PREFIX"', "sh", `${home}/.local/lib/brew-prefix.sh`]);
+  const brew = Bun.spawnSync(["sh", "-c", '. "$1" && printf %s "$BREW_PREFIX"', "sh", `${home}/.local/lib/brew-prefix.sh`], { env: process.env });
   if (brew.exitCode !== 0) {
     process.stderr.write(`workmux-dashboard: ${home}/.local/lib/brew-prefix.sh failed (exit ${brew.exitCode})\n`);
     process.exit(1);
@@ -23,5 +24,5 @@ if (import.meta.main) {
     process.exit(1);
   }
   const env = { ...process.env, PATH, WORKMUX_BACKEND };
-  process.exit(await Bun.spawn([workmux, "dashboard"], { env, stdio: ["inherit", "inherit", "inherit"] }).exited);
+  process.exit(await run([workmux, "dashboard"], { env }));
 }

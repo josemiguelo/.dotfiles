@@ -44,11 +44,18 @@ const toplevel = () => {
   return p.success ? p.stdout.toString().trim() : fail("not in a git checkout; give the worktree");
 };
 
+/** path with its links resolved; one that isn't there ends the check. */
+const real = (path: string) => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return fail(`${path}: no such folder`, 2);
+  }
+};
+
 function main([wtArg, mainArg]: string[]) {
-  let wt = wtArg || process.env.WM_WORKTREE_PATH || toplevel();
-  let main = mainArg || mainCheckout() || fail("can't find chezmoi's source checkout; give it");
-  wt = realpathSync(wt);
-  main = realpathSync(main);
+  const wt = real(wtArg || process.env.WM_WORKTREE_PATH || toplevel());
+  const main = real(mainArg || mainCheckout() || fail("can't find chezmoi's source checkout; give it"));
   if (wt === main) fail(`${wt} is the main source; give a feature worktree`, 2);
 
   const managed = (checkout: string) => chezmoi(checkout, "managed", "--path-style", "absolute").split("\n").filter(Boolean);

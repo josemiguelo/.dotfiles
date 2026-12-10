@@ -1,10 +1,11 @@
 // What the commands' tests share: the real loadout, read from this $HOME
-// before a test points HOME at a fixture, and a command run as loadout's shim
-// in ~/.local/bin runs it, with loadout's Bun.
+// before a test points HOME at a fixture (or the one DOTFILES_TEST_LOADOUT
+// names, when set: another build, such as one not installed yet), and a
+// command run as loadout's shim in ~/.local/bin runs it, with loadout's Bun.
 import { chmodSync, realpathSync, writeFileSync } from "node:fs";
 
 export const REPO = realpathSync(`${import.meta.dir}/..`);
-export const LOADOUT = realpathSync(`${process.env.HOME}/.local/bin/loadout`);
+export const LOADOUT = realpathSync(process.env.DOTFILES_TEST_LOADOUT || `${process.env.HOME}/.local/bin/loadout`);
 
 /** The source of the command name, which tool's .loadout/bin holds. */
 export const source = (tool: string, name: string) => `${REPO}/loadouts/${tool}/.loadout/bin/${name}.ts`;

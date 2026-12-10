@@ -5,13 +5,15 @@
 // holds a tiny git repo as the source, a linked worktree of it and an
 // unrelated repo, all inside one mkdtemp dir. Never touches the real
 // dotfiles, chezmoi or $HOME. chztry's program is a fake `tmux` (logs its
-// args and $TMUX) or `sh`.
+// args and $TMUX) or `sh`; the fake chezmoi's apply into a --destination
+// renders a command's shim naming the main source's copy, as a build does,
+// and a file that isn't a shim.
 // Run: loadout bun test tests/chz.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { command } from "./command-fixture.ts";
+import { command, LOADOUT } from "./command-fixture.ts";
 
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "chz-test-")));
 const H = `${WORK}/home`;
@@ -30,7 +32,18 @@ const fake = (name: string, body: string) => {
 };
 // The fake chezmoi: `source-path` prints the fixture source; anything else is
 // logged, one call per line.
-fake("chezmoi", 'if [[ "$1" == source-path ]]; then echo "$FAKE_SOURCE"; exit 0; fi\necho "$*" >> "$CHEZMOI_LOG"');
+fake(
+  "chezmoi",
+  `if [[ "$1" == source-path ]]; then echo "$FAKE_SOURCE"; exit 0; fi
+echo "$*" >> "$CHEZMOI_LOG"
+dest=
+while (( $# )); do [[ "$1" == --destination ]] && dest=$2; shift; done
+[[ -n "$dest" ]] || exit 0
+mkdir -p "$dest/.local/bin"
+printf '%s\\n' '#!/bin/sh' '# Written by loadout for the command demo; do not edit.' "exec '${LOADOUT}' bun '${SRC}/loadouts/demo/.loadout/bin/demo.ts' \\"\\$@\\"" > "$dest/.local/bin/demo"
+printf '%s\\n' '#!/bin/sh' "exec '${LOADOUT}' bun '/elsewhere/demo.ts' \\"\\$@\\"" > "$dest/.local/bin/plain"
+chmod +x "$dest/.local/bin/demo" "$dest/.local/bin/plain"`,
+);
 fake("loadout", 'echo "loadout $*" >> "$CHEZMOI_LOG"');
 fake("tmux", 'echo "tmux $* TMUX=${TMUX-unset}"');
 
@@ -53,6 +66,24 @@ g("-C", SRC, "remote", "add", "origin", `${WORK}/origin.git`);
 g("-C", SRC, "push", "-q", "-u", "origin", "master");
 g("-C", SRC, "worktree", "add", "-q", "-b", "feat", WT);
 g("-C", OTHER, "init", "-q", "-b", "main");
+// A clone that pushes to origin what chzup's pull then brings into the source.
+g("clone", "-q", `${WORK}/origin.git`, `${WORK}/pusher`);
+let pushes = 0;
+/** A new commit on origin's master; its hash. */
+function advanceOrigin() {
+  g("-C", `${WORK}/pusher`, "pull", "-q", "--ff-only");
+  g("-C", `${WORK}/pusher`, "commit", "-q", "--allow-empty", "-m", `push ${++pushes}`);
+  g("-C", `${WORK}/pusher`, "push", "-q", "origin", "master");
+  return head(`${WORK}/pusher`);
+}
+function head(dir: string) {
+  return Bun.spawnSync(["git", "-C", dir, "rev-parse", "HEAD"], { env: gitEnv }).stdout.toString().trim();
+}
+// A command in both checkouts, each saying whose copy it is.
+for (const [dir, whose] of [[SRC, "master's"], [WT, "the worktree's"]]) {
+  mkdirSync(`${dir}/loadouts/demo/.loadout/bin`, { recursive: true });
+  writeFileSync(`${dir}/loadouts/demo/.loadout/bin/demo.ts`, `console.log("${whose} demo", process.argv.slice(2).join(" "));\n`);
+}
 
 /**
  * One shortcut, run as its shim runs it, from dir, with the fixture HOME and
@@ -82,7 +113,13 @@ for (const [dir, place] of [[H, "outside git"], [SRC, "the main source"], [OTHER
     test("chzap -> loadout chezmoi apply, args passed", () => expect(run(dir, "chzap", ["--force"]).calls).toBe("loadout chezmoi apply --force"));
     test("chzad -> loadout chezmoi add, which writes into the tool folder", () =>
       expect(run(dir, "chzad", [`${H}/.y`]).calls).toBe(`loadout chezmoi add ${H}/.y`));
-    test("chzup -> pulls the source, then loadout chezmoi apply", () => expect(run(dir, "chzup").calls).toBe("loadout chezmoi apply"));
+    test("chzup -> pulls the source, then loadout chezmoi apply", () => {
+      const pushed = advanceOrigin();
+      const r = run(dir, "chzup");
+      expect(r.code).toBe(0);
+      expect(r.calls).toBe("loadout chezmoi apply");
+      expect(head(SRC)).toBe(pushed);
+    });
   });
 }
 
@@ -106,6 +143,21 @@ describe("in a feature worktree", () => {
   test("in a subdirectory: uses the worktree root, not the subdirectory", () => {
     mkdirSync(`${WT}/sub/dir`, { recursive: true });
     expect(run(`${WT}/sub/dir`, "chzdi").calls).toBe(`loadout --repo ${WT} chezmoi diff`);
+  });
+});
+
+describe("chzup, a pull that can't fast-forward", () => {
+  test("no apply, the pull's status", () => {
+    advanceOrigin();
+    g("-C", SRC, "commit", "-q", "--allow-empty", "-m", "local");
+    try {
+      const r = run(SRC, "chzup");
+      expect(r.code).not.toBe(0);
+      expect(r.calls).toBe("");
+    } finally {
+      g("-C", SRC, "fetch", "-q", "origin");
+      g("-C", SRC, "reset", "-q", "--hard", "origin/master");
+    }
   });
 });
 
@@ -146,9 +198,19 @@ describe("chztry", () => {
     expect(r.out).toBe(`cfg=${PREVIEW}/.config zdot=${PREVIEW}/.config/zsh star=${PREVIEW}/.config/starship.toml path1=${PREVIEW}/.local/bin tmux=/tmp/outer,1,0`);
   });
   test("re-renders from scratch", () => {
+    mkdirSync(`${WT}/sub/dir`, { recursive: true });
     mkdirSync(`${PREVIEW}/stale`, { recursive: true });
     chztry(`${WT}/sub/dir`, ["true"]);
     expect(existsSync(`${PREVIEW}/stale`)).toBe(false);
+  });
+  test("a command's shim runs the worktree's copy, not master's; other files stay as rendered", () => {
+    const r = chztry(WT, ["demo", "a b"]);
+    expect(r.code).toBe(0);
+    expect(r.out).toBe("the worktree's demo a b");
+    expect(readFileSync(`${PREVIEW}/.local/bin/demo`, "utf8")).toBe(
+      `#!/bin/sh\n# Written by loadout for the command demo; do not edit.\nexec '${LOADOUT}' bun '${WT}/loadouts/demo/.loadout/bin/demo.ts' "$@"\n`,
+    );
+    expect(readFileSync(`${PREVIEW}/.local/bin/plain`, "utf8")).toContain("bun '/elsewhere/demo.ts'");
   });
   test("tmux gets its own server, outside the current one", () =>
     expect(chztry(WT, ["tmux", "new", "-s", "x"]).out).toBe("tmux -L chztry-wt new -s x TMUX=unset"));

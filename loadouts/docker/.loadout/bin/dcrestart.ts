@@ -1,11 +1,18 @@
 // dcrestart [service]: stop a compose service, start it again detached, then
-// follow its logs. docker-compose where it's installed, docker compose
-// otherwise.
-import { $ } from "bun";
+// follow its logs; every service without one. docker-compose where it's
+// installed, docker compose otherwise. Each step has the terminal (#terminal):
+// a failing one ends it with that step's exit status, and Ctrl-C ends the
+// logs, not this before them.
+import { run } from "#terminal";
 
-const compose = Bun.which("docker-compose") ? ["docker-compose"] : ["docker", "compose"];
-const service = process.argv.slice(2, 3);
+async function main(args: string[]) {
+  const compose = Bun.which("docker-compose", { PATH: process.env.PATH ?? "" }) ? ["docker-compose"] : ["docker", "compose"];
+  const service = args.slice(0, 1);
+  for (const step of [["stop"], ["up", "-d"], ["logs", "-f"]]) {
+    const code = await run([...compose, ...step, ...service]);
+    if (code !== 0) return code;
+  }
+  return 0;
+}
 
-await $`${compose} stop ${service}`;
-await $`${compose} up -d ${service}`;
-await $`${compose} logs -f ${service}`;
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));
