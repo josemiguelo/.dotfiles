@@ -9,7 +9,8 @@
 // the shortcut was pressed in, and falls back to the overlay's own directory
 // when that window isn't running tmux.
 import { attach } from "#tmux/attach";
-import { capture, cwd, tmux } from "#tmux/session";
+import { cwd } from "#cwd";
+import { capture, tmux } from "#tmux/session";
 
 /** Every foreground process pid in kitty's `@ ls` JSON, wherever it nests. */
 function foregroundPids(node: unknown, pids = new Set<string>()) {

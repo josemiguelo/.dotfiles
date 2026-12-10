@@ -3,8 +3,9 @@
 // import does): tmux with this process's environment, the server started
 // from $HOME, the server's own directory, going to a session, and opening
 // workmux worktrees.
-import { existsSync, readlinkSync, realpathSync } from "node:fs";
-import { run } from "#terminal";
+import { existsSync, readlinkSync } from "node:fs";
+import { cwd } from "#cwd";
+import { exec, run } from "#terminal";
 
 /** argv[0] found on PATH as it is now: Bun.spawn would search the PATH the script started with. */
 const resolve = (argv: string[]) => [Bun.which(argv[0], { PATH: process.env.PATH }) ?? argv[0], ...argv.slice(1)];
@@ -76,15 +77,17 @@ export async function serverCwd() {
  * Switches the current client to target. From inside a floating scratch
  * session (the popup), switches the client that OPENED the popup instead and
  * closes the popup, so the scratchpad isn't hijacked into another session.
- * Outside tmux (a login shell, kitty's overlay), a plain attach. Returns the
- * attach's or switch's exit code.
+ * Outside tmux (a login shell, kitty's overlay), a plain attach. The caller's
+ * last act: the attach and the plain switch replace this process (#terminal's
+ * exec), so no Bun process waits under the client; the popup's switch returns
+ * 0, and so does an empty target.
  */
 export async function goto(target: string) {
   if (!target) return 0;
-  if (!process.env.TMUX) return run(["tmux", "attach-session", "-t", target]);
+  if (!process.env.TMUX) return exec(["tmux", "attach-session", "-t", target]);
 
   const current = (await tmux("display-message", "-p", "#S")).out;
-  if (!current.startsWith("floating-")) return run(["tmux", "switch-client", "-t", target]);
+  if (!current.startsWith("floating-")) return exec(["tmux", "switch-client", "-t", target]);
 
   // @floating_target_client is captured by the plugin when the popup opens.
   const outer = (await tmux("show", "-gv", "@floating_target_client")).out;
@@ -95,20 +98,6 @@ export async function goto(target: string) {
   const popup = (await tmux("list-clients", "-t", current, "-F", "#{client_name}")).out.split("\n")[0];
   if (popup) await tmux("detach-client", "-t", popup);
   return 0;
-}
-
-/**
- * The current directory as the shell that started this names it: $PWD, when
- * it's still this directory (it keeps a symlinked path), else the real path.
- */
-export function cwd() {
-  const pwd = process.env.PWD;
-  try {
-    if (pwd && realpathSync(pwd) === process.cwd()) return pwd;
-  } catch {
-    // $PWD is gone.
-  }
-  return process.cwd();
 }
 
 /** s quoted for a POSIX shell, bare when it's safe as it is (as bash's printf %q). */
@@ -138,7 +127,8 @@ async function worktreeConfig(args: string[]) {
  * Opens one or more workmux worktrees, in session mode, whether or not this
  * runs inside tmux; args go to `workmux open` as they are, so any of its
  * flags (--continue, --new, several names…) work too. Returns its exit code;
- * 1 without args.
+ * 1 without args. The caller's last act: outside tmux, the attach to the
+ * throwaway session replaces this process (#terminal's exec).
  */
 export async function workmuxOpen(args: string[]) {
   if (args.length === 0) return 1;
@@ -159,5 +149,5 @@ export async function workmuxOpen(args: string[]) {
   // quoted in the throwaway session's shell command, since args can contain
   // spaces or shell metacharacters.
   if (process.env.TMUX) return run(open, { stdout: "ignore" });
-  return run(["tmux", "new-session", "-s", `wmboot-${process.pid}`, "-c", cwd(), `${open.map(shQuote).join(" ")} >/dev/null`]);
+  return exec(["tmux", "new-session", "-s", `wmboot-${process.pid}`, "-c", cwd(), `${open.map(shQuote).join(" ")} >/dev/null`]);
 }

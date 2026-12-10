@@ -4,7 +4,8 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { fzfEnv } from "#fzf";
-import { capture, cwd, goto, startServerFromHome, tmux, workmuxOpen } from "#tmux/session";
+import { cwd } from "#cwd";
+import { capture, goto, startServerFromHome, tmux, workmuxOpen } from "#tmux/session";
 import { run as onTerminal } from "#terminal";
 
 // Icons for differentiation (Nerd Fonts).

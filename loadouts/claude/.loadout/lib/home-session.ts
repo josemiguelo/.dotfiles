@@ -202,11 +202,11 @@ class Home {
     }
   }
 
-  // This terminal onto the session, as tmux-goto does, in-process (this bun
-  // waits under an attached client until it detaches): attach outside tmux,
-  // switch inside it, and from a floating scratchpad switch the client that
-  // opened it and close the popup, so the session never lands inside the
-  // popup.
+  // This terminal onto the session, as tmux-goto does, in-process: attach
+  // outside tmux, switch inside it, and from a floating scratchpad switch the
+  // client that opened it and close the popup, so the session never lands
+  // inside the popup. The launcher's last act: the attach replaces this
+  // process, so no Bun process waits under the client.
   go(name: string) {
     return goto(`=${name}`);
   }

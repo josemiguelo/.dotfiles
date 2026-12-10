@@ -9,6 +9,7 @@ import { bareRepo, fixture, git } from "#tmux/fixture";
 
 const f = fixture();
 const WORKMUX_LOG = `${f.work}/workmux.log`;
+const ATTACH_PID = `${f.work}/attach.pid`;
 // A bare repo with two worktrees in a sibling folder, like all_worktrees/.
 // feat-cfg has its own .workmux.yaml; feat-plain doesn't.
 const REPO = `${f.work}/repo.git`;
@@ -18,7 +19,11 @@ const LOOSE = `${f.work}/loose`;
 
 beforeAll(() => {
   // Outside tmux, the throwaway session would attach: the fake only logs it.
-  f.fake("tmux", `case "$*" in "new-session -s wmboot-"*) printf '%s\\n' "$*" >> "$TMUX_CALLS"; exit 0 ;; esac\nexec ${Bun.which("tmux")} -L test "$@"`);
+  // It also leaves the pid it ran as.
+  f.fake(
+    "tmux",
+    `case "$*" in "new-session -s wmboot-"*) printf '%s\\n' "$*" >> "$TMUX_CALLS"; echo "$$" > "${ATTACH_PID}"; exit 0 ;; esac\nexec ${Bun.which("tmux")} -L test "$@"`,
+  );
   f.fake("workmux", `printf '%s\\n' "$*" >> "${WORKMUX_LOG}"`);
   bareRepo(REPO);
   git(REPO, "worktree", "add", "-q", "-b", "feat-cfg", `${f.work}/all/feat-cfg`, "main");
@@ -73,6 +78,13 @@ describe("outside tmux", () => {
     const r = await run(REPO, undefined, "feat-plain");
     expect(r.tmux).toContain("workmux open -s feat-plain >/dev/null");
     expect(r.tmux).toMatch(/^new-session -s wmboot-\d+ -c \S+repo\.git /m);
+  });
+
+  test("the attach replaces the command (exec): the session's name has its pid, and so does tmux", async () => {
+    const r = await run(REPO, undefined, "feat-plain");
+    const pid = r.tmux.match(/^new-session -s wmboot-(\d+) /m)?.[1];
+    expect(pid).toBeDefined();
+    expect(readFileSync(ATTACH_PID, "utf8").trim()).toBe(pid!);
   });
 
   test("args with spaces or quotes are quoted for the session's shell", async () => {

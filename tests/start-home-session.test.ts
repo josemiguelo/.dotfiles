@@ -510,13 +510,20 @@ process.exit(await startHomeSession(${args.map((a) => JSON.stringify(a)).join(",
 describe("a second home: start-t2-change", () => {
   const BARE2 = `${H}/Repos/gh/josemiguelo/omarchy-t2-hq`;
   const STATE2 = `${H}/.local/state/omarchy-t2-hq`;
+  const ORIGIN2 = `${WORK}/origin2`;
+  /** No omarchy-t2-hq: no clone, no origin, no state; each test starts from here. */
+  const noT2 = () => {
+    for (const dir of [BARE2, ORIGIN2, STATE2]) rmSync(dir, { recursive: true, force: true });
+  };
   test("no omarchy-t2-hq: its own command and home named", () => {
     reset();
+    noT2();
     runT2("", "", "t2-topic");
     expect(out).toContain("start-t2-change: no bare clone of omarchy-t2-hq");
   });
   test("opens in its own home, apart from loadout-hq", () => {
-    const origin2 = `${WORK}/origin2`;
+    noT2();
+    const origin2 = ORIGIN2;
     g("init", "-q", origin2);
     put(`${origin2}/AGENTS.md`, "t2");
     g("-C", origin2, "add", "-A");

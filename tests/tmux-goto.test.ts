@@ -4,9 +4,12 @@
 // target and client names don't exist on the test server, so tmux fails on
 // them for real; that's expected: the assertions check the call was made
 // correctly, not that the target existed. FAKE_CURRENT_SESSION stands in for
-// `display-message -p '#S'`, which needs an attached client.
+// `display-message -p '#S'`, which needs an attached client. The attach and
+// the plain switch replace the command's process (#terminal's exec): the fake
+// tmux runs as the command's own pid.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { fixture } from "#tmux/fixture";
+import { IN_PROCESS } from "./command-fixture.ts";
 
 const f = fixture();
 
@@ -59,5 +62,17 @@ describe("inside the floating scratchpad", () => {
     const { calls } = await goto("some-session", { TMUX: "fake", FAKE_CURRENT_SESSION: "floating-parent", FAKE_POPUP_CLIENT: "the-popup-client" });
     expect(calls).not.toContain("switch-client -c");
     expect(calls).toContain("detach-client -t the-popup-client");
+  });
+});
+
+// Before loadout 1.2.0 the command runs in a child of loadout: the pid is loadout's.
+describe.skipIf(!IN_PROCESS)("the command becomes tmux: no Bun process waits under the client", () => {
+  test("outside tmux, the attach", async () => {
+    const r = await goto("some-session", {});
+    expect(f.tmuxPid("attach-session -t some-session")).toBe(r.pid);
+  });
+  test("inside tmux, the switch", async () => {
+    const r = await goto("some-session", { TMUX: "fake", FAKE_CURRENT_SESSION: "real-session" });
+    expect(f.tmuxPid("switch-client -t some-session")).toBe(r.pid);
   });
 });

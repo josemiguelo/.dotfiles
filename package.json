@@ -14,6 +14,7 @@
     "#user": "./lib/user.ts",
     "#gum": "./lib/gum.ts",
     "#terminal": "./lib/terminal.ts",
+    "#cwd": "./lib/cwd.ts",
     "#fzf": "./lib/fzf.ts",
     "#bare-repo": "./lib/bare-repo.ts",
     "#gclone": "./loadouts/repos/.loadout/lib/gclone.ts",

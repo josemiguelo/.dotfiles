@@ -12,7 +12,8 @@ import { command } from "./command-fixture.ts";
 const which = (cmd: string) => Bun.which(cmd) ?? undefined;
 const REAL_TMUX = which("tmux");
 
-export type Result = { code: number; out: string; err: string };
+/** pid is the command's process's: loadout's. */
+export type Result = { code: number; out: string; err: string; pid: number };
 
 export function fixture() {
   if (!REAL_TMUX) throw new Error("tmux isn't installed");
@@ -21,6 +22,7 @@ export function fixture() {
   const fakebin = `${work}/fakebin`;
   const tools = `${work}/tools`;
   const calls = `${work}/tmux-calls.log`;
+  const pids = `${work}/tmux-pids.log`;
   for (const dir of [`${home}/.local/bin`, `${home}/.local/lib`, `${home}/.config/fzf`, fakebin, tools]) mkdirSync(dir, { recursive: true });
 
   writeFileSync(`${home}/.config/fzf/theme.sh`, 'export FZF_DEFAULT_OPTS="--fixture-theme"\n');
@@ -38,12 +40,14 @@ export function fixture() {
     chmodSync(`${fakebin}/${name}`, 0o755);
   };
 
-  // Logs every call to $TMUX_CALLS; answers the queries a test can't get from
+  // Logs every call to $TMUX_CALLS, and with the pid it ran as to
+  // $TMUX_PIDS; answers the queries a test can't get from
   // a server without attached clients when it's told to; runs the rest on
   // the test server.
   fake(
     "tmux",
     `printf '%s\\n' "$*" >> "$TMUX_CALLS"
+printf '%s %s\\n' "$$" "$*" >> "$TMUX_PIDS"
 case "$*" in
   "display-message -p #S") [ -n "\${FAKE_CURRENT_SESSION+x}" ] && { printf '%s\\n' "$FAKE_CURRENT_SESSION"; exit 0; } ;;
   list-clients*) [ -n "$FAKE_POPUP_CLIENT" ] && { printf '%s\\n' "$FAKE_POPUP_CLIENT"; exit 0; } ;;
@@ -58,6 +62,7 @@ exec ${REAL_TMUX} -L test "$@"`,
     PATH: `${fakebin}:${tools}`,
     TMUX_TMPDIR: work,
     TMUX_CALLS: calls,
+    TMUX_PIDS: pids,
     SHELL: "/bin/sh",
     TERM: process.env.TERM || "xterm-256color",
     ...(process.env.LANG ? { LANG: process.env.LANG } : {}),
@@ -73,7 +78,7 @@ exec ${REAL_TMUX} -L test "$@"`,
       stderr: "pipe",
     });
     const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-    return { code, out, err };
+    return { code, out, err, pid: proc.pid };
   }
 
   /** The real tmux on the test server: its stdout, trailing newlines dropped. */
@@ -93,14 +98,23 @@ exec ${REAL_TMUX} -L test "$@"`,
 
   /** The tmux calls logged since the last reset. */
   const tmuxCalls = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
-  const resetCalls = () => writeFileSync(calls, "");
+  const resetCalls = () => {
+    writeFileSync(calls, "");
+    writeFileSync(pids, "");
+  };
+  /** The pid the last tmux call starting with args ran as, since the last reset; undefined without one. */
+  const tmuxPid = (args: string) => {
+    const lines = (existsSync(pids) ? readFileSync(pids, "utf8") : "").split("\n");
+    const line = lines.filter((l) => l.slice(l.indexOf(" ") + 1).startsWith(args)).pop();
+    return line ? Number(line.slice(0, line.indexOf(" "))) : undefined;
+  };
 
   async function cleanup() {
     await killServer();
     rmSync(work, { recursive: true, force: true });
   }
 
-  return { work, home, fakebin, tools, env, fake, run, tmux, sessions, killServer, tmuxCalls, resetCalls, cleanup };
+  return { work, home, fakebin, tools, env, fake, run, tmux, sessions, killServer, tmuxCalls, resetCalls, tmuxPid, cleanup };
 }
 
 /** git in dir, quietly; throws when it fails. */

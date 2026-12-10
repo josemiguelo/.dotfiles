@@ -42,7 +42,7 @@ import { $ } from "bun";
 import { addWorktree, defaultBranch } from "#bare-repo";
 import { gum, confirm } from "#gum";
 import { HOSTS, identity, parse, readArgs } from "#gclone";
-import { cwd } from "#tmux/session";
+import { cwd } from "#cwd";
 
 const HOME = process.env.HOME ?? "";
 
