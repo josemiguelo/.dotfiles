@@ -1,0 +1,2 @@
+{{- /* The chezmoi loadout carries: its wrapper, in loadout's bin folder ($XDG_DATA_HOME/loadout/bin, else ~/.local/share/loadout/bin). */ -}}
+{{ env "XDG_DATA_HOME" | default (joinPath .chezmoi.homeDir ".local/share") }}/loadout/bin/chezmoi

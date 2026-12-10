@@ -30,7 +30,7 @@ import { tryProgram } from "#tool/try/try";
 import { unixodbc } from "#tool/unixodbc/unixodbc";
 import { wget } from "#tool/wget/wget";
 import { yq } from "#tool/yq/yq";
-import { chezmoi, dotfilesAll } from "#tool/chezmoi/chezmoi";
+import { dotfilesAll } from "#tool/chezmoi/chezmoi";
 import { kitty } from "#tool/kitty/kitty";
 import { javaMacosIntegration, mise, miseDefaultPackages, miseTools, miseToolsLater } from "#tool/mise/mise";
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
@@ -53,7 +53,6 @@ export const macos = profile<Data>("macos", {
     brewInstaller(
       everydayCli,
       scrcpy,
-      chezmoi,
       mise,
       tmux,
       awscli,

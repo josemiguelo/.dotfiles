@@ -5,11 +5,8 @@
 // pulled target state is loadout's (`machine sync`, `config apply`).
 import { statSync } from "node:fs";
 import { $ } from "loadout/script";
-import { brewPrefix } from "#brew";
 
-// chezmoi is a brew program: only an interactive zsh has brew on PATH, and
-// the converge runs from whatever shell the desktop opened (bash, first).
-process.env.PATH = `${process.env.HOME}/.local/bin:${await brewPrefix()}/bin:${process.env.PATH}`;
+// chezmoi is loadout's: first on the PATH loadout runs this with.
 
 // chezmoi owns the source location; don't hardcode it. Its sourceDir is the
 // checkout: source-path is .chezmoiroot's folder (.chezmoi-home/), which only

@@ -18,6 +18,6 @@ repo({
     root: ".chezmoi-root",
     commands: { files: "loadouts/*/.loadout/bin/*.ts", into: ".local/bin" },
   },
-  minLoadoutVersion: "1.2.0",
+  minLoadoutVersion: "1.3.0",
   data: schema,
 });

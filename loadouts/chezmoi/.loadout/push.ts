@@ -6,12 +6,9 @@
 // is clean and ahead; a dirty source fails visibly -- writing the commit is a
 // human decision, never automated. Modes: `check` / `install` (default).
 import { $ } from "loadout/script";
-import { brewPrefix } from "#brew";
 import { tell } from "#user";
 
-// chezmoi is a brew program: only an interactive zsh has brew on PATH, and
-// the converge runs from whatever shell the desktop opened (bash, first).
-process.env.PATH = `${process.env.HOME}/.local/bin:${await brewPrefix()}/bin:${process.env.PATH}`;
+// chezmoi is loadout's: first on the PATH loadout runs this with.
 
 // chezmoi owns the source location; don't hardcode it. Its sourceDir is the
 // checkout: source-path is .chezmoiroot's folder (.chezmoi-home/), which only

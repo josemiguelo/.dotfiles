@@ -1,10 +1,8 @@
-// chezmoi: the dotfiles manager and its checkout (this repo). loadout
-// applies the dotfiles itself; these scripts watch the checkout's git side.
-import { program, script } from "loadout";
-import { brewInstaller } from "#installers/brew";
-import { omarchyInstaller } from "#installers/omarchy";
-
-export const chezmoi = program("chezmoi", { installWith: [brewInstaller, omarchyInstaller] });
+// chezmoi: the dotfiles manager and its checkout (this repo). chezmoi comes
+// with loadout, which applies the dotfiles itself; home/ links ~/.local/bin/
+// chezmoi to loadout's, for the shell and Neovim (chezmoi.nvim). These
+// scripts watch the checkout's git side.
+import { script } from "loadout";
 
 // The main checkout: master's worktree of the bare clone (#bare-repo's layout).
 export const dotfilesCheckout = "$HOME/Repos/gh/josemiguelo/dotfiles/all_worktrees/master";

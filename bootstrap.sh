@@ -11,15 +11,15 @@
 # dotfiles before machine new (its scripts read the applied configs).
 #
 #   1. the lock declares <machine> (asked over https, before any change)
-#   2. git and chezmoi
+#   2. git
 #   3. the hostname
 #   4. ~/.local given back to the user where a root-run installer took it
-#   5. loadout
+#   5. loadout, which carries chezmoi
 #   6. a bare clone over https in ~/Repos/gh/josemiguelo/dotfiles, master
 #      checked out in its all_worktrees/master (the repo is public;
 #      github-ssh-key registers this machine's key later, and pushes go over
-#      ssh), a loadout command to build chezmoi's source from the tool folders
-#      (it isn't committed), then chezmoi apply
+#      ssh), then loadout chezmoi apply of $HOME's dotfiles (loadout builds
+#      chezmoi's source from the tool folders first: it isn't committed)
 #   7. loadout machine new --yes, MISE_IGNORED_CONFIG_PATHS set as zsh
 #      would (from the repo's dirs mise would otherwise ask to trust its copy
 #      of mise's config)
@@ -133,24 +133,18 @@ EOF
   fi
   fi
 
-  say "2. git and chezmoi"
+  say "2. git"
   if [ -n "$OMARCHY" ] && [ ! -s /var/lib/pacman/sync/core.db ]; then
     # Omarchy 4's offline ISO leaves pacman without its online package
     # lists, so `omarchy pkg add` finds nothing; its pacman hook refuses a
     # direct -Syu, and `omarchy update -y` syncs them unattended.
     run omarchy update -y
   fi
-  command -v git >/dev/null 2>&1 && { command -v chezmoi >/dev/null 2>&1 || [ -x "$HOME/.local/bin/chezmoi" ]; } &&
-    echo "  present"
+  command -v git >/dev/null 2>&1 && echo "  present"
   if ! command -v git >/dev/null 2>&1; then
     if [ -n "$OMARCHY" ]; then run omarchy pkg add git
     elif [ "$OS" = Darwin ]; then run xcode-select --install; die "install the command line tools, then run this again"
     else die "install git, then run this again"
-    fi
-  fi
-  if ! command -v chezmoi >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/chezmoi" ]; then
-    if [ -n "$OMARCHY" ]; then run omarchy pkg add chezmoi
-    else run fetch_run https://get.chezmoi.io -b "$HOME/.local/bin"
     fi
   fi
   PATH=$HOME/.local/bin:$PATH
@@ -212,11 +206,10 @@ EOF
     export LOADOUT_REPO="$LREPO"
   fi
   # chezmoi's source (.chezmoi-home, which .chezmoiroot names) is built from
-  # the tool folders by loadout and isn't committed: any loadout command
-  # writes it. chezmoi's config, which names the checkout, comes with the
-  # apply: until then it's given.
-  run sh -c 'PATH="$HOME/.local/bin:$PATH" loadout --repo "$1" machine explain >/dev/null' sh "$REPO"
-  run chezmoi --source "$REPO" apply
+  # the tool folders by loadout and isn't committed: loadout chezmoi writes
+  # it first, then applies $HOME's configs with the chezmoi loadout carries
+  # (the / ones are machine new's, after the core programs).
+  run loadout --repo "$REPO" chezmoi apply "$HOME"
 
   say "7. loadout machine new"
   if [ -n "$CHILD" ]; then

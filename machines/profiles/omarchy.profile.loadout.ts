@@ -42,7 +42,7 @@ import { trashCli } from "#tool/trash-cli/trash-cli";
 import { vim } from "#tool/vim/vim";
 import { vlc } from "#tool/vlc/vlc";
 import { yq } from "#tool/yq/yq";
-import { chezmoi, dotfilesAll } from "#tool/chezmoi/chezmoi";
+import { dotfilesAll } from "#tool/chezmoi/chezmoi";
 import { kitty, omarchyDefaultTerminal, ttfFiracodeNerd } from "#tool/kitty/kitty";
 import { mise, miseDefaultPackages, miseTools, miseToolsLater, omarchyDefaultAgent, openssl11 } from "#tool/mise/mise";
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
@@ -67,7 +67,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
       gcc,
       procpsNg,
       zsh,
-      chezmoi,
       mise,
       kitty,
       tmux,

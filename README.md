@@ -3,7 +3,8 @@
 My machines in one repo: a folder per tool in `loadouts/`, holding what
 [loadout](https://github.com/josemiguelo/loadout) installs, the scripts that
 set it up and its dotfiles, which loadout keeps applied through
-[chezmoi](https://www.chezmoi.io/).
+[chezmoi](https://www.chezmoi.io/). chezmoi comes with loadout; the
+`chezmoi` in `~/.local/bin` is a link to loadout's, for the shell and Neovim.
 
 ## New machine
 
@@ -17,11 +18,11 @@ curl -fsSL https://raw.githubusercontent.com/josemiguelo/.dotfiles/master/bootst
 and becomes the hostname (each install keeps its own state file, so a reinstall gets a name of its own, e.g.
 `t2-macbook-omarchy-2`). The work laptop is a private
 [child repo](https://github.com/josemiguelo/loadout/wiki/Repo-Layout#a-private-child-repo)'s machine: `bootstrap.sh <machine> --child <ssh url>` keeps its
-hostname, clones the child, and sets it up from there. [`bootstrap.sh`](bootstrap.sh) installs git and
-chezmoi, sets the hostname, clones the dotfiles over https (bare, in
-`~/Repos/gh/josemiguelo/dotfiles`, with `master` checked out in
-`all_worktrees/master`) and applies them, installs loadout
-and runs `loadout machine new`; `--dry-run` prints the commands
+hostname, clones the child, and sets it up from there. [`bootstrap.sh`](bootstrap.sh) installs git,
+sets the hostname, installs loadout (which carries chezmoi), clones the
+dotfiles over https (bare, in `~/Repos/gh/josemiguelo/dotfiles`, with
+`master` checked out in `all_worktrees/master`) and applies them, and runs
+`loadout machine new`; `--dry-run` prints the commands
 instead. What it asks for: the sudo password and, once, a GitHub login in the
 browser (`github-ssh-key` adds this machine's new ssh key, made without a
 passphrase by `setup-ssh`, to the account). On Omarchy also the atuin login
@@ -30,7 +31,7 @@ passphrase by `setup-ssh`, to the account). On Omarchy also the atuin login
 
 On a fresh Omarchy, run `omarchy update` (or at least `sudo pacman -Sy`)
 first: the install leaves pacman without package lists, and installing
-chezmoi fails with "target not found".
+git fails with "target not found".
 
 A machine new to the repo is declared first, compiled and pushed before the
 bootstrap reads it: `machine<Data>("<machine>", { extends: [t2Macbook] })`
