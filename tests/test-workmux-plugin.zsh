@@ -117,32 +117,38 @@ done
 # terminal's process group when the session closes, mid-removal.
 echo "remove and merge"
 
-: > "$WORKMUX_LOG"
-REX="block:1" OS="linux-gnu" run "" remove --force wm-a </dev/null >/dev/null 2>&1
-eq "$(cat "$WORKMUX_LOG")" "remove --force wm-a
-own session" "remove in a Rex terminal on Linux: forwarded, in its own session"
-
-: > "$WORKMUX_LOG"
 # SIGINT 2, SIGQUIT 3, SIGTSTP 20: the terminal's keys that would reach only setsid.
 ignores() { local m=$(( 16#$(cat "$WORK/sigign" 2>/dev/null || echo 0) )); (( m & (1 << ($1 - 1)) )); }
-ignores 2 && ignores 3 && ignores 20 && ok "remove in Rex on Linux: ignores Ctrl-C, Ctrl-\\ and Ctrl-Z" \
-  || bad "remove in Rex on Linux: ignores Ctrl-C, Ctrl-\\ and Ctrl-Z (SigIgn $(cat "$WORK/sigign" 2>/dev/null))"
+# The Linux branch runs GNU env's --ignore-signal and setsid: only a real
+# Linux has them, whatever $OSTYPE says.
+if [[ "$(uname -s)" == Linux ]]; then
+  : > "$WORKMUX_LOG"
+  REX="block:1" OS="linux-gnu" run "" remove --force wm-a </dev/null >/dev/null 2>&1
+  eq "$(cat "$WORKMUX_LOG")" "remove --force wm-a
+own session" "remove in a Rex terminal on Linux: forwarded, in its own session"
 
-: > "$WORKMUX_LOG"
-REX="block:1" OS="linux-gnu" run "" rm wm-a </dev/null >/dev/null 2>&1
-eq "$(cat "$WORKMUX_LOG")" "rm wm-a
+  : > "$WORKMUX_LOG"
+  ignores 2 && ignores 3 && ignores 20 && ok "remove in Rex on Linux: ignores Ctrl-C, Ctrl-\\ and Ctrl-Z" \
+    || bad "remove in Rex on Linux: ignores Ctrl-C, Ctrl-\\ and Ctrl-Z (SigIgn $(cat "$WORK/sigign" 2>/dev/null))"
+
+  : > "$WORKMUX_LOG"
+  REX="block:1" OS="linux-gnu" run "" rm wm-a </dev/null >/dev/null 2>&1
+  eq "$(cat "$WORKMUX_LOG")" "rm wm-a
 own session" "rm, the same"
 
-: > "$WORKMUX_LOG"
-REX="block:1" OS="linux-gnu" run "" merge wm-a </dev/null >/dev/null 2>&1
-eq "$(cat "$WORKMUX_LOG")" "merge wm-a
+  : > "$WORKMUX_LOG"
+  REX="block:1" OS="linux-gnu" run "" merge wm-a </dev/null >/dev/null 2>&1
+  eq "$(cat "$WORKMUX_LOG")" "merge wm-a
 own session" "merge, the same"
 
-: > "$WORKMUX_LOG"
-REX="block:1" OS="linux-gnu" WORKMUX_FAIL=1 run "" remove --headless wm-a </dev/null >/dev/null 2>&1
-rc=$?
-[[ "$rc" -ne 0 ]] && ok "its own session still returns workmux's failure" \
-  || bad "its own session still returns workmux's failure (got 0)"
+  : > "$WORKMUX_LOG"
+  REX="block:1" OS="linux-gnu" WORKMUX_FAIL=1 run "" remove --headless wm-a </dev/null >/dev/null 2>&1
+  rc=$?
+  [[ "$rc" -ne 0 ]] && ok "its own session still returns workmux's failure" \
+    || bad "its own session still returns workmux's failure (got 0)"
+else
+  echo "  skip - remove, rm and merge in a Rex terminal on Linux: they need GNU env and setsid, which $(uname -s) lacks"
+fi
 
 : > "$WORKMUX_LOG"
 REX="block:1" OS="darwin25.0" run "" remove wm-a </dev/null >/dev/null 2>&1

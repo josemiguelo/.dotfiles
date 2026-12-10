@@ -11,6 +11,13 @@
 # Run: tests/test-t2-bcm-firmware.sh
 set -u
 
+# The script runs only on a T2 Mac running Linux, and the fake pacman edits
+# with GNU sed.
+if [ "$(uname -s)" != Linux ]; then
+  echo "  skip - bcm-firmware is Linux-only (a T2 Mac running Linux)"
+  exit 0
+fi
+
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODULE="$REPO/loadouts/t2/.loadout/bcm-firmware.ts"
 WORK="$(mktemp -d)"

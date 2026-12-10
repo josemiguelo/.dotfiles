@@ -27,7 +27,8 @@ test("prints the folder the server started from, not a session's", async () => {
   expect(r.out).toBe(`${dir}\n`);
 });
 
-test("a deleted folder shows as deleted", async () => {
+// Only Linux's /proc gives a deleted folder its " (deleted)" suffix.
+test.skipIf(process.platform !== "linux")("a deleted folder shows as deleted", async () => {
   const gone = `${f.work}/gone`;
   mkdirSync(gone);
   startFrom(gone);

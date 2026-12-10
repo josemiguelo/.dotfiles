@@ -7,8 +7,8 @@
 // `confirm`, which needs a terminal: a stand-in answers it from
 // $GCLONE_TEST_CONFIRM (yes/no). Every removal stays inside the fixture.
 // Run: loadout bun test tests/gclone.test.ts
-import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ALIASES, VALUE_SHORT, parse, readArgs } from "#gclone";
@@ -20,6 +20,9 @@ const REAL_GUM = Bun.which("gum")!;
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "gclone-test-")));
 const H = `${WORK}/home`;
 const REPOS = `${H}/Repos`;
+// A clone through gum's spinner takes ~1.5s here and longer on a busy Mac:
+// bun's 5s default cut real clones short.
+setDefaultTimeout(30_000);
 const TARGET = `${REPOS}/gh/acme/widget`;
 const FAKEBIN = `${WORK}/fakebin`;
 const GITCONFIG = `${WORK}/gitconfig`;
@@ -157,6 +160,21 @@ describe("gclone", () => {
   git("config", "--global", `url.${WORK}/widget.insteadOf`, "git@github.com:acme/widget.git");
   git("config", "--global", "--add", `url.${WORK}/widget.insteadOf`, "https://github.com/acme/widget");
   const DEFAULT = git("-C", `${WORK}/widget`, "branch", "--show-current");
+  const BASELINE = readFileSync(GITCONFIG, "utf8");
+
+  // Each case starts from the same state, whatever ran before it (or failed
+  // halfway): no ~/Repos, no folders of the cases' own, the global config as
+  // set up above.
+  beforeEach(() => {
+    for (const path of [REPOS, `${WORK}/here`, `${WORK}/real`, `${WORK}/link`]) fixtureRm(path);
+    writeFileSync(GITCONFIG, BASELINE);
+  });
+
+  /** A plain clone of acme/widget at TARGET, made by git, not gclone. */
+  function cloneTarget(...opts: string[]) {
+    mkdirSync(dirname(TARGET), { recursive: true });
+    git("clone", "-q", ...opts, "git@github.com:acme/widget.git", TARGET);
+  }
 
   // gum stand-in: answers `confirm` from $GCLONE_TEST_CONFIRM, the rest is real.
   mkdirSync(FAKEBIN, { recursive: true });
@@ -174,16 +192,18 @@ describe("gclone", () => {
   });
 
   test("the zsh function cds into it", () => {
-    expect(viaShell(["git@github.com:acme/widget.git"], "yes")).toEqual({ code: 0, pwd: TARGET });
+    expect(viaShell(["git@github.com:acme/widget.git"], "no")).toEqual({ code: 0, pwd: TARGET });
   });
 
   test("existing clone of the same repo: yes prints it, by another URL form too", () => {
+    cloneTarget();
     const r = gclone(["https://github.com/acme/widget"], { confirm: "yes" });
     expect(r.code).toBe(0);
     expect(r.out).toBe(TARGET);
   });
 
   test("existing clone: no prints nothing, and the shell stays put", () => {
+    cloneTarget();
     const r = gclone(["git@github.com:acme/widget.git"], { confirm: "no" });
     expect(r.code).toBe(0);
     expect(r.out).toBe("");
@@ -191,13 +211,13 @@ describe("gclone", () => {
   });
 
   test("folder holds another repo: an error, the repo left alone", () => {
+    cloneTarget();
     git("-C", TARGET, "remote", "set-url", "origin", "https://github.com/someone/else.git");
     const r = gclone(["git@github.com:acme/widget.git"]);
     expect(r.code).toBe(1);
     expect(r.out).toBe("");
     expect(git("-C", TARGET, "remote", "get-url", "origin")).toBe("https://github.com/someone/else.git");
     expect(viaShell(["git@github.com:acme/widget.git"])).toEqual({ code: 1, pwd: WORK });
-    fixtureRm(REPOS);
   });
 
   test("folder isn't a repo: an error, its files left alone", () => {
@@ -205,22 +225,17 @@ describe("gclone", () => {
     writeFileSync(`${TARGET}/notes.txt`, "");
     expect(gclone(["git@github.com:acme/widget.git"]).code).toBe(1);
     expect(existsSync(`${TARGET}/notes.txt`) && !existsSync(`${TARGET}/.git`)).toBe(true);
-    fixtureRm(REPOS);
   });
 
   test("bare repo already there: a bare clone of the same repo counts as cloned", () => {
-    mkdirSync(dirname(TARGET), { recursive: true });
-    git("clone", "-q", "--bare", "git@github.com:acme/widget.git", TARGET);
+    cloneTarget("--bare");
     expect(gclone(["git@github.com:acme/widget.git"], { confirm: "yes" }).out).toBe(TARGET);
-    fixtureRm(REPOS);
   });
 
   test("bare repo with one worktree: offers it", () => {
-    mkdirSync(dirname(TARGET), { recursive: true });
-    git("clone", "-q", "--bare", "git@github.com:acme/widget.git", TARGET);
+    cloneTarget("--bare");
     git("-C", TARGET, "worktree", "add", "-q", `${TARGET}/all_worktrees/${DEFAULT}`, DEFAULT);
     expect(gclone(["git@github.com:acme/widget.git"], { confirm: "yes" }).out).toBe(`${TARGET}/all_worktrees/${DEFAULT}`);
-    fixtureRm(REPOS);
   });
 
   test("failed clone: exit 1, no empty folders left behind", () => {
@@ -235,7 +250,6 @@ describe("gclone", () => {
     gclone(["git@github.com:acme/missing.git"]);
     expect(existsSync(`${REPOS}/gh/acme/keep`)).toBe(true);
     expect(existsSync(`${REPOS}/gh/acme/missing`)).toBe(false);
-    fixtureRm(REPOS);
   });
 
   test("--bare, anywhere: bare without asking, with the default branch's worktree", () => {
@@ -245,14 +259,12 @@ describe("gclone", () => {
     expect(r.out).toBe(`${TARGET}/all_worktrees/${DEFAULT}`);
     expect(git("-C", TARGET, "config", "remote.origin.fetch")).toBe("+refs/heads/*:refs/remotes/origin/*");
     expect(git("-C", `${TARGET}/all_worktrees/${DEFAULT}`, "rev-parse", "--abbrev-ref", "@{u}")).toBe(`origin/${DEFAULT}`);
-    fixtureRm(REPOS);
   });
 
   test("no --bare: asks, and yes clones bare, with the worktree", () => {
     const r = gclone(["git@github.com:acme/widget.git"], { confirm: "yes" });
     expect(git("-C", TARGET, "rev-parse", "--is-bare-repository")).toBe("true");
     expect(r.out).toBe(`${TARGET}/all_worktrees/${DEFAULT}`);
-    fixtureRm(REPOS);
   });
 
   test("--origin: the refspec and tracking use the given remote name", () => {
@@ -261,7 +273,6 @@ describe("gclone", () => {
     expect(git("-C", `${TARGET}/all_worktrees/${DEFAULT}`, "rev-parse", "--abbrev-ref", "@{u}")).toBe(`upstream/${DEFAULT}`);
     // A clone with another remote name still counts as cloned.
     expect(gclone(["git@github.com:acme/widget.git"], { confirm: "yes" }).out).toBe(`${TARGET}/all_worktrees/${DEFAULT}`);
-    fixtureRm(REPOS);
   });
 
   test("--mirror: its own refspec, no worktree, prints the mirror", () => {
@@ -269,7 +280,6 @@ describe("gclone", () => {
     expect(git("-C", TARGET, "config", "remote.origin.fetch")).toBe("+refs/*:refs/*");
     expect(existsSync(`${TARGET}/all_worktrees`)).toBe(false);
     expect(r.out).toBe(TARGET);
-    fixtureRm(REPOS);
   });
 
   test("an explicit folder: relative to where gclone runs, nothing under ~/Repos", () => {
@@ -279,7 +289,6 @@ describe("gclone", () => {
     expect(gclone(["--bare", "git@github.com:acme/widget.git", "bare"], { cwd: `${WORK}/here` }).out).toBe(
       `${WORK}/here/bare/all_worktrees/${DEFAULT}`,
     );
-    fixtureRm(`${WORK}/here`);
   });
 
   test("an explicit folder from a linked folder: under the folder as the shell names it, not the link's target", () => {
@@ -292,13 +301,10 @@ describe("gclone", () => {
     expect(r.code).toBe(0);
     expect(r.out).toBe(`${WORK}/link/there`);
     expect(existsSync(`${WORK}/real/there/.git`)).toBe(true);
-    fixtureRm(`${WORK}/link`);
-    fixtureRm(`${WORK}/real`);
   });
 
   test("shortened options reach git as given: --ba clones bare, with the worktree", () => {
     expect(gclone(["--ba", "git@github.com:acme/widget.git"], { confirm: "no" }).out).toBe(`${TARGET}/all_worktrees/${DEFAULT}`);
-    fixtureRm(REPOS);
   });
 
   test("an unknown option stops before cloning, creating nothing", () => {

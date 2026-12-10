@@ -7,7 +7,7 @@
 // program is missing or killed. The Ctrl-C cases need loadout 1.2.0 or later:
 // before it, `loadout bun <file>` runs the file in a child process while
 // loadout itself dies at the first Ctrl-C, whatever the command does.
-// exec's cases run on a pseudo-terminal (script(1)): the program takes this
+// exec's cases run on a pseudo-terminal (tests/pty.ts): the program takes this
 // process's place, with the terminal, the environment and the arguments it
 // was given, and nothing of Bun's state that a fresh program wouldn't have.
 // Run: loadout bun test tests/terminal.test.ts
@@ -17,6 +17,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { command, IN_PROCESS, LOADOUT, REPO } from "./command-fixture.ts";
+import { onPty } from "./pty.ts";
 
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "terminal-test-")));
 const H = `${WORK}/home`;
@@ -141,10 +142,9 @@ exit 7`,
 );
 
 /**
- * exec(["probe", ...args]) on a pseudo-terminal (script(1), whose arguments
- * differ on macOS), from a shell that says its pid and the terminal's
- * settings first, then the status it gets back; prelude runs before the exec.
- * The lines printed, by key.
+ * exec(["probe", ...args]) on a pseudo-terminal, from a shell that says its
+ * pid and the terminal's settings first, then the status it gets back;
+ * prelude runs before the exec. The lines printed, by key.
  */
 async function execOnPty(args: string[], prelude = "") {
   // A file, not -e: loadout runs only `bun <file>` in its own process.
@@ -158,18 +158,11 @@ ${prelude}
 console.log("before=printed");
 process.exit(await exec(["probe", ...${JSON.stringify(args)}]));`,
   );
-  // A size first: script's terminal has none without one around it.
-  const cmd = `stty cols 80 rows 24; echo "shell=$$"; echo "stty=$(stty -g)"; "$LOADOUT" bun "$FILE"; echo "status=$?"`;
-  const argv = process.platform === "darwin" ? ["script", "-q", "/dev/null", "sh", "-c", cmd] : ["script", "-qec", cmd, "/dev/null"];
-  const p = Bun.spawn(argv, {
+  const cmd = `echo "shell=$$"; echo "stty=$(stty -g)"; "$LOADOUT" bun "$FILE"; echo "status=$?"`;
+  const { out } = await onPty(["sh", "-c", cmd], {
     cwd: REPO,
     env: { HOME: H, PATH: `${BIN}:${process.env.PATH}`, LOADOUT, FILE: file, TERM: "xterm-256color" },
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "pipe",
   });
-  const out = await new Response(p.stdout).text();
-  await p.exited;
   const lines = out.split(/\r?\n/);
   const get = (key: string) => lines.filter((l) => l.startsWith(`${key}=`)).map((l) => l.slice(key.length + 1));
   const proc = (key: string) => lines.find((l) => l.startsWith(key))?.split(/\s+/).pop();

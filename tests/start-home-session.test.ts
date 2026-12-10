@@ -14,6 +14,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { command, LOADOUT, REPO } from "./command-fixture.ts";
+import { onPty } from "./pty.ts";
 
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "start-home-session-")));
 const H = `${WORK}/home`;
@@ -130,38 +131,15 @@ function launch(launcher: string, tmux: string, rex: string, ...args: string[]) 
 const run = (tmux: string, rex: string, ...args: string[]) => launch("start-dotfiles-change", tmux, rex, ...args);
 const runT2 = (tmux: string, rex: string, ...args: string[]) => launch("start-t2-change", tmux, rex, ...args);
 
-/**
- * start-dotfiles-change with no name on a pseudo-terminal (script(1), whose
- * arguments differ on macOS), input typed once it asks; its exit code. The
- * paths have no space, so sh reads each as one word.
- */
+/** start-dotfiles-change with no name on a pseudo-terminal, input typed once it asks; its exit code. */
 async function runTty(input: string) {
-  // A size first: script's terminal has none without one around it, and gum
-  // input panics drawing on a terminal 0 columns wide.
-  const cmd = `stty cols 80 rows 24; exec ${command("claude", "start-dotfiles-change").join(" ")}`;
-  const argv = process.platform === "darwin" ? ["script", "-q", "/dev/null", "sh", "-c", cmd] : ["script", "-qec", cmd, "/dev/null"];
-  const p = Bun.spawn(argv, {
+  const r = await onPty(command("claude", "start-dotfiles-change"), {
     env: { HOME: H, PATH, TMUX: "", REX_BLOCK: "", SHELL: "/bin/zsh", TERM: "xterm-256color" },
-    stdin: "pipe",
-    stdout: "pipe",
-    stderr: "pipe",
+    input,
+    after: "Session name",
   });
-  out = "";
-  let typed = false;
-  const decoder = new TextDecoder();
-  const timer = setTimeout(() => p.kill(), 15000);
-  for await (const chunk of p.stdout) {
-    out += decoder.decode(chunk);
-    if (!typed && out.includes("Session name")) {
-      typed = true;
-      p.stdin.write(input);
-      p.stdin.flush();
-    }
-  }
-  const code = await p.exited;
-  clearTimeout(timer);
-  p.stdin.end();
-  return code;
+  out = r.out;
+  return r.code;
 }
 
 describe("names", () => {

@@ -36,14 +36,14 @@ eq() { [[ "$1" == "$2" ]] && ok "$3" || bad "$3 (expected [$2], got [$1])"; }
 reset() { rm -f "$WORK"/{in,offline,badsync,log}; echo "${1:-1}" > "$WORK/succeed-at"; touch "$WORK/log"; }
 count() { grep -c "^$1\$" "$WORK/log"; }
 login() { loadout bun "$REPO/tests/run-module.ts" "$LOGIN" "$@" > "$WORK/out" 2>&1 < /dev/null; }
-on_tty() { script -qec "loadout bun $REPO/tests/run-module.ts $LOGIN install" /dev/null > "$WORK/out" 2>&1 < /dev/null; }
+on_tty() { loadout bun "$REPO/tests/pty.ts" loadout bun "$REPO/tests/run-module.ts" "$LOGIN" install > "$WORK/out" 2>&1 < /dev/null; }
 
 reset; login check; eq $? 1 "check: logged out"
 touch "$WORK/in"; login check; eq $? 0 "check: logged in"
 touch "$WORK/offline"; login check; eq $? 0 "check: offline isn't logged out"
 
 reset 1; on_tty; eq "$? $(count login) $(count sync)" "0 1 1" "terminal: logs in, then syncs"
-grep -q $'\e\[33m' "$WORK/out" && grep -q '==> Log in to atuin' "$WORK/out" && ! grep -q $'\e\[31m\r\?$\|\e\[31m==> Log in' "$WORK/out" &&
+grep -q $'\e\[33m' "$WORK/out" && grep -q '==> Log in to atuin' "$WORK/out" && ! grep -qE $'\e\[31m\r?$|\e\[31m==> Log in' "$WORK/out" &&
   ok "terminal: what to do is yellow, not red" || bad "terminal: what to do is yellow, not red ($(cat -v "$WORK/out" | grep -m1 'Log in'))"
 reset 2; on_tty; eq "$? $(count login) $(count sync)" "0 2 1" "terminal: a failed try asks again"
 reset 9; on_tty; eq "$(( $? != 0 )) $(count login) $(count sync)" "1 3 0" "terminal: gives up after 3"

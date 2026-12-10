@@ -5,13 +5,14 @@
 // the line left over shows nothing was read. gum is a fake that logs its
 // arguments and stdin, prints a line and exits with $FAKE_GUM_RC. The
 // terminal's answers to gum's queries are typed into a real pseudo-terminal
-// (script(1)) and read back after drainTerminal, and after gum() runs an
+// (tests/pty.ts) and read back after drainTerminal, and after gum() runs an
 // interactive command there.
 // Run: loadout bun test tests/gum.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { onPty } from "./pty.ts";
 
 const REPO = join(import.meta.dir, "..");
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "gum-test-")));
@@ -80,11 +81,6 @@ describe("input and confirm", () => {
     expect(child('console.log(await confirm("x"), await confirm("y"));', { FAKE_GUM_RC: "1" }).out).toBe("gum output\ngum output\nfalse false\nleft=typed"));
 });
 
-// script(1) runs a command on a pseudo-terminal, its arguments the other way
-// round on macOS.
-const inPty = (cmd: string[]) =>
-  process.platform === "darwin" ? ["script", "-q", "/dev/null", ...cmd] : ["script", "-qfec", cmd.map((a) => `'${a}'`).join(" "), "/dev/null"];
-
 describe("drainTerminal, on a terminal", () => {
   // In the pty: wait for the typed answers to arrive, drain them (or not),
   // then read what's left with a 0.3s timeout.
@@ -93,8 +89,6 @@ describe("drainTerminal, on a terminal", () => {
     PTY_SCRIPT,
     [
       "sleep 0.5",
-      // A size first: gum panics on a terminal 0 columns wide.
-      "stty cols 80 rows 24",
       '[ "$1" != drain ] || BUN_BE_BUN=1 "$2" -e \'import { drainTerminal } from "#gum"; await drainTerminal();\'',
       // gum() running confirm, which leaves the answers behind as it exits.
       `[ "$1" != gum ] || PATH="${FAKEBIN}:$PATH" GUM_LOG="${LOG}" BUN_BE_BUN=1 "$2" -e 'import { gum } from "#gum"; await gum(["confirm", "Sure?"]);'`,
@@ -104,17 +98,10 @@ describe("drainTerminal, on a terminal", () => {
   );
   const left = (mode: string) => {
     const out = `${WORK}/left-${mode}`;
-    const p = Bun.spawn(inPty(["sh", PTY_SCRIPT, mode, process.execPath, out]), {
-      cwd: REPO,
-      env: process.env,
-      stdin: "pipe",
-      stdout: "ignore",
-      stderr: "ignore",
-    });
     // gum 2's queries' answers, as the terminal sends them.
-    p.stdin.write("2026;2$y2027;0$y");
-    p.stdin.flush();
-    return p.exited.then(() => readFileSync(out, "utf8"));
+    return onPty(["sh", PTY_SCRIPT, mode, process.execPath, out], { cwd: REPO, env: process.env, input: "2026;2$y2027;0$y" }).then(() =>
+      readFileSync(out, "utf8"),
+    );
   };
   test("without it, the answers stay, to be read by what comes next", async () => expect(await left("keep")).toBe("2026;2$y2027;0$y"), 20000);
   test("drops them", async () => expect(await left("drain")).toBe(""), 20000);

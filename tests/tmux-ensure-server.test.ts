@@ -32,7 +32,8 @@ test("a server running: quiet, and no duplicate _bootstrap", async () => {
   expect(f.sessions()).toBe("_bootstrap a");
 });
 
-test("a server running from a deleted folder: warns that only a restart fixes it", async () => {
+// Only Linux's /proc gives a deleted folder its " (deleted)" suffix.
+test.skipIf(process.platform !== "linux")("a server running from a deleted folder: warns that only a restart fixes it", async () => {
   const gone = `${f.work}/gone`;
   mkdirSync(gone);
   Bun.spawnSync([`${f.fakebin}/tmux`, "new-session", "-d", "-s", "old"], { cwd: gone, env: f.env });
