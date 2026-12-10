@@ -4,3 +4,11 @@
 .config/zsh/functions/start-loadout
 .config/zsh/functions/hello
 .config/zsh/functions/is_apt_package_installed
+.config/zsh/functions/start-home-session
+.config/zsh/functions/start-dotfiles-change
+.config/zsh/functions/start-t2-change
+.config/zsh/functions
+.config/zsh/conf.d/ff.zsh
+.config/zsh/conf.d/open.zsh
+.config/zsh/plugins/gum/gum.plugin.zsh
+.config/zsh/plugins/gum

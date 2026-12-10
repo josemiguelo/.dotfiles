@@ -2,3 +2,7 @@
 .config/zsh/.zplugins.zsh.zwc
 .config/zsh/.zplugins.zsh.zwc.old
 .config/zsh/.zcompdump
+# open is xdg-open detached, for Linux: macOS has its own, /usr/bin/open.
+{{ if eq .chezmoi.os "darwin" }}
+.local/bin/open
+{{ end }}

@@ -21,7 +21,7 @@ My machines in one public repo: a folder per tool in `loadouts/` (its manifests,
 
 - Where a tool's manifest, scripts, files and helpers go: `docs/layout.md`.
 - Machines, profiles, their lists and machine names: `docs/machines.md`.
-- Changing a script that has a `tests/test-<name>.*`: run it and extend it; how they're written in `docs/testing.md`.
+- Changing a script or command that has a test (`tests/<name>.test.ts`, `tests/test-<name>.*`): run it and extend it; how they're written in `docs/testing.md`.
 - Rex, the second terminal and multiplexer (the Mac app set up by hand; on Omarchy its server and rex-rune, the unofficial client; its config and Linux keys, how workmux and the session scripts pick it over tmux): `docs/rex.md`.
 - The T2 MacBook (`t2-macbook-omarchy`): `docs/t2-macbook.md`, and read it before anything that reinstalls, upgrades or migrates Omarchy there.
 - The local LLM for Obsidian (llama.cpp, Copilot, Miyo) and why it's tuned as it is: `docs/local-llm.md`.

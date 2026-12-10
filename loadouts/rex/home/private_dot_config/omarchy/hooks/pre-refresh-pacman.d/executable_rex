@@ -1,10 +1,4 @@
-#!/bin/bash
-# `omarchy refresh pacman` and channel switches just rewrote /etc/pacman.conf
-# from Omarchy's channel template, without the Includes of Rex's repos
-# (loadouts/rex/.loadout/arch-repos.ts): put back each one whose file is there,
-# unless pacman.conf already has it. The files in /etc/pacman.d stay as they were.
-for file in rex.conf rex-rune.conf; do
-  [[ -f /etc/pacman.d/$file ]] || continue
-  line="Include = /etc/pacman.d/$file"
-  grep -qxF "$line" /etc/pacman.conf || echo "$line" | sudo tee -a /etc/pacman.conf >/dev/null
-done
+#!/bin/sh
+# Omarchy's pre-refresh-pacman hook: rex-pacman-hook
+# (loadouts/rex/.loadout/bin/rex-pacman-hook.ts) puts back Rex's repos.
+exec "$HOME/.local/bin/rex-pacman-hook" "$@"

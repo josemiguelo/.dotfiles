@@ -7,7 +7,9 @@
 # directory. The command is found past tmux's own options (-u, -2, -f file…),
 # abbreviated or not (new-s). Commands that don't start a server (ls,
 # kill-server) and other sockets (-L, -S) pass through. Defined only where tmux
-# is installed, so a missing one still gets zsh's command-not-found.
+# is installed, so a missing one still gets zsh's command-not-found. It stays a
+# zsh function, its parse builtins only: it shadows tmux, and a plain tmux call
+# shouldn't pay tmux-ensure-server's bun start.
 if (( $+commands[tmux] )) && [[ -x ~/.local/bin/tmux-ensure-server ]]; then
   tmux() {
     local -i i=1

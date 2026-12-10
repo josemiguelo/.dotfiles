@@ -12,7 +12,12 @@
     "#data": "./machines/data.ts",
     "#brew": "./lib/brew.ts",
     "#user": "./lib/user.ts",
+    "#gum": "./lib/gum.ts",
+    "#fzf": "./lib/fzf.ts",
     "#bare-repo": "./lib/bare-repo.ts",
+    "#gclone": "./loadouts/repos/.loadout/lib/gclone.ts",
+    "#chz": "./loadouts/chezmoi/.loadout/lib/chz.ts",
+    "#ff": "./loadouts/fzf/.loadout/lib/ff.ts",
     "#ssh": "./loadouts/ssh/.loadout/lib/ssh.ts",
     "#antidote": "./loadouts/zsh/.loadout/lib/antidote.ts",
     "#android-sdk": "./loadouts/android-sdk/.loadout/lib/android-sdk.ts",
@@ -21,9 +26,13 @@
     "#webapp": "./loadouts/omarchy/.loadout/lib/webapp.ts",
     "#nvim": "./loadouts/nvim/.loadout/lib/nvim.ts",
     "#tmux": "./loadouts/tmux/.loadout/lib/tmux.ts",
+    "#tmux/session": "./loadouts/tmux/.loadout/lib/session.ts",
+    "#tmux/attach": "./loadouts/tmux/.loadout/lib/attach.ts",
+    "#tmux/fixture": "./tests/tmux-fixture.ts",
     "#onepassword": "./loadouts/1password/.loadout/lib/onepassword.ts",
     "#llama-cpp": "./loadouts/llama-cpp/.loadout/lib/llama-cpp.ts",
-    "#obsidian": "./loadouts/obsidian/.loadout/lib/obsidian.ts"
+    "#obsidian": "./loadouts/obsidian/.loadout/lib/obsidian.ts",
+    "#home-session": "./loadouts/claude/.loadout/lib/home-session.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

@@ -1,0 +1,508 @@
+// Tests #home-session (loadouts/claude/.loadout/lib/home-session.ts) through
+// its two launchers, start-dotfiles-change (loadout-hq, LOADOUT_HQ_*) and
+// start-t2-change (omarchy-t2-hq, T2_HQ_*), separate homes sharing only it:
+// which multiplexer it opens the session in, in loadout-hq, with what it tells
+// claude, the conversation it starts or resumes, the names it refuses, the
+// name it asks for on a terminal, and a prompt for a session already open.
+// `tmux`, `rex`, `pgrep` and the tmux scripts are fakes that log their
+// arguments, in a throwaway $HOME, so no real session is touched; git is the
+// real one, with a throwaway origin and bare clone of loadout-hq, so the
+// session's worktree, its branch and the fetch before it are real.
+// Run: loadout bun test tests/start-home-session.test.ts
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { command, LOADOUT, REPO } from "./command-fixture.ts";
+
+const WORK = realpathSync(mkdtempSync(join(tmpdir(), "start-home-session-")));
+const H = `${WORK}/home`;
+const BIN = `${WORK}/bin`;
+const BARE = `${H}/Repos/gh/josemiguelo/loadout-hq`;
+const HQ = `${BARE}/all_worktrees/my-change`;
+const STATE = `${H}/.local/state/loadout-hq`;
+const ORIGIN = `${WORK}/origin`;
+const PATH = `${H}/.local/bin:${BIN}:${process.env.PATH}`;
+
+function sh(argv: string[], cwd?: string) {
+  const p = Bun.spawnSync(argv, { cwd, stdout: "pipe", stderr: "pipe" });
+  return { code: p.exitCode, out: p.stdout.toString().replace(/\n+$/, "") };
+}
+const g = (...args: string[]) => {
+  const p = sh(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main", ...args]);
+  if (p.code !== 0) throw new Error(`git ${args.join(" ")} failed`);
+  return p.out;
+};
+const git = (...args: string[]) => sh(["git", ...args]).out;
+const cat = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : "");
+const log = () => cat(`${WORK}/log`).replace(/\n+$/, "");
+const sent = () => cat(`${WORK}/sent`);
+const touch = (file: string) => writeFileSync(file, "");
+const put = (file: string, text: string) => writeFileSync(file, `${text}\n`);
+const exe = (file: string, text: string) => {
+  writeFileSync(file, text);
+  chmodSync(file, 0o755);
+};
+
+beforeAll(() => {
+  mkdirSync(`${H}/.local/bin`, { recursive: true });
+  mkdirSync(BIN);
+  // loadout-hq's origin, and its bare clone as bare-repos makes it.
+  g("init", "-q", ORIGIN);
+  put(`${ORIGIN}/AGENTS.md`, "agents");
+  g("-C", ORIGIN, "add", "-A");
+  g("-C", ORIGIN, "commit", "-qm", "one");
+  g("clone", "-q", "--bare", ORIGIN, BARE);
+  g("-C", BARE, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
+  g("-C", BARE, "worktree", "add", "-q", `${BARE}/all_worktrees/main`, "main");
+  // A commit origin has and the clone hasn't fetched: a new worktree starts there.
+  writeFileSync(`${ORIGIN}/AGENTS.md`, "agents\nmore\n");
+  g("-C", ORIGIN, "commit", "-qam", "two");
+  for (const name of ["tmux-ensure-server", "tmux-goto"])
+    exe(`${H}/.local/bin/${name}`, `#!/bin/sh\necho "${name} $*" >> ${WORK}/log\n`);
+  // tmux: has-session succeeds when $WORK/tmux-session exists, and the session
+  // runs in the folder $WORK/tmux-session holds.
+  exe(
+    `${BIN}/tmux`,
+    `#!/bin/sh
+echo "tmux $*" >> ${WORK}/log
+[ "$1" = has-session ] && { [ -e ${WORK}/tmux-session ]; exit; }
+[ "$1" = display-message ] && { cat ${WORK}/tmux-session; exit; }
+exit 0
+`,
+  );
+  // rex: $WORK/open holds the open session's id, $WORK/labels the JSON labels.
+  // \`send\` appends its last argument, byte for byte, to $WORK/sent. As in a Rex
+  // terminal, a block of another session is only found with -s: \`block call\` and
+  // \`send\` fail without it.
+  exe(
+    `${BIN}/rex`,
+    `#!/usr/bin/env zsh
+print -r -- "rex $*" >> ${WORK}/log
+case "$1 $2" in
+"api call") [[ -e ${WORK}/open && $4 == $(<${WORK}/open) ]] || exit 3
+  print '{"windows":[{"label":"agent","focused_block_id":"block:7"}]}' ;;
+"ls --json") print -r -- "{\\"sessions\\":[$(cat ${WORK}/labels 2>/dev/null)]}" ;;
+"new "*) print '{"session_id":"session:new"}' ;;
+"block call") [[ $3 == -s ]] || exit 1; print '{"child":{"pid":4321}}' ;;
+"send -s") print -rn -- "\${@[-1]}" >> ${WORK}/sent ;;
+"do session.select") [[ ! -e ${WORK}/no-remote ]] ;;
+esac
+`,
+  );
+  // pgrep: claude runs under the agent window's process when $WORK/claude exists.
+  exe(`${BIN}/pgrep`, `#!/bin/sh\n[ -e ${WORK}/claude ]\n`);
+});
+afterAll(() => rmSync(WORK, { recursive: true, force: true }));
+
+function reset() {
+  for (const f of ["log", "sent", "open", "labels", "claude", "no-remote", "tmux-session"]) rmSync(`${WORK}/${f}`, { force: true });
+  rmSync(STATE, { recursive: true, force: true });
+  if (existsSync(`${WORK}/origin-away`)) renameSync(`${WORK}/origin-away`, ORIGIN);
+  for (const line of git("-C", BARE, "worktree", "list", "--porcelain").split("\n")) {
+    const wt = line.startsWith("worktree ") ? line.slice(9) : "";
+    if (wt.startsWith(`${BARE}/all_worktrees/`) && !wt.endsWith("/main")) g("-C", BARE, "worktree", "remove", "--force", wt);
+  }
+  g("-C", BARE, "worktree", "prune");
+  for (const b of git("-C", BARE, "for-each-ref", "--format=%(refname:short)", "refs/heads").split("\n"))
+    if (b && b !== "main") g("-C", BARE, "branch", "-qD", b);
+  touch(`${WORK}/log`);
+}
+const clearLog = () => touch(`${WORK}/log`);
+
+let out = "";
+/** The launcher in a fresh process, $TMUX and $REX_BLOCK as given, its stdout and stderr in `out`; its exit code. */
+function launch(launcher: string, tmux: string, rex: string, ...args: string[]) {
+  const p = Bun.spawnSync(command("claude", launcher, ...args), {
+    env: { HOME: H, PATH, TMUX: tmux, REX_BLOCK: rex, SHELL: "/bin/zsh" },
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  out = p.stdout.toString() + p.stderr.toString();
+  return p.exitCode;
+}
+const run = (tmux: string, rex: string, ...args: string[]) => launch("start-dotfiles-change", tmux, rex, ...args);
+const runT2 = (tmux: string, rex: string, ...args: string[]) => launch("start-t2-change", tmux, rex, ...args);
+
+/**
+ * start-dotfiles-change with no name on a pseudo-terminal (script(1), whose
+ * arguments differ on macOS), input typed once it asks; its exit code. The
+ * paths have no space, so sh reads each as one word.
+ */
+async function runTty(input: string) {
+  // A size first: script's terminal has none without one around it, and gum
+  // input panics drawing on a terminal 0 columns wide.
+  const cmd = `stty cols 80 rows 24; exec ${command("claude", "start-dotfiles-change").join(" ")}`;
+  const argv = process.platform === "darwin" ? ["script", "-q", "/dev/null", "sh", "-c", cmd] : ["script", "-qec", cmd, "/dev/null"];
+  const p = Bun.spawn(argv, {
+    env: { HOME: H, PATH, TMUX: "", REX_BLOCK: "", SHELL: "/bin/zsh", TERM: "xterm-256color" },
+    stdin: "pipe",
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  out = "";
+  let typed = false;
+  const decoder = new TextDecoder();
+  const timer = setTimeout(() => p.kill(), 15000);
+  for await (const chunk of p.stdout) {
+    out += decoder.decode(chunk);
+    if (!typed && out.includes("Session name")) {
+      typed = true;
+      p.stdin.write(input);
+      p.stdin.flush();
+    }
+  }
+  const code = await p.exited;
+  clearTimeout(timer);
+  p.stdin.end();
+  return code;
+}
+
+describe("names", () => {
+  test("no name, no terminal: refused with the usage", () => {
+    reset();
+    expect(run("", "")).toBe(1);
+    expect(out).toContain("usage:");
+  });
+  for (const bad of ["a.b", "a:b", "a/b", "a b"])
+    test(`'${bad}': refused, nothing opened`, () => {
+      reset();
+      run("", "", bad);
+      expect(out).toContain("can't hold");
+      expect(log()).toBe("");
+    });
+  test("'x~y': refused, git takes no such branch", () => {
+    reset();
+    run("", "", "x~y");
+    expect(out).toContain("not a name git takes");
+  });
+  test("'main': refused, it's loadout-hq's default branch; nothing opened", () => {
+    reset();
+    run("", "", "main");
+    expect(out).toContain("default branch, never a session's");
+    expect(log()).toBe("");
+  });
+  test("no loadout-hq: says to clone it", () => {
+    reset();
+    renameSync(BARE, `${WORK}/bare-away`);
+    try {
+      run("", "", "my-change");
+      expect(out).toContain("clone it first");
+    } finally {
+      renameSync(`${WORK}/bare-away`, BARE);
+    }
+  });
+});
+
+describe("no name, on a terminal: it asks", () => {
+  test("asks for the name, opens the session it's given", async () => {
+    reset();
+    await runTty("asked-name\r");
+    expect(out).toContain("Session name: ");
+    expect(log()).toContain("tmux new-session -d -s asked-name ");
+  });
+  test("an empty answer: not a failure, nothing opened", async () => {
+    reset();
+    expect(await runTty("\r")).toBe(0);
+    expect(log()).not.toContain("new-session");
+  });
+  test("Ctrl-C: nothing opened, not a failure", async () => {
+    reset();
+    expect(await runTty("half\x03")).toBe(0);
+    expect(log()).not.toContain("new-session");
+  });
+  test("an answer it refuses: says why, nothing opened", async () => {
+    reset();
+    await runTty("a.b\r");
+    expect(out).toContain("can't hold");
+    expect(log()).not.toContain("new-session");
+  });
+});
+
+describe("the session's worktree", () => {
+  test("a new session: its own worktree, on a branch of its name, from origin/main fetched first, tracking nothing", () => {
+    reset();
+    run("", "", "my-change");
+    expect(git("-C", HQ, "branch", "--show-current")).toBe("my-change");
+    expect(git("-C", HQ, "rev-parse", "HEAD")).toBe(git("-C", ORIGIN, "rev-parse", "HEAD"));
+    expect(sh(["git", "-C", HQ, "rev-parse", "--abbrev-ref", "@{u}"]).code).not.toBe(0);
+    expect(git("-C", `${BARE}/all_worktrees/main`, "rev-parse", "HEAD")).toBe(git("-C", BARE, "rev-parse", "main"));
+  });
+  test("its worktree is there: no fetch needed, offline is fine", () => {
+    reset();
+    run("", "", "my-change");
+    clearLog();
+    renameSync(ORIGIN, `${WORK}/origin-away`);
+    run("", "", "my-change");
+    expect(log()).toContain("tmux new-session -d -s my-change ");
+  });
+  test("only its branch is left: put back on it, its commits kept", () => {
+    reset();
+    run("", "", "my-change");
+    writeFileSync(`${HQ}/AGENTS.md`, "mine\n", { flag: "a" });
+    g("-C", HQ, "commit", "-qam", "mine");
+    const mine = git("-C", HQ, "rev-parse", "HEAD");
+    g("-C", BARE, "worktree", "remove", HQ);
+    clearLog();
+    run("", "", "my-change");
+    expect(git("-C", HQ, "rev-parse", "HEAD")).toBe(mine);
+  });
+  test("its folder deleted by hand: forgotten, then put back on its branch, and the session opens", () => {
+    reset();
+    run("", "", "my-change");
+    rmSync(HQ, { recursive: true, force: true });
+    clearLog();
+    run("", "", "my-change");
+    expect(git("-C", HQ, "branch", "--show-current")).toBe("my-change");
+    expect(log()).toContain("tmux new-session -d -s my-change ");
+  });
+  test("a new session, origin unreachable: refused, says so, nothing opened, no worktree", () => {
+    reset();
+    renameSync(ORIGIN, `${WORK}/origin-away`);
+    expect(run("", "", "my-change")).toBe(1);
+    expect(out).toContain("can't fetch");
+    expect(log()).not.toContain("new-session");
+    expect(existsSync(HQ)).toBe(false);
+  });
+});
+
+describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
+  for (const [tmux, rex] of [["", ""], ["fake", ""], ["fake", "block:1"]] as const)
+    test(`[${tmux}:${rex}] opens a tmux session in loadout-hq, telling claude, a new conversation, and goes to it`, () => {
+      reset();
+      run(tmux, rex, "my-change");
+      expect(log()).toContain(
+        `tmux new-session -d -s my-change -n agent -c ${HQ} LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=tmux claude --name my-change; exec /bin/zsh`,
+      );
+      expect(log()).not.toContain("rex ");
+      expect(log()).not.toContain("T2_HQ_");
+      expect(log()).toContain("tmux-goto =my-change");
+    });
+  test("open in loadout-hq: no second session, goes to it", () => {
+    reset();
+    put(`${WORK}/tmux-session`, HQ);
+    run("", "", "my-change");
+    expect(log()).not.toContain("new-session");
+    expect(log()).toContain("tmux-goto =my-change");
+  });
+  test("the name is another session's: refused, doesn't go there", () => {
+    reset();
+    put(`${WORK}/tmux-session`, "/elsewhere");
+    expect(run("", "", "my-change")).toBe(1);
+    expect(out).toContain("pick another name");
+    expect(log()).not.toContain("tmux-goto");
+  });
+  test("a prompt: claude reads it from the state file, nothing written into its worktree", () => {
+    reset();
+    run("", "", "-p", "first line\nsecond", "my-change");
+    expect(log()).toContain(`LOADOUT_HQ_MUX=tmux claude --name my-change "$(cat ${STATE}/my-change.prompt)"; exec /bin/zsh`);
+    expect(cat(`${STATE}/my-change.prompt`).replace(/\n+$/, "")).toBe("first line\nsecond");
+    expect(git("-C", HQ, "status", "--porcelain")).toBe("");
+  });
+  test("its conversation was started: a new session resumes it, no second conversation", () => {
+    reset();
+    mkdirSync(STATE, { recursive: true });
+    touch(`${STATE}/my-change.claude`);
+    run("", "", "my-change");
+    expect(log()).toContain("LOADOUT_HQ_MUX=tmux claude --resume my-change; exec /bin/zsh");
+    expect(log()).not.toContain("--name");
+  });
+  test("resumed with a prompt: the prompt is its next message", () => {
+    reset();
+    mkdirSync(STATE, { recursive: true });
+    touch(`${STATE}/my-change.claude`);
+    run("", "", "-p", "go on", "my-change");
+    expect(log()).toContain(`claude --resume my-change "$(cat ${STATE}/my-change.prompt)"`);
+  });
+  test("a new conversation: remembered", () => {
+    reset();
+    run("", "", "my-change");
+    expect(existsSync(`${STATE}/my-change.claude`)).toBe(true);
+  });
+});
+
+describe("--list and --drop", () => {
+  test("--list, no sessions: says so", () => {
+    reset();
+    run("", "", "--list");
+    expect(out).toBe("no sessions in loadout-hq\n");
+  });
+  test("--list: each session, its state", () => {
+    reset();
+    run("", "", "clean-one");
+    run("", "", "dirty-one");
+    run("", "", "ahead-one");
+    writeFileSync(`${BARE}/all_worktrees/dirty-one/AGENTS.md`, "wip\n", { flag: "a" });
+    writeFileSync(`${BARE}/all_worktrees/ahead-one/AGENTS.md`, "new\n", { flag: "a" });
+    g("-C", `${BARE}/all_worktrees/ahead-one`, "commit", "-qam", "ahead");
+    run("", "", "--list");
+    const line = (name: string) => out.split("\n").find((l) => l.startsWith(name)) ?? "";
+    expect(out).toContain("clean-one");
+    expect(out.split("\n").filter((l) => l.startsWith("main ")).length).toBe(0);
+    expect(line("clean-one")).toContain("closed  0 commit(s) origin/main lacks");
+    expect(line("dirty-one")).toContain("uncommitted changes");
+    expect(line("ahead-one")).toContain("1 commit(s) origin/main lacks");
+    put(`${WORK}/tmux-session`, `${BARE}/all_worktrees/clean-one`);
+    run("", "", "--list");
+    expect(line("clean-one")).toContain(" open ");
+    rmSync(`${WORK}/tmux-session`);
+  });
+  test("--drop: worktree, branch and state gone, says so and that other repos' worktrees stay", () => {
+    mkdirSync(STATE, { recursive: true });
+    touch(`${STATE}/clean-one.claude`);
+    run("", "", "--drop", "clean-one");
+    expect(out).toContain("dropped 'clean-one'");
+    expect(existsSync(`${BARE}/all_worktrees/clean-one`)).toBe(false);
+    expect(sh(["git", "-C", BARE, "show-ref", "--verify", "--quiet", "refs/heads/clean-one"]).code).not.toBe(0);
+    expect(existsSync(`${STATE}/clean-one.claude`)).toBe(false);
+    expect(out).toContain("other repos stay");
+  });
+  test("--drop, uncommitted changes or commits origin/main lacks: refused, listed, kept", () => {
+    expect(run("", "", "--drop", "dirty-one")).toBe(1);
+    expect(out).toContain("AGENTS.md");
+    expect(run("", "", "--drop", "ahead-one")).toBe(1);
+    expect(out).toContain("ahead");
+    expect(existsSync(`${BARE}/all_worktrees/ahead-one`)).toBe(true);
+  });
+  test("--drop --force: dropped anyway", () => {
+    run("", "", "--drop", "--force", "ahead-one");
+    expect(existsSync(`${BARE}/all_worktrees/ahead-one`)).toBe(false);
+    run("", "", "--drop", "--force", "dirty-one");
+    expect(existsSync(`${BARE}/all_worktrees/dirty-one`)).toBe(false);
+  });
+  test("--drop, session open: refused", () => {
+    run("", "", "open-one");
+    put(`${WORK}/tmux-session`, `${BARE}/all_worktrees/open-one`);
+    expect(run("", "", "--drop", "open-one")).toBe(1);
+    expect(out).toContain("close its session first");
+    rmSync(`${WORK}/tmux-session`);
+  });
+  test("--drop, no such session: says so", () => {
+    run("", "", "--drop", "nothing-here");
+    expect(out).toContain("no session named 'nothing-here'");
+  });
+  test("--drop main: refused, main's worktree kept", () => {
+    expect(run("", "", "--drop", "main")).toBe(1);
+    expect(existsSync(`${BARE}/all_worktrees/main`)).toBe(true);
+  });
+});
+
+describe("Rex: a new session", () => {
+  test("opens a Rex session in loadout-hq, telling claude, keeps its id, its own worktree, switches to it", () => {
+    reset();
+    run("", "block:1", "my-change");
+    expect(log()).toContain(
+      `rex new my-change -c ${HQ} --window agent --interactive --json -- zsh -c LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=rex claude --name my-change; exec /bin/zsh`,
+    );
+    expect(cat(`${STATE}/my-change.rex-session`)).toBe("session:new\n");
+    expect(git("-C", HQ, "branch", "--show-current")).toBe("my-change");
+    expect(log()).toContain("rex do session.select session_id=session:new");
+    expect(log()).not.toContain("tmux");
+  });
+  test("the label is another session's: refused, nothing opened", () => {
+    reset();
+    put(`${WORK}/labels`, '{"label":"my-change"}');
+    expect(run("", "block:1", "my-change")).toBe(1);
+    expect(log()).not.toContain("rex new");
+  });
+  test("its session is gone: a new one, whose id replaces the old one", () => {
+    reset();
+    mkdirSync(STATE, { recursive: true });
+    put(`${STATE}/my-change.rex-session`, "session:gone");
+    run("", "block:1", "my-change");
+    expect(log()).toContain("rex new my-change ");
+    expect(cat(`${STATE}/my-change.rex-session`)).toBe("session:new\n");
+  });
+  test("switching refused: not a failure, says how to switch, with this OS's key", () => {
+    reset();
+    touch(`${WORK}/no-remote`);
+    expect(run("", "block:1", "my-change")).toBe(0);
+    expect(out).toContain(`switch to it with ${process.platform === "darwin" ? "cmd+k" : "ctrl+k"}`);
+  });
+});
+
+describe("Rex: a session already open", () => {
+  const openSession = () => {
+    reset();
+    mkdirSync(STATE, { recursive: true });
+    put(`${STATE}/my-change.rex-session`, "session:mine");
+    put(`${WORK}/open`, "session:mine");
+  };
+  test("no second session, switches to it, no prompt sent", () => {
+    openSession();
+    run("", "block:1", "my-change");
+    expect(log()).not.toContain("rex new");
+    expect(log()).toContain("rex do session.select session_id=session:mine");
+    expect(sent()).toBe("");
+  });
+  test("claude running: the prompt pasted into the agent window's block, then Enter", () => {
+    openSession();
+    touch(`${WORK}/claude`);
+    run("", "block:1", "-p", "one\ntwo", "my-change");
+    expect(sent()).toBe("\x1b[200~one\ntwo\x1b[201~\r");
+    expect(log()).toContain("rex send -s session:mine -b block:7 ");
+  });
+  test("claude not running: nothing typed into the shell, says so", () => {
+    openSession();
+    run("", "block:1", "-p", "rm -rf nothing", "my-change");
+    expect(sent()).toBe("");
+    expect(out).toContain("prompt not sent");
+  });
+});
+
+describe("startHomeSession's own arguments", () => {
+  for (const args of [["loadout-hq", "start-dotfiles-change", ""], ["loadout-hq", "start-dotfiles-change", "lower"],
+    ["loadout-hq", "start-dotfiles-change", "9X"], ["loadout-hq", "start-dotfiles-change", "A-B"]])
+    test(`'${args.join(" ")}': no valid variable prefix, refused`, () => {
+      const code = `import { startHomeSession } from "#home-session";
+process.exit(await startHomeSession(${args.map((a) => JSON.stringify(a)).join(", ")}, ["--list"]));`;
+      const p = Bun.spawnSync([LOADOUT, "bun", "-e", code], { cwd: REPO, env: { HOME: H, PATH }, stdout: "pipe", stderr: "pipe" });
+      expect(p.exitCode).toBe(1);
+      expect(p.stderr.toString()).toContain("usage: startHomeSession");
+    });
+  test("an unknown option: refused", () => {
+    reset();
+    expect(run("", "", "-x", "my-change")).toBe(1);
+    expect(out).toContain("bad option: -x");
+    expect(log()).toBe("");
+  });
+});
+
+describe("a second home: start-t2-change", () => {
+  const BARE2 = `${H}/Repos/gh/josemiguelo/omarchy-t2-hq`;
+  const STATE2 = `${H}/.local/state/omarchy-t2-hq`;
+  test("no omarchy-t2-hq: its own command and home named", () => {
+    reset();
+    runT2("", "", "t2-topic");
+    expect(out).toContain("start-t2-change: no bare clone of omarchy-t2-hq");
+  });
+  test("opens in its own home, apart from loadout-hq", () => {
+    const origin2 = `${WORK}/origin2`;
+    g("init", "-q", origin2);
+    put(`${origin2}/AGENTS.md`, "t2");
+    g("-C", origin2, "add", "-A");
+    g("-C", origin2, "commit", "-qm", "one");
+    g("clone", "-q", "--bare", origin2, BARE2);
+    g("-C", BARE2, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*");
+    g("-C", BARE2, "worktree", "add", "-q", `${BARE2}/all_worktrees/main`, "main");
+    reset();
+    runT2("", "", "t2-topic");
+    expect(log()).toContain(
+      `tmux new-session -d -s t2-topic -n agent -c ${BARE2}/all_worktrees/t2-topic T2_HQ_SESSION=t2-topic T2_HQ_MUX=tmux claude --name t2-topic`,
+    );
+    expect(git("-C", `${BARE2}/all_worktrees/t2-topic`, "branch", "--show-current")).toBe("t2-topic");
+    expect(existsSync(`${STATE2}/t2-topic.claude`)).toBe(true);
+    expect(existsSync(`${STATE}/t2-topic.claude`)).toBe(false);
+    expect(existsSync(`${BARE}/all_worktrees/t2-topic`)).toBe(false);
+    expect(log()).not.toContain("LOADOUT_HQ_");
+    runT2("", "", "--list");
+    expect(out).toContain("t2-topic");
+    run("", "", "--list");
+    expect(out).not.toContain("t2-topic");
+    put(`${WORK}/tmux-session`, `${BARE2}/all_worktrees/t2-topic`);
+    run("", "", "t2-topic");
+    expect(out).toContain("start-dotfiles-change: a tmux session named 't2-topic' is open, not in its loadout-hq worktree");
+    rmSync(`${WORK}/tmux-session`);
+  });
+});

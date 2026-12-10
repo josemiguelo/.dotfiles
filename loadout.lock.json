@@ -1,18 +1,22 @@
 {
   "format": 2,
-  "toolVersion": "1.1.1",
-  "sources": "d6188f48a8b2c7f778323a6367ffb4d0e3c6d926e456914e51d2865b581f1401",
+  "toolVersion": "1.2.0",
+  "sources": "b6f6b1e1a541aca1f391d777945a9ce9e6eee5b93c42ecab57616a7e7b2e89df",
   "manifest": {
     "meta": {
       "name": "jm's machines",
-      "min-tool-version": "1.1.1"
+      "min-tool-version": "1.2.0"
     },
     "layout": {
       "state": "machines/state",
       "configs": ".chezmoi-home",
       "root-configs": ".chezmoi-root",
       "build": {
-        "tools": "loadouts/*"
+        "tools": "loadouts/*",
+        "commands": {
+          "files": "loadouts/*/.loadout/bin/*.ts",
+          "into": ".local/bin"
+        }
       },
       "sources": [
         "loadouts/*/*.loadout.ts",

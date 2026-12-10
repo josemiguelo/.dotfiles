@@ -1,15 +1,17 @@
 #!/usr/bin/env zsh
 # Tests the tmux function in loadouts/zsh/home/private_dot_config/zsh/plugins/tmux/
-# tmux.plugin.zsh together with the scripts it relies on, tmux-ensure-server
-# and tmux-server-cwd. Uses the real tmux binary, but on servers of its own:
-# TMUX_TMPDIR points every socket into a throwaway directory (kept short:
-# a socket path past ~100 characters fails), so this never touches your real
-# server. $HOME is a fixture holding the two scripts, so the server a
-# bootstrap starts is rooted there. Run: tests/test-tmux-plugin.zsh
+# tmux.plugin.zsh: which commands run tmux-ensure-server first. The commands
+# themselves are tmux-ensure-server.test.ts's and tmux-server-cwd.test.ts's;
+# here they're the worktree's, each run by a shim like loadout's. Uses the
+# real tmux binary, but on servers of its own: TMUX_TMPDIR points every socket
+# into a throwaway directory (kept short: a socket path past ~100 characters
+# fails), so this never touches your real server. $HOME is a fixture holding
+# the two shims, so the server a bootstrap starts is rooted there.
+# Run: tests/test-tmux-plugin.zsh
 
 SCRIPT_DIR="${0:A:h}/.."
 PLUGIN="$SCRIPT_DIR/loadouts/zsh/home/private_dot_config/zsh/plugins/tmux/tmux.plugin.zsh"
-BIN="$SCRIPT_DIR/loadouts/tmux/home/private_dot_local/bin"
+BIN="${SCRIPT_DIR:A}/loadouts/tmux/.loadout/bin"
 WORK="$(mktemp -d)"
 export TMUX_TMPDIR="$(mktemp -d /tmp/tpt.XXXX)"
 unset TMUX
@@ -30,9 +32,11 @@ contains() { [[ "$1" == *"$2"* ]] && ok "$3" || bad "$3 (expected to contain [$2
 
 FIXTURE_HOME="$WORK/home"
 mkdir -p "$FIXTURE_HOME/.local/bin"
-cp "$BIN/executable_tmux-ensure-server" "$FIXTURE_HOME/.local/bin/tmux-ensure-server"
-cp "$BIN/executable_tmux-server-cwd" "$FIXTURE_HOME/.local/bin/tmux-server-cwd"
-chmod +x "$FIXTURE_HOME/.local/bin/"*
+LOADOUT="${HOME}/.local/bin/loadout"
+for name in tmux-ensure-server tmux-server-cwd; do
+  printf '#!/bin/sh\nexec %s bun %s "$@"\n' "${(q)LOADOUT:A}" "${(q):-$BIN/$name.ts}" >"$FIXTURE_HOME/.local/bin/$name"
+  chmod +x "$FIXTURE_HOME/.local/bin/$name"
+done
 FIXTURE_HOME="${FIXTURE_HOME:A}"
 PROJECT="$WORK/project"
 mkdir -p "$PROJECT"
@@ -64,7 +68,6 @@ run "$PROJECT" ls >/dev/null 2>&1
 run "$PROJECT" has-session -t x >/dev/null 2>&1
 run "$PROJECT" kill-server >/dev/null 2>&1
 eq "$(sessions)" "" "ls, has-session and kill-server start nothing"
-server_cwd >/dev/null; eq "$?" "1" "tmux-server-cwd exits 1 with no server"
 
 echo "the command past tmux's own options"
 run "$PROJECT" -u new -d -s c
@@ -81,16 +84,6 @@ echo "other sockets pass through"
 run "$PROJECT" -L other new -d -s f
 eq "$(sessions)" "" "-L other starts no default server"
 eq "$(command tmux -L other list-sessions -F '#S' 2>/dev/null)" "f" "and leaves the other server alone"
-reset
-
-echo "a server running from a deleted folder"
-GONE="$WORK/gone"
-mkdir -p "$GONE"
-(cd "$GONE" && command tmux new-session -d -s old)
-rm -rf -- "$GONE"
-err=$(run "$PROJECT" new -d -s g 2>&1)
-contains "$err" "deleted folder" "warns that only a restart fixes it"
-contains "$(server_cwd)" " (deleted)" "tmux-server-cwd shows the deleted folder"
 reset
 
 echo "without the scripts"

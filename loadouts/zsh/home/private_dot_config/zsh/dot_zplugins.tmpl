@@ -3,12 +3,6 @@
 # to a tool otherwise hit the much slower /usr/bin stubs (Apple git is ~300ms)
 $ZDOTDIR/plugins/brew
 
-# gum for every plugin that prompts with it (after brew, which puts it on PATH)
-$ZDOTDIR/plugins/gum
-
-# requirements
-mattmc3/zfunctions
-
 # ohmyzsh's lib, minus the pieces only its own themes use. starship draws the
 # prompt, so async_prompt/prompt_info_functions/vcs_info/spectrum are dead
 # weight, and bzr/nvm cover tools that aren't installed. clipboard.zsh is loaded

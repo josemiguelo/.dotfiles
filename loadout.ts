@@ -12,7 +12,12 @@ await include("loadouts/*/*.loadout.ts", "machines/**/*.loadout.ts");
 repo({
   name: "jm's machines",
   stateFolder: "machines/state",
-  dotfiles: { tools: "loadouts/*", home: ".chezmoi-home", root: ".chezmoi-root" },
-  minLoadoutVersion: "1.1.1",
+  dotfiles: {
+    tools: "loadouts/*",
+    home: ".chezmoi-home",
+    root: ".chezmoi-root",
+    commands: { files: "loadouts/*/.loadout/bin/*.ts", into: ".local/bin" },
+  },
+  minLoadoutVersion: "1.2.0",
   data: schema,
 });
