@@ -154,7 +154,7 @@ if (import.meta.main) {
     // Now, and a second later from a process of its own, so the hook that runs
     // this doesn't wait for it.
     await sendToScratchpad(inside);
-    spawn(process.execPath, [import.meta.path, "reapply-later", inside], { detached: true, stdio: "ignore" }).unref();
+    spawn(process.execPath, ["bun", import.meta.path, "reapply-later", inside], { detached: true, stdio: "ignore" }).unref();
   } else if (mode === "reapply-later" && inside) {
     await Bun.sleep(1000);
     await sendToScratchpad(inside).catch(() => {});
