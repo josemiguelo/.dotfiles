@@ -4,17 +4,17 @@
   "os": "linux",
   "distro": "omarchy",
   "arch": "x86_64",
-  "toolVersion": "1.1.0",
-  "updatedAt": "2026-12-02T22:00:51.515620068Z",
+  "toolVersion": "1.3.0",
+  "updatedAt": "2026-12-10T20:10:22.464394779Z",
   "programs": {
     "1password": {
       "status": "installed",
-      "version": "8.12.46",
+      "version": "8.12.48",
       "reason": null
     },
     "1password-cli": {
       "status": "installed",
-      "version": "2.42.0",
+      "version": "2.43.0",
       "reason": null
     },
     "anydesk": {
@@ -24,7 +24,7 @@
     },
     "atuin": {
       "status": "installed",
-      "version": "18.24.1",
+      "version": "18.25.1",
       "reason": null
     },
     "awscli": {
@@ -34,22 +34,17 @@
     },
     "bat": {
       "status": "installed",
-      "version": "0.26.1",
+      "version": "0.27.0",
       "reason": null
     },
     "brave": {
       "status": "installed",
-      "version": "1.100.58",
+      "version": "1.100.62",
       "reason": null
     },
     "btop": {
       "status": "installed",
-      "version": "1.4.7",
-      "reason": null
-    },
-    "chezmoi": {
-      "status": "installed",
-      "version": "2.73.3",
+      "version": "1.4.8",
       "reason": null
     },
     "cmocka": {
@@ -59,7 +54,7 @@
     },
     "code": {
       "status": "installed",
-      "version": "1.147.0",
+      "version": "1.149.1",
       "reason": null
     },
     "curl": {
@@ -89,7 +84,7 @@
     },
     "fd": {
       "status": "installed",
-      "version": "10.5.0",
+      "version": "10.5.2",
       "reason": null
     },
     "flathub-remote": {
@@ -99,7 +94,7 @@
     },
     "flatpak": {
       "status": "installed",
-      "version": "1.18.4",
+      "version": "1.18.6",
       "reason": null
     },
     "fuse2": {
@@ -109,7 +104,7 @@
     },
     "fzf": {
       "status": "installed",
-      "version": "0.74.5",
+      "version": "0.75.0",
       "reason": null
     },
     "gcc": {
@@ -119,7 +114,7 @@
     },
     "ggml-vulkan": {
       "status": "installed",
-      "version": "0.26.0",
+      "version": "1.0.0",
       "reason": null
     },
     "ghostscript": {
@@ -129,12 +124,12 @@
     },
     "git": {
       "status": "installed",
-      "version": "2.56.0",
+      "version": "2.56.1",
       "reason": null
     },
     "git-delta": {
       "status": "installed",
-      "version": "0.20.1",
+      "version": "0.23.0",
       "reason": null
     },
     "google-cloud-cli": {
@@ -169,7 +164,7 @@
     },
     "kitty": {
       "status": "installed",
-      "version": "0.49.2",
+      "version": "0.51.1",
       "reason": null
     },
     "lazydocker": {
@@ -179,12 +174,12 @@
     },
     "lazygit": {
       "status": "installed",
-      "version": "0.66.2",
+      "version": "0.67.0",
       "reason": null
     },
     "libvirt": {
       "status": "installed",
-      "version": "12.8.0",
+      "version": "12.10.0",
       "reason": null
     },
     "libxcrypt-compat": {
@@ -194,7 +189,7 @@
     },
     "llama-cpp": {
       "status": "installed",
-      "version": "0.6.0",
+      "version": "1.0.0",
       "reason": null
     },
     "meson": {
@@ -204,7 +199,7 @@
     },
     "mise": {
       "status": "installed",
-      "version": "2026.11.12",
+      "version": "2026.12.5",
       "reason": null
     },
     "miyo": {
@@ -224,7 +219,7 @@
     },
     "obsidian": {
       "status": "installed",
-      "version": "1.14.4",
+      "version": "1.15.1",
       "reason": null
     },
     "omarchy-package-lists": {
@@ -244,17 +239,17 @@
     },
     "qemu-desktop": {
       "status": "installed",
-      "version": "11.1.2",
+      "version": "11.1.3",
       "reason": null
     },
     "qemu-full": {
       "status": "installed",
-      "version": "11.1.2",
+      "version": "11.1.3",
       "reason": null
     },
     "rex": {
       "status": "installed",
-      "version": "0.1.0",
+      "version": "1.0.2",
       "reason": null
     },
     "rex-arch-repos": {
@@ -264,17 +259,17 @@
     },
     "rex-rune": {
       "status": "installed",
-      "version": "0.15.0",
+      "version": "0.16.5",
       "reason": null
     },
     "ripgrep": {
       "status": "installed",
-      "version": "15.2.0",
+      "version": "16.0.0",
       "reason": null
     },
     "rocm-smi-lib": {
       "status": "installed",
-      "version": "7.2.0",
+      "version": "10.2",
       "reason": null
     },
     "rtkit": {
@@ -304,7 +299,7 @@
     },
     "spotify": {
       "status": "installed",
-      "version": "1.3.8.620",
+      "version": "1.3.12.2781",
       "reason": null
     },
     "starship": {
@@ -334,7 +329,7 @@
     },
     "teams-for-linux": {
       "status": "installed",
-      "version": "2.32.1",
+      "version": "2.33.1",
       "reason": null
     },
     "tmux": {
@@ -420,7 +415,7 @@
       "exitCode": 1
     },
     "dotfiles-push": {
-      "status": "done",
+      "status": "pending",
       "lastRun": "2026-11-27T22:07:58.849450911Z",
       "exitCode": 1
     },
@@ -438,6 +433,11 @@
       "status": "done",
       "lastRun": "2026-11-12T02:40:32.970257178Z",
       "exitCode": 0
+    },
+    "claude-settings": {
+      "status": "done",
+      "lastRun": null,
+      "exitCode": null
     },
     "workmux-setup": {
       "status": "done",
@@ -629,6 +629,11 @@
       "lastRun": "2026-11-12T02:39:55.284848754Z",
       "exitCode": 0
     },
+    "omarchy-lid-suspend": {
+      "status": "done",
+      "lastRun": null,
+      "exitCode": null
+    },
     "omarchy-default-dictation": {
       "status": "done",
       "lastRun": "2026-11-07T23:07:53.902047127Z",
@@ -675,7 +680,7 @@
       "exitCode": 0
     },
     "t2-charge-limit": {
-      "status": "pending",
+      "status": "done",
       "lastRun": "2026-11-20T21:59:06.933682912Z",
       "exitCode": 0
     },
@@ -842,6 +847,11 @@
       "reason": null
     },
     "/keychron": {
+      "status": "applied",
+      "files": [],
+      "reason": null
+    },
+    "/omarchy": {
       "status": "applied",
       "files": [],
       "reason": null
