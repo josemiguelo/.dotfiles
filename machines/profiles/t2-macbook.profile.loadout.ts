@@ -53,7 +53,7 @@ export const t2Macbook = profile<Data>("t2-macbook", {
     t2KeySwaps,
     t2HybridBoot,
     t2BcmFirmware,
-    // The SMC stops charging 5 points below the limit: 90 holds the battery at 85 %.
+    // For the stock battery toggle. The SMC stops charging 5 points below: 90 holds the battery at 85 %.
     t2ChargeLimit({ limit: 90 }),
     t2TouchIdAuth,
     t2PostUpdateCheck,

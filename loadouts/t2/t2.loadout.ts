@@ -69,14 +69,13 @@ export const t2KeySwaps = script("t2-key-swaps", {
   needsSudo: true,
 });
 
-// The battery's charge limit, named by the machine:
-// `t2ChargeLimit({ limit: 90 })`: the SMC stops charging 5 points below the
-// limit (90 holds 85 %), so it names the limit, not the level reached.
-// The SMC keeps it across reboots, but macOS
-// may change it, so the fork's boot unit (t2-charge-limit.service) writes it again;
-// t2-smc-gaugingd lifts it for calibration charges.
+// The number behind the stock battery panel's charge limit toggle, named by
+// the machine: `t2ChargeLimit({ limit: 90 })`: the SMC stops charging 5 points
+// below the limit (90 holds 85 %), so it names the limit, not the level reached.
+// On or off is the toggle's (UPower's) alone, and t2-charge-limit.service stays
+// idle; t2-smc-gaugingd lifts the limit for calibration charges.
 export const t2ChargeLimit = script("t2-charge-limit", {
-  description: "battery charge limit in the T2 SMC (T2 Mac)",
+  description: "the number the stock battery charge limit toggle uses (T2 Mac)",
   module: () => import("./.loadout/charge-limit.ts"),
   rules: () => import("./.loadout/charge-limit.rules.ts"),
   needsSudo: true,
