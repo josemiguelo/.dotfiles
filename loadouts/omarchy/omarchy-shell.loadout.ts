@@ -63,8 +63,8 @@ export const omarchyLidSuspend = script("omarchy-lid-suspend", {
 });
 
 // Appearance > This Workspace's Layout in the Omarchy menu: each layout for
-// the focused workspace only (omarchy-workspace-layout-set), with Omarchy's
-// own entry relabelled "Default Workspace Layout".
+// the focused workspace only (omarchy-hyprland-workspace-layout-toggle
+// <layout>), with Omarchy's own entry relabelled "Default Workspace Layout".
 export const omarchyWorkspaceLayoutMenu = script("omarchy-workspace-layout-menu", {
   description: "Menu entries setting the focused workspace's layout only",
   module: () => import("./.loadout/omarchy-workspace-layout-menu.ts"),

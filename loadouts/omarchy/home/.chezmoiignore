@@ -3,8 +3,3 @@
 .config/fcitx5
 .config/fcitx5/**
 {{ end }}
-
-# Setting the focused workspace's layout, for the Omarchy menu's entries.
-{{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
-.local/bin/omarchy-workspace-layout-set
-{{ end }}
