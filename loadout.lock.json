@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.0",
-  "sources": "c26aeca0bea66429e9b3631f175979fdbe01cc2ed0c76f3e9ae3ea7520285f1f",
+  "sources": "df0f4aa717a740c6b47f773d05380fe463f45d3763ca2b2fd785b19e40aac9c9",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -42,6 +42,8 @@
         "loadouts/fd/fd.loadout.ts",
         "loadouts/flatpak/flatpak-installers.loadout.ts",
         "loadouts/flatpak/flatpak.loadout.ts",
+        "loadouts/flea/.loadout/default-files.rules.ts",
+        "loadouts/flea/flea.loadout.ts",
         "loadouts/fonts/fonts.loadout.ts",
         "loadouts/fzf/fzf.loadout.ts",
         "loadouts/gawk/gawk.loadout.ts",
@@ -444,6 +446,13 @@
           }
         },
         "origin": "loadouts/flatpak"
+      },
+      "flea": {
+        "description": "Flea file manager",
+        "install": {
+          "omarchy": {}
+        },
+        "origin": "loadouts/flea"
       },
       "fuse2": {
         "description": "FUSE 2 library, for AppImages",
@@ -1488,6 +1497,15 @@
         "sudo": true,
         "origin": "loadouts/omarchy"
       },
+      "omarchy-default-files": {
+        "description": "Flea as omarchy's default file manager",
+        "module": ".loadout/default-files.ts",
+        "rules": ".loadout/default-files.rules.ts",
+        "after": [
+          "programs.flea"
+        ],
+        "origin": "loadouts/flea"
+      },
       "omarchy-default-terminal": {
         "description": "kitty as omarchy's default terminal",
         "module": ".loadout/default-terminal.ts",
@@ -2143,6 +2161,7 @@
           "fd": "omarchy",
           "flathub-remote": "flatpak",
           "flatpak": "omarchy",
+          "flea": "omarchy",
           "fuse2": "omarchy",
           "fzf": "omarchy",
           "gcc": "omarchy",
@@ -2563,6 +2582,13 @@
             "name": "superwhisper-gpu",
             "options": {
               "pciId": "8086:3e9b"
+            }
+          },
+          {
+            "name": "omarchy-default-files",
+            "options": {
+              "dialogs": false,
+              "firstView": "columns"
             }
           },
           {

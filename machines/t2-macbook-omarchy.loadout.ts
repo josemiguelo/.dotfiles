@@ -1,6 +1,7 @@
 import { machine } from "loadout";
 import { omarchyInstaller } from "#installers/omarchy";
 import type { Data } from "./data.ts";
+import { flea, omarchyDefaultFiles } from "#tool/flea/flea";
 import { bareRepos, kait2enDev } from "#tool/repos/repos";
 import { intentionalSync } from "#tool/intentional/intentional";
 import { omarchyIsoTestDeps } from "#tool/omarchy-iso-test/omarchy-iso-test";
@@ -12,8 +13,11 @@ machine<Data>("t2-macbook-omarchy", {
   install: [
     // Omarchy ISO testing, also on fake hardware (omarchy-iso-test --fake-pci).
     omarchyInstaller(omarchyIsoTestDeps),
+    omarchyInstaller(flea),
   ],
   run: [
+    // The dialogs stay Folio's until Brave's uploads work in Flea's (its issue #445).
+    omarchyDefaultFiles({ dialogs: false, firstView: "columns" }),
     // The name this machine has synced under since Intentional's sync began.
     intentionalSync({ device: "t2-macbook" }),
     // The KaiT2en -> Omarchy work: its repos, then the rest (docs/t2-macbook.md);
