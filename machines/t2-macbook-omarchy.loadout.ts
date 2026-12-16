@@ -16,7 +16,10 @@ machine<Data>("t2-macbook-omarchy", {
     omarchyInstaller(flea),
   ],
   run: [
-    // The dialogs stay Folio's until Brave's uploads work in Flea's (its issue #445).
+    // Pending: Flea for the Open and Save dialogs too. Folio keeps them while
+    // Flea's drop the files Brave uploads through some sites' pickers
+    // (github.com/thisisgm/flea/issues/445). Once that's fixed: dialogs: true, run
+    // omarchy-default-files, then test a Brave upload and save, and screen sharing.
     omarchyDefaultFiles({ dialogs: false, firstView: "columns" }),
     // The name this machine has synced under since Intentional's sync began.
     intentionalSync({ device: "t2-macbook" }),
