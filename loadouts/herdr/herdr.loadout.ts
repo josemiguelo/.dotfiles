@@ -1,0 +1,36 @@
+// Herdr, the desktop app for terminals and coding agents (herdrdev/herdr-app),
+// and herdr-core, the server its terminals run in. Not the Herdr TUI, the older
+// terminal app: Homebrew's `herdr` formula and the AUR's `herdr`/`herdr-bin`.
+// The two don't share agents.
+import { custom, program } from "loadout";
+import { brewCaskInstaller } from "#installers/brew";
+
+// The app doesn't carry a core and no package installs one: Herdr's own
+// installer puts it in ~/.local/bin (on macOS as a signed Herdr Core.app),
+// where the app keeps it current. A pacman-owned one (the AUR's herdr-core-bin,
+// in /usr/bin) is a folder the app can't write, so it couldn't update it.
+export const herdrCore = program("herdr-core", {
+  description: "herdr-core (hc), the server Herdr's terminals run in",
+  installWith: [custom({ installCommand: "curl -fsSL https://releases.herdr.dev/core/install.sh | sh" })],
+  // A fresh shell may not have ~/.local/bin on PATH yet.
+  searchPath: ["$HOME/.local/bin"],
+  // Prints "hc <version>".
+  versionCommand: "herdr-core --version",
+});
+
+// macOS: the cask, Apple Silicon only (brew refuses an Intel Mac); the app
+// updates itself in /Applications. Linux: Herdr's own installer, which puts the
+// x86-64/ARM64 build in ~/.local/share/herdr-app and a launcher entry beside
+// it, checked against the release's sha256; the app updates itself there, so
+// pacman and `omarchy update` don't own it. It needs a working Vulkan driver.
+export const herdrApp = program("herdr-app", {
+  description: "Herdr desktop app for terminals and coding agents",
+  dependsOn: [herdrCore],
+  canWait: "a desktop app download; nothing in setup needs it",
+  installWith: [
+    brewCaskInstaller,
+    custom("linux", { installCommand: "curl -fsSL https://releases.herdr.dev/app/install.sh | sh" }),
+  ],
+  // A fresh shell may not have ~/.local/bin on PATH yet.
+  searchPath: ["$HOME/.local/bin"],
+});

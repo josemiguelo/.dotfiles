@@ -20,6 +20,7 @@ import { ghostscript } from "#tool/ghostscript/ghostscript";
 import { unlinkBrewGlib } from "#tool/homebrew/brew-glib";
 import { setupBrew } from "#tool/homebrew/homebrew";
 import { omarchyCloseWindowKey, omarchyHarpoon, omarchyHyprConfig, omarchyThemeMode } from "#tool/hypr/hyprland";
+import { herdrApp, herdrCore } from "#tool/herdr/herdr";
 import { intentional } from "#tool/intentional/intentional";
 import { just } from "#tool/just/just";
 import { libxcryptCompat } from "#tool/libxcrypt-compat/libxcrypt-compat";
@@ -92,6 +93,8 @@ export const omarchyProfile = profile<Data>("omarchy", {
     tpack("linux"),
     ngrok,
     intentional,
+    herdrCore,
+    herdrApp("linux"),
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
     brewTap(workmux),
     brewCaskInstaller(googleCloudCli),

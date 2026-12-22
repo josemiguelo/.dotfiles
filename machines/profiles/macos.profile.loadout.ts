@@ -13,6 +13,7 @@ import { gawk } from "#tool/gawk/gawk";
 import { gh } from "#tool/gh/gh";
 import { ghostscript } from "#tool/ghostscript/ghostscript";
 import { gnuSed } from "#tool/gnu-sed/gnu-sed";
+import { herdrApp, herdrCore } from "#tool/herdr/herdr";
 import { setupBrew } from "#tool/homebrew/homebrew";
 import { jiraCli } from "#tool/jira-cli/jira-cli";
 import { jordanbairdIce } from "#tool/jordanbaird-ice/jordanbaird-ice";
@@ -50,6 +51,7 @@ export const macos = profile<Data>("macos", {
     setupBrew("macos"),
     ngrok,
     claude,
+    herdrCore,
     brewInstaller(
       everydayCli,
       scrcpy,
@@ -73,7 +75,7 @@ export const macos = profile<Data>("macos", {
       tryProgram,
     ),
     brewTap(workmux, terraform),
-    brewCaskInstaller(kitty, n1passwordCli, raycast, codex, jordanbairdIce, lunar, meetingbar, obs, superwhisper),
+    brewCaskInstaller(kitty, n1passwordCli, raycast, codex, jordanbairdIce, lunar, meetingbar, obs, superwhisper, herdrApp),
     brewTapCask(tpack),
   ],
   run: [
