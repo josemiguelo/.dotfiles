@@ -1,0 +1,71 @@
+// A feature worktree's session in the Herdr desktop app: one space named like
+// workmux's session ("<project> <worktree>"), one tab per window of the
+// worktree's .workmux.yaml. workmux makes the worktree (`add --headless`);
+// Herdr owns everything shown. Herdr's window has to be open.
+//
+//   herdr-open worktree <path> [--agent <command>] [--select]
+//       makes the worktree's space if it has none, shows it with --select, and
+//       prints its id. --agent is what `<agent>` stands for in the file.
+//   herdr-open close <path>
+//       closes the worktree's space and ends its terminals
+//
+// Each tab is one terminal: a window with several panes is an error.
+import { closeSpace, newSpace, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
+
+const HOME = process.env.HOME!;
+
+const USAGE = "usage: herdr-open worktree <path> [--agent <command>] [--select] | close <path>";
+
+/** The path and options after the subcommand; throws the usage on anything else. */
+function parse(args: string[]) {
+  const rest: string[] = [];
+  let agent: string | undefined;
+  let show = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === "--select") show = true;
+    else if (arg === "--agent") {
+      agent = args[++i];
+      if (!agent) throw new Error(USAGE);
+    } else if (arg.startsWith("--")) throw new Error(USAGE);
+    else rest.push(arg);
+  }
+  if (rest.length !== 1) throw new Error(USAGE);
+  return { path: rest[0]!.replace(/\/+$/, ""), agent, show };
+}
+
+async function main(sub: string | undefined, args: string[]) {
+  if (sub !== "worktree" && sub !== "close") throw new Error(USAGE);
+  const { path, agent, show } = parse(args);
+  const label = spaceLabel(path);
+  const open = spaceNamed(label);
+  if (sub === "close") {
+    if (open) closeSpace(open);
+    else console.warn(`herdr-open: '${label}' isn't open`);
+    return 0;
+  }
+  if (open) {
+    // Already there: shown only on request, never rebuilt (its tabs may hold work).
+    if (show) {
+      const tab = spaces().find((s) => s.id === open)?.tabs[0]?.id;
+      if (tab) select(open, tab);
+    }
+    console.log(open);
+    return 0;
+  }
+  const tabs = tabsFor(await workmuxConfig(path), { agent, name: label.split(" ").pop()! });
+  const made = newSpace(label, path, tabs, show);
+  if (show) select(made.space, made.focused);
+  console.log(made.space);
+  return 0;
+}
+
+if (import.meta.main) {
+  process.env.PATH = `${HOME}/.local/bin:${process.env.PATH}`;
+  try {
+    process.exit(await main(process.argv[2], process.argv.slice(3)));
+  } catch (error) {
+    process.stderr.write(`herdr-open: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
+}

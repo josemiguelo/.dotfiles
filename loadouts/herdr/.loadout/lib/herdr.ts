@@ -1,0 +1,146 @@
+// Herdr's desktop app as a script drives it: `herdr-app do <command>` and
+// `herdr-app ls`, which work only while its window is open. A feature's
+// worktree is one space, and each window of its .workmux.yaml one tab.
+import { existsSync } from "node:fs";
+
+export type Tab = {
+  name: string;
+  /** What the tab runs; none: a shell. */
+  command?: string;
+  /** The pane `focus: true` marks: the tab shown when the space is selected. */
+  focus: boolean;
+};
+
+/** What a pane or window of .workmux.yaml may hold, as far as a tab can follow it. */
+type Pane = { command?: unknown; focus?: unknown; split?: unknown };
+type Window = { name?: unknown; panes?: unknown };
+
+const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+
+/** The first word of a command, how tmux names a window with no name. */
+const firstWord = (command: string) => command.trim().split(/\s+/)[0]!.split("/").pop()!;
+
+/**
+ * The tabs a worktree's .workmux.yaml asks for (`config` is its text, undefined
+ * without one): a tab per window, or one for the top-level `panes`. A tab is
+ * one terminal, so a window with several panes, or a `<agent>` command with no
+ * `agent` to put there, is an error rather than a layout that quietly drops
+ * part of what the file says.
+ */
+export function tabsFor(config: string | undefined, { agent, name }: { agent?: string; name: string }): Tab[] {
+  const parsed: unknown = config === undefined ? {} : Bun.YAML.parse(config);
+  const file: Record<string, unknown> = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  if (file.windows !== undefined && file.panes !== undefined) throw new Error(".workmux.yaml has both windows and panes: it can have only one");
+  if (file.windows !== undefined && !Array.isArray(file.windows)) throw new Error(".workmux.yaml: windows isn't a list");
+  const windows: Window[] = (file.windows as Window[] | undefined) ?? (file.panes === undefined ? [] : [{ name, panes: file.panes }]);
+  if (windows.length === 0) return [{ name: "shell", focus: true }];
+  return windows.map((window, i) => {
+    const panes = window?.panes === undefined ? [] : window.panes;
+    if (!Array.isArray(panes)) throw new Error(`.workmux.yaml: window ${i + 1}: panes isn't a list`);
+    const label = str(window?.name) ?? `${i + 1}`;
+    if (panes.length > 1) throw new Error(`.workmux.yaml: window '${label}' has ${panes.length} panes: a Herdr tab is one terminal, so give each its own window`);
+    const pane: Pane = panes[0] ?? {};
+    let command = str(pane.command);
+    if (command?.includes("<agent>")) {
+      if (!agent) throw new Error(`.workmux.yaml: window '${label}' runs <agent>: pass --agent <command>`);
+      command = command.replaceAll("<agent>", agent);
+    }
+    return { name: str(window?.name) ?? (command ? firstWord(command) : "shell"), command, focus: pane.focus === true };
+  });
+}
+
+/** The name of a worktree's space: workmux's session label, "<project> <worktree>". */
+export function spaceLabel(worktree: string): string {
+  const proc = Bun.spawnSync(["git", "-C", worktree, "worktree", "list", "--porcelain"], { env: process.env, stdout: "pipe", stderr: "pipe" });
+  if (proc.exitCode !== 0) throw new Error(`${worktree} isn't in a git repository`);
+  const project = (proc.stdout.toString().split("\n").find((l) => l.startsWith("worktree "))?.slice(9) ?? "").split("/").pop();
+  if (!project) throw new Error(`git worktree list in ${worktree} named no repository`);
+  return `${project} ${worktree.replace(/\/+$/, "").split("/").pop()}`;
+}
+
+/** A worktree's .workmux.yaml, undefined when it has none. */
+export async function workmuxConfig(worktree: string): Promise<string | undefined> {
+  const file = `${worktree}/.workmux.yaml`;
+  return existsSync(file) ? await Bun.file(file).text() : undefined;
+}
+
+type Space = { id: string; name: string; tabs: { id: string; name: string }[] };
+
+/** herdr-app by its path, or an error saying where it's expected. */
+function herdrApp(): string {
+  const path = Bun.which("herdr-app", { PATH: process.env.PATH });
+  if (!path) throw new Error("herdr-app isn't on PATH: install it with the herdr loadout (loadout program install herdr-app)");
+  return path;
+}
+
+/** `herdr-app <args>` and its JSON answer; throws with what it printed when it fails (the window not open, an unknown id). */
+function call(args: string[]): any {
+  const proc = Bun.spawnSync([herdrApp(), ...args], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+  const out = proc.stdout.toString();
+  const failed = proc.exitCode !== 0;
+  let json: any;
+  try {
+    json = JSON.parse(out);
+  } catch {
+    json = undefined;
+  }
+  if (failed || json?.error) {
+    const why = json?.error ?? (proc.stderr.toString().trim() || out.trim() || `exit ${proc.exitCode}`);
+    throw new Error(`herdr-app ${args.slice(0, args[0] === "do" ? 2 : 1).join(" ")}: ${why} (is Herdr's window open?)`);
+  }
+  return json;
+}
+
+/** `herdr-app do <command>` with its arguments as flags: lists as JSON, booleans as true or false. */
+function run(command: string, args: Record<string, string | string[] | boolean | undefined>): any {
+  const flags = Object.entries(args).flatMap(([key, value]) =>
+    value === undefined ? [] : [`--${key}`, Array.isArray(value) ? JSON.stringify(value) : String(value)],
+  );
+  return call(["do", command, ...flags]);
+}
+
+/** The spaces of the open window. */
+export function spaces(): Space[] {
+  return (call(["ls"]).spaces ?? []) as Space[];
+}
+
+/** The id of the one space named `name`, undefined when none; two with a name is an error (names aren't unique in Herdr). */
+export function spaceNamed(name: string): string | undefined {
+  const found = spaces().filter((s) => s.name === name);
+  if (found.length > 1) throw new Error(`${found.length} Herdr spaces are named '${name}': close the extra ones`);
+  return found[0]?.id;
+}
+
+/** argv for a tab's command; Herdr runs it in a login shell that stays open when it ends. */
+const argvOf = (command: string | undefined) => (command ? ["zsh", "-c", command] : undefined);
+
+/**
+ * A space named `name` in `folder` with a tab per `tabs`, shown only when
+ * `select`. The first tab comes with the space, the rest after. Returns the
+ * space's id and the id of the tab marked `focus` (the first when none is).
+ */
+export function newSpace(name: string, folder: string, tabs: Tab[], select: boolean): { space: string; focused: string } {
+  const [first, ...rest] = tabs;
+  if (!first) throw new Error("a space needs a tab");
+  const made = run("space.new", { name, folder, tab: first.name, argv: argvOf(first.command), focus: select });
+  const space = made?.space;
+  const ids: string[] = [made?.tab];
+  if (typeof space !== "string" || typeof ids[0] !== "string") throw new Error("herdr-app do space.new gave no space and tab id");
+  for (const tab of rest) {
+    const id = run("tab.new", { space, name: tab.name, folder, argv: argvOf(tab.command), focus: false })?.tab;
+    if (typeof id !== "string") throw new Error("herdr-app do tab.new gave no tab id");
+    ids.push(id);
+  }
+  return { space, focused: ids[Math.max(0, tabs.findIndex((t) => t.focus))]! };
+}
+
+/** Shows the space and one of its tabs. */
+export function select(space: string, tab: string) {
+  run("space.select", { id: space });
+  run("tab.select", { id: tab });
+}
+
+/** Closes the space and ends its terminals. */
+export function closeSpace(id: string) {
+  run("space.close", { id, confirmed: true });
+}

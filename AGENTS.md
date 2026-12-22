@@ -23,6 +23,7 @@ My machines in one public repo: a folder per tool in `loadouts/` (its manifests,
 - Machines, profiles, their lists and machine names: `docs/machines.md`.
 - Changing a script or command that has a test (`tests/<name>.test.ts`, `tests/test-<name>.*`): run it and extend it; how they're written in `docs/testing.md`.
 - Rex, the second terminal and multiplexer (the Mac app set up by hand; on Omarchy its server and rex-rune, the unofficial client; its config and Linux keys, how workmux and the session scripts pick it over tmux): `docs/rex.md`.
+- Herdr, the desktop app and the third multiplexer (which one a terminal is in, `herdr-open`, what a script drives): `docs/herdr.md`.
 - The T2 MacBook (`t2-macbook-omarchy`): `docs/t2-macbook.md`, and read it before anything that reinstalls, upgrades or migrates Omarchy there.
 - The local LLM for Obsidian (llama.cpp, Copilot, Miyo) and why it's tuned as it is: `docs/local-llm.md`.
 - loadout's manifest language (`installer()` and calling one, as in `brewInstaller(…)`, `module`, a script called with its options, `needs`, `addsToPath`, child repos): the loadout wiki, `Writing-Your-Manifest` and `Repo-Layout`, cloned at `~/Repos/gh/josemiguelo/loadout.wiki`. This repo's own installers: `loadouts/*/*-installers.loadout.ts`.
