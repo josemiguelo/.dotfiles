@@ -2,7 +2,7 @@
 // and herdr-core, the server its terminals run in. Not the Herdr TUI, the older
 // terminal app: Homebrew's `herdr` formula and the AUR's `herdr`/`herdr-bin`.
 // The two don't share agents.
-import { custom, program } from "loadout";
+import { custom, program, script } from "loadout";
 import { brewCaskInstaller } from "#installers/brew";
 
 // The app doesn't carry a core and no package installs one: Herdr's own
@@ -33,4 +33,15 @@ export const herdrApp = program("herdr-app", {
   ],
   // A fresh shell may not have ~/.local/bin on PATH yet.
   searchPath: ["$HOME/.local/bin"],
+});
+
+// The keys of the app's settings.json a machine sets, the rest left to the app:
+// no telemetry, whether it updates itself (not under Homebrew, as Herdr advises),
+// the terminal font. A machine says which, as `herdrSettings({ telemetry: false })`.
+export const herdrSettings = script("herdr-settings", {
+  description: "set the Herdr app's chosen settings (telemetry, updates, font) in its settings.json",
+  module: () => import("./.loadout/herdr-settings.ts"),
+  rules: () => import("./.loadout/herdr-settings.rules.ts"),
+  runAfter: [herdrApp],
+  canWait: "settings of an app that installs later",
 });
