@@ -130,6 +130,18 @@ describe("herdr-open worktree", () => {
     expect(log()).toContain("[--focus] [true]");
     expect(log().split("\n").slice(-2)).toEqual(["herdr-app [do] [space.select] [--id] [sp1]", "herdr-app [do] [tab.select] [--id] [tb2]"]);
   });
+  test("--config is the layout, over the worktree's own file", () => {
+    writeFileSync(`${WT}/.workmux.yaml`, "windows:\n  - name: own\n    panes:\n      - command: x\n");
+    writeFileSync(`${WORK}/layout.yaml`, "windows:\n  - name: shared\n    panes:\n      - command: y\n");
+    expect(run("worktree", WT, "--config", `${WORK}/layout.yaml`)).toBe(0);
+    expect(log()).toContain("[--tab] [shared]");
+    expect(log()).not.toContain("own");
+  });
+  test("--config naming a file that isn't there is an error", () => {
+    expect(run("worktree", WT, "--config", `${WORK}/nope.yaml`)).toBe(1);
+    expect(err).toContain("nope.yaml doesn't exist");
+    expect(log()).toBe("herdr-app [ls]");
+  });
   test("--agent fills <agent>", () => {
     writeFileSync(`${WT}/.workmux.yaml`, "windows:\n  - name: agent\n    panes:\n      - command: <agent>\n");
     expect(run("worktree", WT, "--agent", "claude --name x")).toBe(0);
@@ -194,7 +206,7 @@ describe("herdr-open close", () => {
 });
 
 describe("usage", () => {
-  test.each([[[]], [["worktree"]], [["open", "x"]], [["worktree", "a", "b"]], [["worktree", WT, "--bogus"]], [["worktree", WT, "--agent"]]])("%j", (args) => {
+  test.each([[[]], [["worktree"]], [["open", "x"]], [["worktree", "a", "b"]], [["worktree", WT, "--bogus"]], [["worktree", WT, "--agent"]], [["worktree", WT, "--config"]]])("%j", (args) => {
     expect(run(...args)).toBe(1);
     expect(err).toContain("usage: herdr-open");
   });

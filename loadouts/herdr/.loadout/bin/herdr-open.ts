@@ -3,9 +3,11 @@
 // worktree's .workmux.yaml. workmux makes the worktree (`add --headless`);
 // Herdr owns everything shown. Herdr's window has to be open.
 //
-//   herdr-open worktree <path> [--agent <command>] [--select]
+//   herdr-open worktree <path> [--config <file>] [--agent <command>] [--select]
 //       makes the worktree's space if it has none, shows it with --select, and
-//       prints its id. --agent is what `<agent>` stands for in the file.
+//       prints its id. The tabs come from the worktree's .workmux.yaml, or from
+//       --config's file (a layout kept at the repo's root, as workmux --config
+//       takes one). --agent is what `<agent>` stands for in the file.
 //   herdr-open close <path>
 //       closes the worktree's space and ends its terminals
 //
@@ -14,29 +16,32 @@ import { closeSpace, newSpace, select, spaceLabel, spaceNamed, spaces, tabsFor, 
 
 const HOME = process.env.HOME!;
 
-const USAGE = "usage: herdr-open worktree <path> [--agent <command>] [--select] | close <path>";
+const USAGE = "usage: herdr-open worktree <path> [--config <file>] [--agent <command>] [--select] | close <path>";
 
 /** The path and options after the subcommand; throws the usage on anything else. */
 function parse(args: string[]) {
   const rest: string[] = [];
   let agent: string | undefined;
+  let config: string | undefined;
   let show = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "--select") show = true;
-    else if (arg === "--agent") {
-      agent = args[++i];
-      if (!agent) throw new Error(USAGE);
+    else if (arg === "--agent" || arg === "--config") {
+      const value = args[++i];
+      if (!value) throw new Error(USAGE);
+      if (arg === "--agent") agent = value;
+      else config = value;
     } else if (arg.startsWith("--")) throw new Error(USAGE);
     else rest.push(arg);
   }
   if (rest.length !== 1) throw new Error(USAGE);
-  return { path: rest[0]!.replace(/\/+$/, ""), agent, show };
+  return { path: rest[0]!.replace(/\/+$/, ""), agent, config, show };
 }
 
 async function main(sub: string | undefined, args: string[]) {
   if (sub !== "worktree" && sub !== "close") throw new Error(USAGE);
-  const { path, agent, show } = parse(args);
+  const { path, agent, config, show } = parse(args);
   const label = spaceLabel(path);
   const open = spaceNamed(label);
   if (sub === "close") {
@@ -53,7 +58,7 @@ async function main(sub: string | undefined, args: string[]) {
     console.log(open);
     return 0;
   }
-  const tabs = tabsFor(await workmuxConfig(path), { agent, name: label.split(" ").pop()! });
+  const tabs = tabsFor(await workmuxConfig(path, config), { agent, name: label.split(" ").pop()! });
   const made = newSpace(label, path, tabs, show);
   if (show) select(made.space, made.focused);
   console.log(made.space);

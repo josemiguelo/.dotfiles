@@ -58,10 +58,17 @@ export function spaceLabel(worktree: string): string {
   return `${project} ${worktree.replace(/\/+$/, "").split("/").pop()}`;
 }
 
-/** A worktree's .workmux.yaml, undefined when it has none. */
-export async function workmuxConfig(worktree: string): Promise<string | undefined> {
-  const file = `${worktree}/.workmux.yaml`;
-  return existsSync(file) ? await Bun.file(file).text() : undefined;
+/**
+ * The text of `file`, or of the worktree's own .workmux.yaml when none is given
+ * (undefined when it has none). A file that's named has to exist.
+ */
+export async function workmuxConfig(worktree: string, file?: string): Promise<string | undefined> {
+  if (file) {
+    if (!existsSync(file)) throw new Error(`${file} doesn't exist`);
+    return await Bun.file(file).text();
+  }
+  const own = `${worktree}/.workmux.yaml`;
+  return existsSync(own) ? await Bun.file(own).text() : undefined;
 }
 
 type Space = { id: string; name: string; tabs: { id: string; name: string }[] };
