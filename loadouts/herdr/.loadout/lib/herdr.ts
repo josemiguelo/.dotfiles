@@ -151,3 +151,40 @@ export function select(space: string, tab: string) {
 export function closeSpace(id: string) {
   run("space.close", { id, confirmed: true });
 }
+
+// ─── status: what a program tells Herdr it's doing ────────────────────────
+
+/** The states OSC 7501, Herdr's Program Status Protocol, takes. */
+export const STATES = ["idle", "working", "done", "blocked", "error"] as const;
+export type State = (typeof STATES)[number];
+
+/** The report of `state`, from `app` when given: what a terminal's status is made of. */
+export const statusSequence = (state: State, app?: string) => `\x1b]7501;state=${state}${app ? `:app=${app}` : ""}\x1b\\`;
+
+type Process = { tty?: string; ppid?: number };
+
+/** A process's terminal ("ttys003", "pts/3") and parent, from ps; none for a pid ps doesn't know. */
+function psProcess(pid: number): Process | undefined {
+  const proc = Bun.spawnSync(["ps", "-o", "tty=,ppid=", "-p", String(pid)], { env: process.env, stdout: "pipe", stderr: "ignore" });
+  const [tty, ppid] = proc.stdout.toString().trim().split(/\s+/);
+  if (proc.exitCode !== 0 || !ppid) return undefined;
+  // ps names no terminal "?" (Linux) or "??" (macOS).
+  return { tty: tty && /^[A-Za-z0-9/]+$/.test(tty) ? tty : undefined, ppid: Number(ppid) };
+}
+
+/**
+ * The device of the nearest terminal at or above `pid`, undefined when none is.
+ * A hook runs with no terminal of its own (so /dev/tty isn't there for it), but
+ * the agent that started it is on the tab's: writing to that device reaches
+ * Herdr as the program's own output.
+ */
+export function ancestorTty(pid: number, lookup: (pid: number) => Process | undefined = psProcess): string | undefined {
+  for (let depth = 0; depth < 64 && pid > 1; depth++) {
+    const proc = lookup(pid);
+    if (!proc) return undefined;
+    if (proc.tty) return `/dev/${proc.tty}`;
+    if (!proc.ppid) return undefined;
+    pid = proc.ppid;
+  }
+  return undefined;
+}

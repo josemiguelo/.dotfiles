@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "command": "$HOME/.local/bin/herdr-agent-status idle --app cursor-agent" }],
+    "beforeSubmitPrompt": [{ "command": "$HOME/.local/bin/herdr-agent-status working --app cursor-agent" }],
+    "stop": [{ "command": "$HOME/.local/bin/herdr-agent-status done --app cursor-agent" }]
+  }
+}
