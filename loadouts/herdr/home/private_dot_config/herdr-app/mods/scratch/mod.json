@@ -1,0 +1,1 @@
+{ "place": "none", "palette": [{ "title": "Scratch terminal", "command": "mod.open", "args": { "name": "scratch" }, "words": "floating shell" }] }
