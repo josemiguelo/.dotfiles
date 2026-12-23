@@ -29,6 +29,15 @@ A floating shell for each space: `cmd-shift-s` (or "Scratch terminal" in Herdr's
 - **A finished shell:** Herdr closes a window when its terminal ends, and `hc get` still returns finished terminals, so the mod reuses a shell only while it's `live`.
 - **The key:** `herdr-keys` (`loadouts/herdr/.loadout/herdr-keys.ts`) adds the chords a machine names to keys.json's `global` section, `herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch" } })`, and keeps every other chord: a keys.json with any edit stops getting Herdr's new default shortcuts. It refuses to make the file (one holding only these chords would replace all the defaults): Herdr writes it on first start. Only macOS binds it: Herdr's Linux defaults weren't checked for a free chord.
 
+## Opening a worktree
+
+workmux has no Herdr backend, so in a Herdr terminal `workmux add` and `open` (the shell's `workmux()` sends both to `workmux-run`) make no tmux session; they show the worktree as a space (`herdr-open worktree`).
+
+- `workmux add <branch> …`: `workmux add --headless --json` makes the worktree (file operations and hooks included), then its space is made and shown. `-a/--agent <command>` is what `<agent>` stands for in the layout, and `-b/--background` leaves the space unshown; both are Herdr's, since a headless add takes neither. Every other argument is workmux's.
+- `workmux open <name> [--config <file>] [-b]`: the folder comes from `workmux path <name>`; a space already open is shown, never rebuilt, so its tabs keep their work. Any other flag (`--continue`, `--new`, `-s`, `--prompt`…) or a second name is an error that names it: Herdr has no counterpart, and a flag is never dropped quietly.
+- The layout is the worktree's `.workmux.yaml`, else workmux's global config (`$XDG_CONFIG_HOME/workmux/config.yaml`), as workmux layers them. `<agent>` is `--agent`, else the config's own `agent`, else the global one; a layout that needs it and finds none is an error.
+- A terminal #mux can't classify keeps the other paths (tmux, Rex, none).
+
 ## Removing a worktree
 
 `workmux remove`, `rm` and `merge` close a worktree's tmux window or session themselves and know nothing of Herdr. In a Herdr terminal the shell's `workmux()` (`workmux.plugin.zsh`) sends them through `workmux-run`, which lists the project's worktrees first, runs the real command, and closes the space of each worktree that's gone after it (`herdr-open close --label "<project> <worktree>" --if-open`): by label, since git can't name a worktree whose folder is deleted. A worktree workmux keeps (`merge_keep`) keeps its space. `herdr-open close` also takes a path; `--if-open` makes a space that isn't open, or Herdr's window being closed, no error. The shell asks `mux-which` whether it's in Herdr, so a machine without the herdr loadout is unchanged. A global `pre_remove` hook wouldn't do: workmux runs only the project's own `pre_remove` when it has one. Calls that don't come through the shell function (Neovim tasks run `workmux` directly) close nothing.

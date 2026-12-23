@@ -7,7 +7,9 @@
 //       makes the worktree's space if it has none, shows it with --select, and
 //       prints its id. The tabs come from the worktree's .workmux.yaml, or from
 //       --config's file (a layout kept at the repo's root, as workmux --config
-//       takes one). --agent is what `<agent>` stands for in the file.
+//       takes one), or, with neither, from workmux's global config, as
+//       workmux itself does. --agent is what `<agent>` stands for in the file;
+//       without it, the `agent` the file names, else the global config's.
 //   herdr-open close (<path> | --label <name>) [--if-open]
 //       closes the worktree's space and ends its terminals. --label names the
 //       space itself ("<project> <worktree>"), for a worktree that's already
@@ -15,7 +17,7 @@
 //       space that isn't open, or Herdr's window being closed, no error.
 //
 // Each tab is one terminal: a window with several panes is an error.
-import { closeSpace, newSpace, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
+import { agentOf, closeSpace, globalWorkmuxText, newSpace, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
 
 const HOME = process.env.HOME!;
 
@@ -77,7 +79,9 @@ async function main(sub: string | undefined, args: string[]) {
     console.log(open);
     return 0;
   }
-  const tabs = tabsFor(await workmuxConfig(path, config), { agent, name: label.split(" ").pop()! });
+  const text = await workmuxConfig(path, config);
+  // --agent, else the file's own `agent`, else workmux's global one: none is an error, in tabsFor, if a tab needs it.
+  const tabs = tabsFor(text, { agent: agent ?? agentOf(text) ?? agentOf(await globalWorkmuxText()), name: label.split(" ").pop()! });
   const made = newSpace(label, path, tabs, show);
   if (show) select(made.space, made.focused);
   console.log(made.space);

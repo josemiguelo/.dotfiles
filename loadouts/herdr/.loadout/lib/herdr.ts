@@ -58,9 +58,20 @@ export function spaceLabel(worktree: string): string {
   return `${project} ${worktree.replace(/\/+$/, "").split("/").pop()}`;
 }
 
+/** workmux's global config: $XDG_CONFIG_HOME/workmux/config.yaml, else ~/.config/workmux/config.yaml. */
+export const globalWorkmuxConfig = () => `${process.env.XDG_CONFIG_HOME || `${process.env.HOME}/.config`}/workmux/config.yaml`;
+
+/** The text of workmux's global config; undefined without one. */
+export async function globalWorkmuxText(): Promise<string | undefined> {
+  const file = globalWorkmuxConfig();
+  return existsSync(file) ? await Bun.file(file).text() : undefined;
+}
+
 /**
- * The text of `file`, or of the worktree's own .workmux.yaml when none is given
- * (undefined when it has none). A file that's named has to exist.
+ * The text of `file`, or of the worktree's own .workmux.yaml when none is
+ * given, or of workmux's global config when the worktree has none, as workmux
+ * itself layers them (a project file's windows replace the global ones);
+ * undefined when there's neither. A file that's named has to exist.
  */
 export async function workmuxConfig(worktree: string, file?: string): Promise<string | undefined> {
   if (file) {
@@ -68,7 +79,15 @@ export async function workmuxConfig(worktree: string, file?: string): Promise<st
     return await Bun.file(file).text();
   }
   const own = `${worktree}/.workmux.yaml`;
-  return existsSync(own) ? await Bun.file(own).text() : undefined;
+  return existsSync(own) ? await Bun.file(own).text() : await globalWorkmuxText();
+}
+
+/** The `agent` a workmux config names (the command `<agent>` stands for); undefined when it names none. */
+export function agentOf(config: string | undefined): string | undefined {
+  if (config === undefined) return undefined;
+  const parsed: unknown = Bun.YAML.parse(config);
+  const agent = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>).agent : undefined;
+  return str(agent);
 }
 
 type Space = { id: string; name: string; tabs: { id: string; name: string }[] };

@@ -47,7 +47,8 @@ beforeAll(() => {
 case "$*" in
 *--headless*)
   if [ -n "$WORKMUX_FAIL" ]; then echo "simulated headless failure" >&2; exit 1; fi
-  echo "{\\"handle\\":\\"\${WORKMUX_HANDLE:-fake-handle}\\"}" ;;
+  if [ -n "$WORKMUX_NO_PATH" ]; then echo "{\\"handle\\":\\"\${WORKMUX_HANDLE:-fake-handle}\\"}"; else echo "{\\"handle\\":\\"\${WORKMUX_HANDLE:-fake-handle}\\",\\"worktree_path\\":\\"${WT_DIR}/\${WORKMUX_HANDLE:-fake-handle}\\"}"; fi ;;
+"path "*) if [ -n "$WORKMUX_PATH_FAIL" ]; then echo "no such worktree" >&2; exit 1; fi; echo "${WT_DIR}/$2" ;;
 "list --json") if [ -n "$WORKMUX_LIST_FAIL" ]; then exit 1; fi; cat "${LIST}" ;;
 remove*|rm*|merge*) [ -n "$WM_GONE" ] && /bin/rm -rf $WM_GONE; exit "\${WORKMUX_EXIT:-0}" ;;
 esac`,
@@ -64,15 +65,18 @@ beforeEach(() => {
   f.resetCalls();
 });
 
-/** workmux-run with $TMUX, $REX_BLOCK and more of the environment as given, from cwd (its $PWD); its exit code. */
+let lastErr = "";
+/** workmux-run with $TMUX, $REX_BLOCK and more of the environment as given, from cwd (its $PWD); its exit code (its stderr is lastErr). */
 function run(env: Record<string, string>, args: string[], cwd = f.work) {
-  return Bun.spawnSync(command("workmux", "workmux-run", ...args), {
+  const p = Bun.spawnSync(command("workmux", "workmux-run", ...args), {
     cwd,
     env: { ...f.env, PWD: cwd, TMUX: "", REX_BLOCK: "", ...env },
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
-  }).exitCode;
+  });
+  lastErr = p.stderr.toString();
+  return p.exitCode;
 }
 
 describe("open, inside tmux", () => {
@@ -194,6 +198,76 @@ describe("remove and merge, in a Herdr terminal", () => {
   });
   test("herdr-open failing: that status when workmux succeeded", () => {
     expect(run({ WM_GONE: `${WT_DIR}/rm-a`, HERDR_OPEN_EXIT: "1" }, ["remove", "rm-a"])).toBe(1);
+  });
+});
+
+describe("open and add, in a Herdr terminal", () => {
+  const herdr = { LOADOUT_MUX: "herdr", WORKMUX_HANDLE: "hw-feat" };
+
+  test("add: headless first, then the space, shown; no tmux session", () => {
+    expect(run(herdr, ["add", "hw-feat"])).toBe(0);
+    expect(cat(WORKMUX_LOG)).toBe("add --headless --json hw-feat");
+    expect(cat(HERDR_LOG)).toBe(`worktree ${WT_DIR}/hw-feat --select`);
+    expect(opened()).toBe("");
+  });
+  test("add -a and -b are Herdr's: the agent for the layout, and the space left unshown", () => {
+    expect(run(herdr, ["add", "-a", "codex", "-b", "hw-feat", "--base", "dev"])).toBe(0);
+    expect(cat(WORKMUX_LOG)).toBe("add --headless --json hw-feat --base dev");
+    expect(cat(HERDR_LOG)).toBe(`worktree ${WT_DIR}/hw-feat --agent codex`);
+    expect(run(herdr, ["add", "--agent", "gemini", "hw-feat"])).toBe(0);
+    expect(cat(HERDR_LOG)).toContain("--agent gemini --select");
+  });
+  test("add: -a without an agent is an error and makes nothing", () => {
+    expect(run(herdr, ["add", "hw-feat", "-a"])).toBe(1);
+    expect(lastErr).toContain("-a needs an agent");
+    expect(cat(WORKMUX_LOG)).toBe("");
+  });
+  test("add: a headless failure is its status, and nothing is opened", () => {
+    expect(run({ ...herdr, WORKMUX_FAIL: "1" }, ["add", "hw-feat"])).toBe(1);
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("add: a receipt with no worktree_path is an error naming the handle", () => {
+    expect(run({ ...herdr, WORKMUX_NO_PATH: "1" }, ["add", "hw-feat"])).toBe(1);
+    expect(lastErr).toContain("'hw-feat' has no worktree_path");
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("add: herdr-open failing is its status", () => {
+    expect(run({ ...herdr, HERDR_OPEN_EXIT: "1" }, ["add", "hw-feat"])).toBe(1);
+  });
+
+  test("open: the named worktree's space, shown", () => {
+    expect(run(herdr, ["open", "wm-plain"])).toBe(0);
+    expect(cat(WORKMUX_LOG)).toBe("path wm-plain");
+    expect(cat(HERDR_LOG)).toBe(`worktree ${WT_DIR}/wm-plain --select`);
+    expect(opened()).toBe("");
+  });
+  test("open --config and --background: the layout passed on, the space left unshown", () => {
+    expect(run(herdr, ["open", "wm-plain", "--config", "/x/layout.yaml", "-b"])).toBe(0);
+    expect(cat(HERDR_LOG)).toBe(`worktree ${WT_DIR}/wm-plain --config /x/layout.yaml`);
+  });
+  test.each([["--continue"], ["--new"], ["-s"], ["--prompt"]])("open %s: refused, naming the flag", (flag) => {
+    expect(run(herdr, ["open", "wm-plain", flag])).toBe(1);
+    expect(lastErr).toContain(`workmux open ${flag} has no Herdr counterpart`);
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("open with two names, none, or --config without a file: refused", () => {
+    expect(run(herdr, ["open", "a", "b"])).toBe(1);
+    expect(lastErr).toContain("one worktree at a time");
+    expect(run(herdr, ["open"])).toBe(1);
+    expect(lastErr).toContain("needs a worktree name");
+    expect(run(herdr, ["open", "wm-plain", "--config"])).toBe(1);
+    expect(lastErr).toContain("--config needs a file");
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("open: an unknown worktree is workmux's own message", () => {
+    expect(run({ ...herdr, WORKMUX_PATH_FAIL: "1" }, ["open", "nope"])).toBe(1);
+    expect(lastErr).toContain("no such worktree");
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("a terminal that isn't Herdr keeps the other paths: tmux's open -s", () => {
+    expect(run({ TMUX: "fake" }, ["open", "wm-plain"])).toBe(0);
+    expect(cat(WORKMUX_LOG)).toBe("open -s wm-plain");
+    expect(cat(HERDR_LOG)).toBe("");
   });
 });
 

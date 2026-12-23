@@ -3,7 +3,7 @@
 // refuses. git is the real one; `herdr-app` is a fake in a throwaway $HOME that
 // logs its arguments and answers from files.
 // Run: loadout bun test tests/herdr-open.test.ts
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -202,6 +202,57 @@ describe("herdr-open close", () => {
     expect(run("close", WT)).toBe(0);
     expect(err).toContain("'proj feat' isn't open");
     expect(log()).toBe("herdr-app [ls]");
+  });
+});
+
+describe("herdr-open worktree, with workmux's global config", () => {
+  const GLOBAL = `${H}/.config/workmux/config.yaml`;
+  const global = (text: string) => {
+    mkdirSync(`${H}/.config/workmux`, { recursive: true });
+    writeFileSync(GLOBAL, text);
+  };
+  afterEach(() => rmSync(`${H}/.config`, { recursive: true, force: true }));
+
+  test("a worktree with no file gets the global windows, <agent> from the global agent", () => {
+    global("agent: claude\nwindows:\n  - name: agent\n    panes:\n      - command: <agent>\n  - name: repo\n    panes:\n      - {}\n");
+    expect(run("worktree", WT)).toBe(0);
+    expect(log()).toContain('[--tab] [agent] [--argv] [["zsh","-c","claude"]]');
+    expect(log()).toContain("[tab.new] [--space] [sp1] [--name] [repo]");
+  });
+  test("the worktree's own file replaces the global windows; its agent wins, else the global one", () => {
+    global("agent: claude\nwindows:\n  - name: global\n    panes:\n      - command: x\n");
+    writeFileSync(`${WT}/.workmux.yaml`, "agent: gemini\nwindows:\n  - name: agent\n    panes:\n      - command: <agent>\n");
+    expect(run("worktree", WT)).toBe(0);
+    expect(log()).toContain('[--tab] [agent] [--argv] [["zsh","-c","gemini"]]');
+    expect(log()).not.toContain("global");
+    rmSync(`${WORK}/log`, { force: true });
+    writeFileSync(LOG, "");
+    rmSync(`${WORK}/n`, { force: true });
+    writeFileSync(`${WT}/.workmux.yaml`, "windows:\n  - name: agent\n    panes:\n      - command: <agent>\n");
+    expect(run("worktree", WT)).toBe(0);
+    expect(log()).toContain('[["zsh","-c","claude"]]');
+  });
+  test("--agent beats both", () => {
+    global("agent: claude\nwindows:\n  - name: agent\n    panes:\n      - command: <agent>\n");
+    expect(run("worktree", WT, "--agent", "codex")).toBe(0);
+    expect(log()).toContain('[["zsh","-c","codex"]]');
+  });
+  test("<agent> with no agent anywhere is still an error", () => {
+    global("windows:\n  - name: agent\n    panes:\n      - command: <agent>\n");
+    expect(run("worktree", WT)).toBe(1);
+    expect(err).toContain("runs <agent>: pass --agent");
+  });
+  test("$XDG_CONFIG_HOME moves the global file", () => {
+    mkdirSync(`${WORK}/xdg/workmux`, { recursive: true });
+    writeFileSync(`${WORK}/xdg/workmux/config.yaml`, "windows:\n  - name: viaxdg\n    panes:\n      - command: x\n");
+    const p = Bun.spawnSync(command("herdr", "herdr-open", "worktree", WT), {
+      env: { HOME: H, XDG_CONFIG_HOME: `${WORK}/xdg`, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(p.exitCode).toBe(0);
+    expect(log()).toContain("[--tab] [viaxdg]");
   });
 });
 

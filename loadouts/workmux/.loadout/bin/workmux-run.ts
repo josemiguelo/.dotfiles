@@ -1,7 +1,8 @@
 // workmux-run open|add [args]: `workmux open` and `workmux add` as the shell's
 // workmux() (workmux.plugin.zsh) runs them, with the real workmux.
-// workmux-run remove|rm|merge [args]: the same, in a Herdr terminal, where a
-// removed worktree's space has to be closed too (see `remove` below).
+// In a Herdr terminal (workmux has no Herdr backend) open and add make no tmux
+// session: the worktree is made headless and Herdr shows it as a space
+// (herdr-open), and remove|rm|merge also close the spaces of what they remove.
 //
 // In tmux or a Rex terminal, `open` and `add` only need -s. Anywhere else the
 // backend is tmux, and `workmux add`/`open` both refuse session mode outside it
@@ -15,9 +16,57 @@ import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import { gum } from "#gum";
 import { run as onTerminal } from "#terminal";
+import { resolveMux } from "#mux";
 import { workmuxOpen } from "#tmux/session";
 
 const inMux = () => Boolean(process.env.TMUX || process.env.REX_BLOCK);
+
+/** Whether this terminal is a Herdr one (#mux's rule). One it can't classify isn't: those keep the other paths' behaviour. */
+const inHerdr = () => {
+  try {
+    return resolveMux() === "herdr";
+  } catch {
+    return false;
+  }
+};
+
+/** herdr-open by its path, or a message saying it's missing. */
+function herdrOpen() {
+  const path = Bun.which("herdr-open", { PATH: process.env.PATH ?? "" });
+  if (!path) throw new Error("herdr-open isn't on PATH: it comes with the herdr loadout");
+  return path;
+}
+
+/** Shows a worktree as a Herdr space (herdr-open worktree), shown unless `background`. */
+function showInHerdr(path: string, { config, agent, background }: { config?: string; agent?: string; background: boolean }) {
+  const args = ["worktree", path, ...(config ? ["--config", config] : []), ...(agent ? ["--agent", agent] : []), ...(background ? [] : ["--select"])];
+  return Bun.spawnSync([herdrOpen(), ...args], { env: process.env, stdin: "ignore", stdout: "ignore", stderr: "inherit" }).exitCode;
+}
+
+/**
+ * `workmux open <name>` in a Herdr terminal: the worktree's space, made if it
+ * isn't open and shown (never rebuilt: its tabs may hold work). Herdr has no
+ * counterpart for the rest of open's flags (--continue, --new, several names),
+ * so any of them is an error that names it, not a quiet drop.
+ */
+async function openInHerdr(workmux: string, args: string[]) {
+  let name: string | undefined;
+  let config: string | undefined;
+  let background = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === "-b" || arg === "--background") background = true;
+    else if (arg === "--config") config = args[++i];
+    else if (arg.startsWith("-")) throw new Error(`workmux open ${arg} has no Herdr counterpart: only a worktree name, --config and --background do`);
+    else if (name) throw new Error(`workmux open ${name} ${arg}: Herdr opens one worktree at a time`);
+    else name = arg;
+  }
+  if (!name) throw new Error("workmux open in Herdr needs a worktree name");
+  if (args.includes("--config") && !config) throw new Error("--config needs a file");
+  const found = Bun.spawnSync([workmux, "path", name], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+  if (found.exitCode !== 0) throw new Error(found.stderr.toString().trim() || `workmux path ${name} failed`);
+  return showInHerdr(found.stdout.toString().trim(), { config, background });
+}
 
 // workmux finds a project's .workmux.yaml by walking up from the cwd, so it
 // only sees a worktree's own file from inside that worktree. From a folder
@@ -38,26 +87,61 @@ async function open(workmux: string, args: string[]) {
   return workmuxOpen([...configArgs, ...args]);
 }
 
-async function add(workmux: string, args: string[]) {
-  if (inMux()) return onTerminal([workmux, "add", "-s", ...args]);
-  // gum runs its arguments as a program: workmux by its path. #gum drops the
-  // terminal's answers to gum's exit-time queries, which would otherwise be
-  // typed into the new session.
+/**
+ * `workmux add --headless --json` under a gum spinner: the worktree made with
+ * its file operations and hooks, no multiplexer needed. Its receipt's handle
+ * and path (when it has one), or the exit status to return. gum runs its arguments as a
+ * program: workmux by its path. #gum drops the terminal's answers to gum's
+ * exit-time queries, which would otherwise be typed into the new session.
+ */
+async function headless(workmux: string, args: string[]): Promise<{ handle: string; path?: string } | number> {
   const made = await gum(["spin", "--title", "Creating worktree...", "--show-error", "--", workmux, "add", "--headless", "--json", ...args], {
     capture: true,
   });
   if (made.code !== 0) return made.code;
-  let handle: unknown;
+  let receipt: { handle?: unknown; worktree_path?: unknown } = {};
   try {
-    handle = JSON.parse(made.out).handle;
+    receipt = JSON.parse(made.out);
   } catch {
     // Not JSON: no handle.
   }
+  const { handle, worktree_path: path } = receipt;
   if (typeof handle !== "string" || !handle) {
     process.stderr.write(`workmux: couldn't determine the created worktree's handle from: ${made.out}\n`);
     return 1;
   }
-  return workmuxOpen([handle]);
+  return { handle, path: typeof path === "string" && path ? path : undefined };
+}
+
+async function add(workmux: string, args: string[]) {
+  if (inMux()) return onTerminal([workmux, "add", "-s", ...args]);
+  const made = await headless(workmux, args);
+  if (typeof made === "number") return made;
+  return workmuxOpen([made.handle]);
+}
+
+/**
+ * `workmux add` in a Herdr terminal: the worktree made headless, then shown as
+ * a space. -a/--agent (one) is the command `<agent>` stands for in the layout,
+ * and -b/--background leaves the space unshown; neither goes to the headless
+ * add, which takes no agent or mux options. Everything else is workmux's.
+ */
+async function addInHerdr(workmux: string, args: string[]) {
+  const rest: string[] = [];
+  let agent: string | undefined;
+  let background = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === "-a" || arg === "--agent") {
+      agent = args[++i];
+      if (!agent) throw new Error(`${arg} needs an agent`);
+    } else if (arg === "-b" || arg === "--background") background = true;
+    else rest.push(arg);
+  }
+  const made = await headless(workmux, rest);
+  if (typeof made === "number") return made;
+  if (!made.path) throw new Error(`workmux's receipt for '${made.handle}' has no worktree_path`);
+  return showInHerdr(made.path, { agent, background });
 }
 
 /**
@@ -103,8 +187,13 @@ if (import.meta.main) {
     process.stderr.write("workmux-run: workmux isn't on PATH\n");
     process.exit(1);
   }
-  if (sub === "open") process.exit(await open(workmux, args));
-  if (sub === "add") process.exit(await add(workmux, args));
+  try {
+    if (sub === "open") process.exit(await (inHerdr() ? openInHerdr(workmux, args) : open(workmux, args)));
+    if (sub === "add") process.exit(await (inHerdr() ? addInHerdr(workmux, args) : add(workmux, args)));
+  } catch (error) {
+    process.stderr.write(`workmux-run: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
   if (sub === "remove" || sub === "rm" || sub === "merge") process.exit(await remove(workmux, sub, args));
   process.stderr.write("usage: workmux-run open|add|remove|rm|merge [args]\n");
   process.exit(2);
