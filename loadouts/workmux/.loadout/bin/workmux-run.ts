@@ -1,5 +1,7 @@
 // workmux-run open|add [args]: `workmux open` and `workmux add` as the shell's
 // workmux() (workmux.plugin.zsh) runs them, with the real workmux.
+// workmux-run remove|rm|merge [args]: the same, in a Herdr terminal, where a
+// removed worktree's space has to be closed too (see `remove` below).
 //
 // In tmux or a Rex terminal, `open` and `add` only need -s. Anywhere else the
 // backend is tmux, and `workmux add`/`open` both refuse session mode outside it
@@ -9,6 +11,8 @@
 // - add: outside both, do the slow part (checkout, hooks, file ops) headless
 //   under a gum spinner first -- headless needs no backend at all, sidestepping
 //   the error entirely -- then open it the same way.
+import { existsSync } from "node:fs";
+import { basename } from "node:path";
 import { gum } from "#gum";
 import { run as onTerminal } from "#terminal";
 import { workmuxOpen } from "#tmux/session";
@@ -56,6 +60,42 @@ async function add(workmux: string, args: string[]) {
   return workmuxOpen([handle]);
 }
 
+/**
+ * `workmux remove|rm|merge` in a Herdr terminal. workmux closes a removed
+ * worktree's tmux window or session itself, but knows nothing of Herdr, so the
+ * spaces are closed here: the project's worktrees are listed before, and each
+ * one gone afterwards has its space closed (herdr-open close --if-open, by the
+ * label "<project> <worktree>": git can't name a worktree that's gone). A
+ * worktree that is kept (merge_keep) keeps its space. Calls that don't come
+ * through the shell's workmux() (Neovim tasks) close nothing.
+ */
+async function remove(workmux: string, sub: string, args: string[]) {
+  const listed = Bun.spawnSync([workmux, "list", "--json"], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "ignore" });
+  let before: { project: string; path: string }[] = [];
+  try {
+    if (listed.exitCode === 0) {
+      before = (JSON.parse(listed.stdout.toString()) as { project?: string; path?: string; is_main?: boolean }[])
+        .filter((w) => !w.is_main && typeof w.project === "string" && typeof w.path === "string")
+        .map((w) => ({ project: w.project!, path: w.path! }));
+    }
+  } catch {
+    // Not JSON: nothing to close; the command says what's wrong itself.
+  }
+  const code = await onTerminal([workmux, sub, ...args]);
+  const gone = before.filter((w) => !existsSync(w.path));
+  if (gone.length === 0) return code;
+  const herdrOpen = Bun.which("herdr-open", { PATH: process.env.PATH ?? "" });
+  if (!herdrOpen) {
+    process.stderr.write("workmux-run: herdr-open isn't on PATH: the removed worktrees' Herdr spaces stay open\n");
+    return code || 1;
+  }
+  for (const w of gone) {
+    const closed = Bun.spawnSync([herdrOpen, "close", "--label", `${w.project} ${basename(w.path)}`, "--if-open"], { env: process.env, stdin: "ignore", stdout: "ignore", stderr: "inherit" });
+    if (closed.exitCode !== 0) return code || closed.exitCode;
+  }
+  return code;
+}
+
 if (import.meta.main) {
   const [sub, ...args] = process.argv.slice(2);
   const workmux = Bun.which("workmux", { PATH: process.env.PATH ?? "" });
@@ -65,6 +105,7 @@ if (import.meta.main) {
   }
   if (sub === "open") process.exit(await open(workmux, args));
   if (sub === "add") process.exit(await add(workmux, args));
-  process.stderr.write("usage: workmux-run open|add [args]\n");
+  if (sub === "remove" || sub === "rm" || sub === "merge") process.exit(await remove(workmux, sub, args));
+  process.stderr.write("usage: workmux-run open|add|remove|rm|merge [args]\n");
   process.exit(2);
 }

@@ -8,47 +8,66 @@
 //       prints its id. The tabs come from the worktree's .workmux.yaml, or from
 //       --config's file (a layout kept at the repo's root, as workmux --config
 //       takes one). --agent is what `<agent>` stands for in the file.
-//   herdr-open close <path>
-//       closes the worktree's space and ends its terminals
+//   herdr-open close (<path> | --label <name>) [--if-open]
+//       closes the worktree's space and ends its terminals. --label names the
+//       space itself ("<project> <worktree>"), for a worktree that's already
+//       gone, whose path git can no longer turn into a name. --if-open makes a
+//       space that isn't open, or Herdr's window being closed, no error.
 //
 // Each tab is one terminal: a window with several panes is an error.
 import { closeSpace, newSpace, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
 
 const HOME = process.env.HOME!;
 
-const USAGE = "usage: herdr-open worktree <path> [--config <file>] [--agent <command>] [--select] | close <path>";
+const USAGE = "usage: herdr-open worktree <path> [--config <file>] [--agent <command>] [--select] | close (<path> | --label <name>) [--if-open]";
 
 /** The path and options after the subcommand; throws the usage on anything else. */
 function parse(args: string[]) {
   const rest: string[] = [];
   let agent: string | undefined;
   let config: string | undefined;
+  let label: string | undefined;
   let show = false;
+  let ifOpen = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "--select") show = true;
-    else if (arg === "--agent" || arg === "--config") {
+    else if (arg === "--if-open") ifOpen = true;
+    else if (arg === "--agent" || arg === "--config" || arg === "--label") {
       const value = args[++i];
       if (!value) throw new Error(USAGE);
       if (arg === "--agent") agent = value;
-      else config = value;
+      else if (arg === "--config") config = value;
+      else label = value;
     } else if (arg.startsWith("--")) throw new Error(USAGE);
     else rest.push(arg);
   }
-  if (rest.length !== 1) throw new Error(USAGE);
-  return { path: rest[0]!.replace(/\/+$/, ""), agent, config, show };
+  // close takes a path or a --label, a worktree one path.
+  if (rest.length > 1 || (rest.length === 0 && !label) || (rest.length === 1 && label)) throw new Error(USAGE);
+  return { path: rest[0]?.replace(/\/+$/, ""), agent, config, show, label, ifOpen };
+}
+
+/** Closes the space called `label`. With `ifOpen`, one that isn't open, or no Herdr window, is quietly nothing to do. */
+function close(label: string, ifOpen: boolean) {
+  let open: string | undefined;
+  try {
+    open = spaceNamed(label);
+  } catch (error) {
+    if (!ifOpen) throw error;
+    return 0;
+  }
+  if (open) closeSpace(open);
+  else if (!ifOpen) console.warn(`herdr-open: '${label}' isn't open`);
+  return 0;
 }
 
 async function main(sub: string | undefined, args: string[]) {
   if (sub !== "worktree" && sub !== "close") throw new Error(USAGE);
-  const { path, agent, config, show } = parse(args);
+  const { path, agent, config, show, label: named, ifOpen } = parse(args);
+  if (sub === "close") return close(named ?? spaceLabel(path!), ifOpen);
+  if (named || ifOpen || !path) throw new Error(USAGE);
   const label = spaceLabel(path);
   const open = spaceNamed(label);
-  if (sub === "close") {
-    if (open) closeSpace(open);
-    else console.warn(`herdr-open: '${label}' isn't open`);
-    return 0;
-  }
   if (open) {
     // Already there: shown only on request, never rebuilt (its tabs may hold work).
     if (show) {

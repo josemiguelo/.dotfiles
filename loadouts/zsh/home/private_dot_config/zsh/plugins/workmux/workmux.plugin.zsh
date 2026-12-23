@@ -45,7 +45,13 @@ workmux() {
   # back to its default even under `trap ''`). macOS's server spares it, and has
   # no setsid.
   remove | rm | merge)
-    if [[ -z "$TMUX" && -n "$REX_BLOCK" && "$OSTYPE" == linux* ]]; then
+    # In a Herdr terminal workmux-run also closes the removed worktrees'
+    # spaces (workmux knows nothing of Herdr). mux-which is the herdr
+    # loadout's: where it's missing, or the terminal isn't Herdr, nothing
+    # changes. It runs the same workmux, in this terminal's foreground.
+    if [[ -x "$HOME/.local/bin/mux-which" && "$("$HOME/.local/bin/mux-which" 2>/dev/null)" == herdr ]]; then
+      "$HOME/.local/bin/workmux-run" "$@"
+    elif [[ -z "$TMUX" && -n "$REX_BLOCK" && "$OSTYPE" == linux* ]]; then
       env --ignore-signal=INT --ignore-signal=QUIT --ignore-signal=TSTP \
         setsid -w "$(whence -p workmux)" "$@"
     else

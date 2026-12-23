@@ -5,6 +5,8 @@
 // throwaway session only logged), so this never touches your real worktrees
 // or tmux state. Uses the real `gum`: it's just a spinner around a command,
 // safe to exercise for real.
+// Also remove|rm|merge, the Herdr terminal's: a fake herdr-open logs what it's
+// asked to close.
 // Run: loadout bun test tests/workmux-run.test.ts
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
@@ -14,6 +16,8 @@ import { command } from "./command-fixture.ts";
 const f = fixture();
 const WORKMUX_LOG = `${f.work}/workmux.log`;
 const WT_DIR = `${f.work}/all_worktrees`;
+const HERDR_LOG = `${f.work}/herdr-open.log`;
+const LIST = `${f.work}/workmux-list.json`;
 
 const cat = (file: string) => {
   try {
@@ -44,8 +48,11 @@ case "$*" in
 *--headless*)
   if [ -n "$WORKMUX_FAIL" ]; then echo "simulated headless failure" >&2; exit 1; fi
   echo "{\\"handle\\":\\"\${WORKMUX_HANDLE:-fake-handle}\\"}" ;;
+"list --json") if [ -n "$WORKMUX_LIST_FAIL" ]; then exit 1; fi; cat "${LIST}" ;;
+remove*|rm*|merge*) [ -n "$WM_GONE" ] && /bin/rm -rf $WM_GONE; exit "\${WORKMUX_EXIT:-0}" ;;
 esac`,
   );
+  f.fake("herdr-open", `echo "$*" >> "${HERDR_LOG}"; exit "\${HERDR_OPEN_EXIT:-0}"`);
   mkdirSync(`${WT_DIR}/wm-cfg`, { recursive: true });
   mkdirSync(`${WT_DIR}/wm-plain`);
   writeFileSync(`${WT_DIR}/wm-cfg/.workmux.yaml`, "");
@@ -53,6 +60,7 @@ esac`,
 afterAll(() => f.cleanup());
 beforeEach(() => {
   writeFileSync(WORKMUX_LOG, "");
+  writeFileSync(HERDR_LOG, "");
   f.resetCalls();
 });
 
@@ -141,6 +149,51 @@ describe("open and add, in a Rex terminal", () => {
     run({ REX_BLOCK: "block:1" }, ["add", "some-branch"]);
     expect(cat(WORKMUX_LOG)).toBe("add -s some-branch");
     expect(opened()).toBe("");
+  });
+});
+
+describe("remove and merge, in a Herdr terminal", () => {
+  const entry = (handle: string, main = false) => ({ project: "proj", handle, path: `${WT_DIR}/${handle}`, is_main: main });
+  const list = (...handles: string[]) => writeFileSync(LIST, JSON.stringify([entry("main", true), ...handles.map((h) => entry(h))]));
+  beforeEach(() => {
+    for (const h of ["rm-a", "rm-b"]) mkdirSync(`${WT_DIR}/${h}`, { recursive: true });
+    list("rm-a", "rm-b");
+  });
+
+  test("a removed worktree's space is closed, by its label, and no other", () => {
+    expect(run({ WM_GONE: `${WT_DIR}/rm-a` }, ["remove", "rm-a"])).toBe(0);
+    expect(cat(WORKMUX_LOG)).toBe("list --json\nremove rm-a");
+    expect(cat(HERDR_LOG)).toBe("close --label proj rm-a --if-open");
+  });
+  test("rm and merge too, with their args as they are; the main worktree is never closed", () => {
+    expect(run({ WM_GONE: `${WT_DIR}/rm-a ${WT_DIR}/rm-b` }, ["rm", "rm-a", "rm-b", "-f"])).toBe(0);
+    expect(cat(WORKMUX_LOG)).toContain("rm rm-a rm-b -f");
+    expect(cat(HERDR_LOG)).toBe("close --label proj rm-a --if-open\nclose --label proj rm-b --if-open");
+    mkdirSync(`${WT_DIR}/rm-a`);
+    mkdirSync(`${WT_DIR}/rm-b`);
+    writeFileSync(HERDR_LOG, "");
+    expect(run({ WM_GONE: `${WT_DIR}/rm-b` }, ["merge", "rm-b", "--into", "main"])).toBe(0);
+    expect(cat(HERDR_LOG)).toBe("close --label proj rm-b --if-open");
+  });
+  test("a worktree workmux keeps (merge_keep) keeps its space", () => {
+    expect(run({}, ["merge", "rm-a"])).toBe(0);
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("workmux failing with the worktree still there: its exit status, nothing closed", () => {
+    expect(run({ WORKMUX_EXIT: "3" }, ["remove", "rm-a"])).toBe(3);
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("workmux failing after removing one: its status, and that one is closed", () => {
+    expect(run({ WM_GONE: `${WT_DIR}/rm-a`, WORKMUX_EXIT: "3" }, ["remove", "rm-a", "rm-b"])).toBe(3);
+    expect(cat(HERDR_LOG)).toBe("close --label proj rm-a --if-open");
+  });
+  test("no list (not in a project): workmux still runs, its status, nothing closed", () => {
+    expect(run({ WORKMUX_LIST_FAIL: "1", WORKMUX_EXIT: "1" }, ["remove", "x"])).toBe(1);
+    expect(cat(WORKMUX_LOG)).toBe("list --json\nremove x");
+    expect(cat(HERDR_LOG)).toBe("");
+  });
+  test("herdr-open failing: that status when workmux succeeded", () => {
+    expect(run({ WM_GONE: `${WT_DIR}/rm-a`, HERDR_OPEN_EXIT: "1" }, ["remove", "rm-a"])).toBe(1);
   });
 });
 

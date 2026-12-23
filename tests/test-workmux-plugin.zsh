@@ -167,6 +167,41 @@ shell's session" "remove outside Rex: the shell's session"
 ignores 2 && bad "remove outside Rex: Ctrl-C still reaches it (SigIgn $(cat "$WORK/sigign"))" \
   || ok "remove outside Rex: Ctrl-C still reaches it"
 
+### remove and merge in a Herdr terminal: workmux-run closes the spaces ###
+# mux-which (the herdr loadout's, found via $HOME) says which multiplexer the
+# terminal is in; only "herdr" sends them through workmux-run.
+echo "remove and merge in a Herdr terminal"
+
+cat > "$FIXTURE_HOME/.local/bin/mux-which" <<'MUXEOF'
+#!/usr/bin/env bash
+[[ -n "${FAKE_MUX:-}" ]] || exit 1
+echo "$FAKE_MUX"
+MUXEOF
+chmod +x "$FIXTURE_HOME/.local/bin/mux-which"
+
+for sub in remove rm merge; do
+  : > "$WORKMUX_LOG"
+  : > "$RUN_LOG"
+  FAKE_MUX=herdr run "" $sub wm-a --force </dev/null >/dev/null 2>&1
+  eq "$(cat "$RUN_LOG")" "$sub wm-a --force" "$sub in Herdr: workmux-run gets it all, unchanged"
+  eq "$(cat "$WORKMUX_LOG")" "" "$sub in Herdr: the shell doesn't call workmux itself"
+done
+
+for mux in tmux rex ""; do
+  : > "$WORKMUX_LOG"
+  : > "$RUN_LOG"
+  FAKE_MUX=$mux run "" remove wm-a </dev/null >/dev/null 2>&1
+  eq "$(cat "$RUN_LOG")" "" "remove with mux-which saying '$mux': not through workmux-run"
+  contains "$(cat "$WORKMUX_LOG")" "remove wm-a" "remove with mux-which saying '$mux': workmux, as before"
+done
+
+rm "$FIXTURE_HOME/.local/bin/mux-which"
+: > "$WORKMUX_LOG"
+: > "$RUN_LOG"
+FAKE_MUX=herdr run "" remove wm-a </dev/null >/dev/null 2>&1
+eq "$(cat "$RUN_LOG")" "" "no mux-which (no herdr loadout): not through workmux-run"
+contains "$(cat "$WORKMUX_LOG")" "remove wm-a" "no mux-which: workmux, as before"
+
 echo
 echo "$pass passed, $fail failed"
 [[ "$fail" -eq 0 ]]

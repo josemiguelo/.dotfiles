@@ -205,8 +205,34 @@ describe("herdr-open close", () => {
   });
 });
 
+describe("herdr-open close --label and --if-open", () => {
+  test("--label names the space itself, with no git needed for it", () => {
+    writeFileSync(`${WORK}/ls.json`, space("gone feat", "sp9"));
+    expect(run("close", "--label", "gone feat")).toBe(0);
+    expect(log().split("\n").pop()).toBe("herdr-app [do] [space.close] [--id] [sp9] [--confirmed] [true]");
+  });
+  test("a space that isn't open: --if-open is quiet, plain close warns", () => {
+    expect(run("close", "--label", "gone feat", "--if-open")).toBe(0);
+    expect(err).toBe("");
+    expect(run("close", "--label", "gone feat")).toBe(0);
+    expect(err).toContain("'gone feat' isn't open");
+  });
+  test("--if-open with Herdr's window closed is no error, without it is", () => {
+    writeFileSync(`${WORK}/no-window`, "");
+    expect(run("close", "--label", "gone feat", "--if-open")).toBe(0);
+    expect(err).toBe("");
+    expect(run("close", "--label", "gone feat")).toBe(1);
+    expect(err).toContain("is Herdr's window open?");
+  });
+  test("--if-open still closes an open one", () => {
+    writeFileSync(`${WORK}/ls.json`, space("proj feat", "sp7"));
+    expect(run("close", WT, "--if-open")).toBe(0);
+    expect(log().split("\n").pop()).toBe("herdr-app [do] [space.close] [--id] [sp7] [--confirmed] [true]");
+  });
+});
+
 describe("usage", () => {
-  test.each([[[]], [["worktree"]], [["open", "x"]], [["worktree", "a", "b"]], [["worktree", WT, "--bogus"]], [["worktree", WT, "--agent"]], [["worktree", WT, "--config"]]])("%j", (args) => {
+  test.each([[[]], [["worktree"]], [["open", "x"]], [["worktree", "a", "b"]], [["worktree", WT, "--bogus"]], [["worktree", WT, "--agent"]], [["worktree", WT, "--config"]], [["close"]], [["close", WT, "--label", "x"]], [["close", "--label"]], [["worktree", WT, "--if-open"]], [["worktree", "--label", "x"]]])("%j", (args) => {
     expect(run(...args)).toBe(1);
     expect(err).toContain("usage: herdr-open");
   });
