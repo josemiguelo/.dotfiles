@@ -90,7 +90,7 @@ export function agentOf(config: string | undefined): string | undefined {
   return str(agent);
 }
 
-type Space = { id: string; name: string; tabs: { id: string; name: string }[] };
+export type Space = { id: string; name: string; folder?: string; tabs: { id: string; name: string }[] };
 
 /** herdr-app by its path, or an error saying where it's expected. */
 function herdrApp(): string {
@@ -158,6 +158,21 @@ export function newSpace(name: string, folder: string, tabs: Tab[], select: bool
     ids.push(id);
   }
   return { space, focused: ids[Math.max(0, tabs.findIndex((t) => t.focus))]! };
+}
+
+/**
+ * One more tab in the space, last, shown only when `show`: a terminal in
+ * `folder` running `command` (a shell without one). A tab already called
+ * `name` there is an error, not a second one. Returns the tab's id.
+ */
+export function newTab(space: string, name: string, folder: string, command: string | undefined, show: boolean): string {
+  const found = spaces().find((s) => s.id === space);
+  if (!found) throw new Error(`no Herdr space ${space}`);
+  if (found.tabs.some((t) => t.name === name)) throw new Error(`'${found.name}' already has a tab named '${name}'`);
+  const id = run("tab.new", { space, name, folder, argv: argvOf(command), focus: show })?.tab;
+  if (typeof id !== "string") throw new Error("herdr-app do tab.new gave no tab id");
+  if (show) select(space, id);
+  return id;
 }
 
 /** Shows the space and one of its tabs. */

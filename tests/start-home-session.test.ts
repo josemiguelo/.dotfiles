@@ -96,13 +96,39 @@ case "$1 $2" in
 esac
 `,
   );
+  // herdr-app: `ls` answers $WORK/herdr-ls (JSON), `do space.new` an id, anything
+  // else {"ok":true}; all of them fail when $WORK/no-window exists. hc: `ls --json`
+  // answers $WORK/hc-ls, `get` a pid, `send` is logged. ps: claude is a child of
+  // that pid when $WORK/claude exists.
+  exe(
+    `${BIN}/herdr-app`,
+    `#!/bin/sh
+echo "herdr-app $*" >> ${WORK}/log
+[ -e ${WORK}/no-window ] && { echo "no Herdr window" >&2; exit 1; }
+case "$1" in
+ls) cat ${WORK}/herdr-ls 2>/dev/null || echo '{"spaces":[]}' ;;
+do) case "$2" in space.new) echo '{"space":"sp1","tab":"tb1"}' ;; *) echo '{"ok":true}' ;; esac ;;
+esac
+`,
+  );
+  exe(
+    `${BIN}/hc`,
+    `#!/bin/sh
+echo "hc $*" >> ${WORK}/log
+case "$1" in
+ls) cat ${WORK}/hc-ls 2>/dev/null || echo '{"terminals":[]}' ;;
+get) echo '{"pid":4321}' ;;
+esac
+`,
+  );
+  exe(`${BIN}/ps`, `#!/bin/sh\necho "4321 1 /bin/zsh"\n[ -e ${WORK}/claude ] && echo "4400 4321 /usr/local/bin/claude"\nexit 0\n`);
   // pgrep: claude runs under the agent window's process when $WORK/claude exists.
   exe(`${BIN}/pgrep`, `#!/bin/sh\n[ -e ${WORK}/claude ]\n`);
 });
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
 function reset() {
-  for (const f of ["log", "sent", "open", "labels", "claude", "no-remote", "tmux-session", "no-server"]) rmSync(`${WORK}/${f}`, { force: true });
+  for (const f of ["log", "sent", "open", "labels", "claude", "no-remote", "tmux-session", "no-server", "herdr-ls", "hc-ls", "no-window"]) rmSync(`${WORK}/${f}`, { force: true });
   rmSync(STATE, { recursive: true, force: true });
   if (existsSync(`${WORK}/origin-away`)) renameSync(`${WORK}/origin-away`, ORIGIN);
   for (const line of git("-C", BARE, "worktree", "list", "--porcelain").split("\n")) {
@@ -117,10 +143,12 @@ function reset() {
 const clearLog = () => touch(`${WORK}/log`);
 
 let out = "";
+/** More of the launcher's environment (the Herdr terminal's marker), for the next launches. */
+let extraEnv: Record<string, string> = {};
 /** The launcher in a fresh process, $TMUX and $REX_BLOCK as given, its stdout and stderr in `out`; its exit code. */
 function launch(launcher: string, tmux: string, rex: string, ...args: string[]) {
   const p = Bun.spawnSync(command("claude", launcher, ...args), {
-    env: { HOME: H, PATH, TMUX: tmux, REX_BLOCK: rex, SHELL: "/bin/zsh" },
+    env: { HOME: H, PATH, TMUX: tmux, REX_BLOCK: rex, SHELL: "/bin/zsh", ...extraEnv },
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -527,5 +555,107 @@ describe("a second home: start-t2-change", () => {
     run("", "", "t2-topic");
     expect(out).toContain("start-dotfiles-change: a tmux session named 't2-topic' is open, not in its loadout-hq worktree");
     rmSync(`${WORK}/tmux-session`);
+  });
+});
+
+describe("herdr: a Herdr terminal", () => {
+  const space = (folder: string, name = "my-change") =>
+    JSON.stringify({ spaces: [{ id: "sp5", name, folder, tabs: [{ id: "tb5", name: "agent" }] }] });
+  const herdr = (...args: string[]) => {
+    extraEnv = { HC_TERMINAL_ID: "t1" };
+    try {
+      return run("", "", ...args);
+    } finally {
+      extraEnv = {};
+    }
+  };
+
+  test("a new session: its worktree, then a space named for it with an agent tab running claude, shown; no tmux or Rex", () => {
+    reset();
+    expect(herdr("my-change")).toBe(0);
+    expect(existsSync(HQ)).toBe(true);
+    expect(log()).toContain(`herdr-app do space.new --name my-change --folder ${HQ} --tab agent --argv`);
+    expect(log()).toContain('LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=herdr claude --name my-change; exec /bin/zsh');
+    expect(log()).toContain("herdr-app do space.select --id sp1");
+    expect(log()).toContain("herdr-app do tab.select --id tb1");
+    expect(log()).not.toContain("tmux ");
+    expect(log()).not.toContain("rex ");
+  });
+  test("the second time the conversation is resumed, and the -p prompt goes through a file", () => {
+    reset();
+    herdr("my-change");
+    rmSync(`${WORK}/herdr-ls`, { force: true });
+    clearLog();
+    herdr("-p", "do the thing", "my-change");
+    expect(log()).toContain("claude --resume my-change");
+    expect(log()).toContain("my-change.prompt)");
+    expect(readFileSync(`${STATE}/my-change.prompt`, "utf8")).toBe("do the thing\n");
+  });
+  test("an open session: shown again, no second space or worktree work", () => {
+    reset();
+    herdr("my-change");
+    writeFileSync(`${WORK}/herdr-ls`, space(HQ));
+    clearLog();
+    expect(herdr("my-change")).toBe(0);
+    expect(log()).not.toContain("space.new");
+    expect(log()).not.toContain("fetch");
+    expect(log()).toContain("herdr-app do space.select --id sp5");
+    expect(log()).toContain("herdr-app do tab.select --id tb5");
+  });
+  test("an open session, with -p: pasted into its terminal while claude runs there", () => {
+    reset();
+    herdr("my-change");
+    writeFileSync(`${WORK}/herdr-ls`, space(HQ));
+    writeFileSync(`${WORK}/hc-ls`, JSON.stringify({ terminals: [{ address: "t9", where: "my-change / agent" }] }));
+    touch(`${WORK}/claude`);
+    clearLog();
+    expect(herdr("-p", "more work", "my-change")).toBe(0);
+    expect(log()).toContain("hc get t9");
+    expect(log()).toContain("hc send t9 more work");
+  });
+  test("an open session, with -p, claude not running: warned, nothing pasted", () => {
+    reset();
+    herdr("my-change");
+    writeFileSync(`${WORK}/herdr-ls`, space(HQ));
+    writeFileSync(`${WORK}/hc-ls`, JSON.stringify({ terminals: [{ address: "t9", where: "my-change / agent" }] }));
+    clearLog();
+    expect(herdr("-p", "more work", "my-change")).toBe(0);
+    expect(out).toContain("claude isn't running in my-change's agent tab -- prompt not sent");
+    expect(log()).not.toContain("hc send");
+  });
+  test("a space of that name in another folder: refused", () => {
+    reset();
+    writeFileSync(`${WORK}/herdr-ls`, space("/elsewhere"));
+    expect(herdr("my-change")).toBe(1);
+    expect(out).toContain("a Herdr space named 'my-change' is open, not in its loadout-hq worktree");
+    expect(log()).not.toContain("space.new");
+  });
+  test("no Herdr window: an error, no worktree made", () => {
+    reset();
+    touch(`${WORK}/no-window`);
+    expect(herdr("my-change")).toBe(1);
+    expect(out).toContain("is Herdr's window open?");
+    expect(existsSync(HQ)).toBe(false);
+  });
+  test("tmux inside a Herdr terminal is tmux's: the session opens in tmux", () => {
+    reset();
+    extraEnv = { HC_TERMINAL_ID: "t1" };
+    try {
+      expect(run("fake", "", "my-change")).toBe(0);
+    } finally {
+      extraEnv = {};
+    }
+    expect(log()).toContain("tmux new-session -d -s my-change");
+    expect(log()).not.toContain("herdr-app");
+  });
+  test("--list says a session open as a space is open, and --drop refuses it", () => {
+    reset();
+    herdr("my-change");
+    writeFileSync(`${WORK}/herdr-ls`, space(HQ));
+    herdr("--list");
+    expect(out).toMatch(/my-change\s+open/);
+    expect(herdr("--drop", "my-change")).toBe(1);
+    expect(out).toContain("'my-change' is open");
+    expect(existsSync(HQ)).toBe(true);
   });
 });

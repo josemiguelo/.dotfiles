@@ -192,6 +192,42 @@ describe("herdr-open worktree", () => {
   });
 });
 
+describe("herdr-open tab", () => {
+  const tab = (...extra: string[]) => run("tab", "--space", "my-change", "--name", "hq feat", "--folder", WT, ...extra);
+  test("one more tab in the named space, in the folder, running the command; not shown", () => {
+    writeFileSync(`${WORK}/ls.json`, space("my-change", "sp7"));
+    expect(tab("--command", "nvim -c G; exec zsh")).toBe(0);
+    expect(out).toBe("tb1\n");
+    expect(log().split("\n").pop()).toBe(
+      `herdr-app [do] [tab.new] [--space] [sp7] [--name] [hq feat] [--folder] [${WT}] [--argv] [["zsh","-c","nvim -c G; exec zsh"]] [--focus] [false]`,
+    );
+  });
+  test("without a command: a shell; --select shows it", () => {
+    writeFileSync(`${WORK}/ls.json`, space("my-change", "sp7"));
+    expect(tab("--select")).toBe(0);
+    expect(log()).not.toContain("--argv");
+    expect(log()).toContain(`[tab.new] [--space] [sp7] [--name] [hq feat] [--folder] [${WT}] [--focus] [true]`);
+    expect(log()).toContain("[space.select] [--id] [sp7]");
+    expect(log()).toContain("[tab.select] [--id] [tb1]");
+  });
+  test("a space that isn't open is an error", () => {
+    expect(tab()).toBe(1);
+    expect(err).toContain("'my-change' isn't open");
+  });
+  test("a tab of that name already there is an error, and nothing is made", () => {
+    writeFileSync(`${WORK}/ls.json`, JSON.stringify({ spaces: [{ id: "sp7", name: "my-change", tabs: [{ id: "tb9", name: "hq feat" }] }] }));
+    expect(tab()).toBe(1);
+    expect(err).toContain("already has a tab named 'hq feat'");
+    expect(log()).not.toContain("tab.new");
+  });
+  test("missing or repeated options are the usage", () => {
+    expect(run("tab", "--space", "x", "--name", "y")).toBe(1);
+    expect(err).toContain("usage:");
+    expect(run("tab", "--space", "x", "--space", "y", "--name", "n", "--folder", WT)).toBe(1);
+    expect(run("tab", "--space", "x", "--name", "n", "--folder", WT, "--bogus")).toBe(1);
+  });
+});
+
 describe("herdr-open close", () => {
   test("closes the worktree's space", () => {
     writeFileSync(`${WORK}/ls.json`, space("proj feat", "sp7"));

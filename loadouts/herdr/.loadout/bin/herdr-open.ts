@@ -16,12 +16,44 @@
 //       gone, whose path git can no longer turn into a name. --if-open makes a
 //       space that isn't open, or Herdr's window being closed, no error.
 //
+//   herdr-open tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]
+//       one more tab in the space called <label>, running <command> in <dir>
+//       (a shell without one), and prints its id. A space that isn't open, or a
+//       tab of that name already there, is an error.
+//
 // Each tab is one terminal: a window with several panes is an error.
-import { agentOf, closeSpace, globalWorkmuxText, newSpace, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
+import { agentOf, closeSpace, globalWorkmuxText, newSpace, newTab, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
 
 const HOME = process.env.HOME!;
 
-const USAGE = "usage: herdr-open worktree <path> [--config <file>] [--agent <command>] [--select] | close (<path> | --label <name>) [--if-open]";
+const USAGE =
+  "usage: herdr-open worktree <path> [--config <file>] [--agent <command>] [--select] | close (<path> | --label <name>) [--if-open] | tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]";
+
+/** The options of `tab`; throws the usage on anything else. */
+function parseTab(args: string[]) {
+  const opts: Record<string, string> = {};
+  let show = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === "--select") show = true;
+    else if (arg === "--space" || arg === "--name" || arg === "--folder" || arg === "--command") {
+      const value = args[++i];
+      if (!value || arg.slice(2) in opts) throw new Error(USAGE);
+      opts[arg.slice(2)] = value;
+    } else throw new Error(USAGE);
+  }
+  if (!opts.space || !opts.name || !opts.folder) throw new Error(USAGE);
+  return { space: opts.space, name: opts.name, folder: opts.folder, command: opts.command, show };
+}
+
+/** One more tab in the space called `label`. */
+function tab(args: string[]) {
+  const { space, name, folder, command, show } = parseTab(args);
+  const id = spaceNamed(space);
+  if (!id) throw new Error(`'${space}' isn't open`);
+  console.log(newTab(id, name, folder, command, show));
+  return 0;
+}
 
 /** The path and options after the subcommand; throws the usage on anything else. */
 function parse(args: string[]) {
@@ -64,6 +96,7 @@ function close(label: string, ifOpen: boolean) {
 }
 
 async function main(sub: string | undefined, args: string[]) {
+  if (sub === "tab") return tab(args);
   if (sub !== "worktree" && sub !== "close") throw new Error(USAGE);
   const { path, agent, config, show, label: named, ifOpen } = parse(args);
   if (sub === "close") return close(named ?? spaceLabel(path!), ifOpen);

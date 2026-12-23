@@ -18,10 +18,12 @@
 // branch if only the branch is left), never fetched again. The branch tracks
 // nothing: a push names it. When the session changes the home repo, that
 // worktree is the feature's.
-// One window (a Rex tab), `agent`, running claude: a Rex session in a Rex
-// terminal that isn't running tmux, a tmux one anywhere else. claude gets
-// <prefix>_SESSION (the name) and <prefix>_MUX (tmux or rex), which the home's
-// AGENTS.md reads. Run again with the same name, it goes back to that session.
+// One window (a Rex or Herdr tab), `agent`, running claude: a Herdr space in a
+// Herdr terminal (#mux's rule), a Rex session in a Rex terminal that isn't
+// running tmux, a tmux one anywhere else. claude gets <prefix>_SESSION (the
+// name) and <prefix>_MUX (tmux, rex or herdr), which the home's AGENTS.md
+// reads. A Herdr session is a space named <name> in the worktree's folder; one
+// of that name in another folder is refused, as for tmux. Run again with the same name, it goes back to that session.
 // -p is claude's first message; for a session already open, it's pasted into
 // the agent window, only while claude is what runs there.
 //
@@ -51,6 +53,8 @@
 // name in another folder is refused, so names stay unique across homes.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gum } from "#gum";
+import { newSpace, select, spaceNamed, spaces } from "#herdr";
+import { resolveMux } from "#mux";
 import { ensureServer, goto } from "#tmux/session";
 
 /** Where a stream goes: 2 sends stdout to stderr. */
@@ -66,6 +70,15 @@ const quiet = (argv: string[]) => run(argv, { stdout: "ignore", stderr: "ignore"
 
 /** A word as sh reads it back: bare when it's safe, else single-quoted. */
 const shellQuote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`);
+
+/** Whether this terminal is a Herdr one by #mux's rule; one it can't classify isn't, and keeps the tmux and Rex paths. */
+function inHerdr() {
+  try {
+    return resolveMux() === "herdr";
+  } catch {
+    return false;
+  }
+}
 
 /** One home's sessions; see the header. Its methods return the exit status. */
 class Home {
@@ -285,9 +298,88 @@ class Home {
     return 0;
   }
 
-  // Its tmux session, or its Rex session as its state file names it, is open.
+  // The same for Herdr: its space's id, while Herdr's window is open and has one
+  // of that name; two of a name is an error (names aren't unique there).
+  herdrSpace(name: string) {
+    const id = spaceNamed(name);
+    return id ? spaces().find((s) => s.id === id)! : undefined;
+  }
+
+  // The space's agent terminal runs claude: one of its descendants is called that.
+  herdrRunsClaude(name: string) {
+    const terminals: { address?: string; where?: string }[] = this.herdrJson("ls", "--json")?.terminals ?? [];
+    const address = terminals.find((t) => t.where === `${name} / agent`)?.address;
+    const pid = address ? this.herdrJson("get", address)?.pid : undefined;
+    if (typeof pid !== "number") return undefined;
+    const ps = run(["ps", "-A", "-o", "pid=,ppid=,comm="], { stderr: "ignore" }).out.split("\n");
+    const rows = ps.map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter((m) => m !== null);
+    const todo = [pid];
+    for (let pid2 = todo.pop(); pid2 !== undefined; pid2 = todo.pop())
+      for (const [, child, parent, comm] of rows)
+        if (Number(parent) === pid2) {
+          if (comm!.split("/").pop() === "claude") return address;
+          todo.push(Number(child));
+        }
+    return undefined;
+  }
+
+  /** hc's JSON answer, undefined when it fails. */
+  herdrJson(...args: string[]): any {
+    const out = run(["hc", ...args], { stderr: "ignore" });
+    if (!out.ok) return undefined;
+    try {
+      return JSON.parse(out.out);
+    } catch {
+      return undefined;
+    }
+  }
+
+  // The session as a Herdr space, its one tab `agent` running claude in the
+  // worktree; an open one is shown again, with the prompt pasted when claude
+  // runs there.
+  startHerdr(name: string, prompt: string) {
+    let found;
+    try {
+      found = this.herdrSpace(name);
+    } catch (error) {
+      this.warn(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+    if (found) {
+      if (found.folder !== this.hq) {
+        this.warn(`a Herdr space named '${name}' is open, not in its ${this.home} worktree -- pick another name`);
+        return 1;
+      }
+      if (prompt) {
+        const address = this.herdrRunsClaude(name);
+        if (address) run(["hc", "send", address, prompt], { stdout: "ignore" });
+        else this.warn(`claude isn't running in ${name}'s agent tab -- prompt not sent`);
+      }
+      const tab = found.tabs.find((t) => t.name === "agent") ?? found.tabs[0];
+      if (tab) select(found.id, tab.id);
+      return 0;
+    }
+    if (!this.worktree(name)) return 1;
+    try {
+      const made = newSpace(name, this.hq, [{ name: "agent", command: this.agent(name, "herdr", prompt), focus: true }], true);
+      select(made.space, made.focused);
+    } catch (error) {
+      this.warn(error instanceof Error ? error.message : String(error));
+      return 1;
+    }
+    return 0;
+  }
+
+  // Its tmux session, its Rex session as its state file names it, or its Herdr
+  // space (when Herdr's window is open) is open.
   isOpen(name: string) {
-    return this.tmuxHas(name) || this.rexSession(name) !== undefined;
+    let herdr = false;
+    try {
+      herdr = this.herdrSpace(name) !== undefined;
+    } catch {
+      // No Herdr window, or two spaces of that name: nothing says it's open.
+    }
+    return this.tmuxHas(name) || this.rexSession(name) !== undefined || herdr;
   }
 
   // What --list and --drop report of a session: its commits origin lacks
@@ -373,6 +465,7 @@ class Home {
     }
     if (!this.check(name)) return 1;
     this.hq = `${this.bare}/all_worktrees/${name}`;
+    if (inHerdr()) return this.startHerdr(name, prompt);
     if (!process.env.TMUX && process.env.REX_BLOCK) {
       let session = this.rexSession(name);
       if (session === undefined) {
