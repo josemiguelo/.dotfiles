@@ -107,7 +107,7 @@ function list() {
 }
 
 /** s as one zsh word, as bash's printf %q quotes it. */
-function quote(s: string) {
+export function quote(s: string) {
   if (s === "") return "''";
   if (/[\x00-\x1f\x7f]/.test(s)) {
     const esc: Record<string, string> = { "\n": "\\n", "\t": "\\t", "\r": "\\r", "\\": "\\\\", "'": "\\'" };

@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Commands",
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 640, "height": 0.6 },
+  "palette": [{ "title": "Commands: the command palette's registry", "command": "mod.open", "args": { "name": "commands" }, "words": "registry run script session bootstrap" }]
+}

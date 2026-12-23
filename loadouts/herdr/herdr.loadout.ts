@@ -47,8 +47,8 @@ export const herdrSettings = script("herdr-settings", {
 });
 
 // The chords of the app's keys.json "global" section a machine adds, the rest left alone:
-// `herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch" } })`, for the scratch terminal and attach
-// mods (home/private_dot_config/herdr-app/mods). Needs Herdr to have started once, which writes keys.json.
+// `herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch" } })`, for the scratch terminal, attach and
+// commands mods (home/private_dot_config/herdr-app/mods). Needs Herdr to have started once, which writes keys.json.
 export const herdrKeys = script("herdr-keys", {
   description: "add chosen chords to the Herdr app's keys.json, keeping the rest",
   module: () => import("./.loadout/herdr-keys.ts"),
