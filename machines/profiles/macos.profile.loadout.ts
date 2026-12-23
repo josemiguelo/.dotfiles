@@ -83,7 +83,7 @@ export const macos = profile<Data>("macos", {
     setupGit,
     skillsRepo,
     claudeSettings,
-    herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch" } }),
+    herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch", "ctrl-cmd-a": "mod.open:attach" } }),
     herdrSettings({ telemetry: false, updates: "off", font: "FiraCode Nerd Font Mono", fontSize: 12 }),
     workmuxSetup,
     nvimPlugins,

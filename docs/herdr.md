@@ -29,6 +29,12 @@ A floating shell for each space: `cmd-shift-s` (or "Scratch terminal" in Herdr's
 - **A finished shell:** Herdr closes a window when its terminal ends, and `hc get` still returns finished terminals, so the mod reuses a shell only while it's `live`.
 - **The key:** `herdr-keys` (`loadouts/herdr/.loadout/herdr-keys.ts`) adds the chords a machine names to keys.json's `global` section, `herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch" } })`, and keeps every other chord: a keys.json with any edit stops getting Herdr's new default shortcuts. It refuses to make the file (one holding only these chords would replace all the defaults): Herdr writes it on first start. Only macOS binds it: Herdr's Linux defaults weren't checked for a free chord.
 
+## The attach picker
+
+The counterpart of tmux's attach picker (kitty's `ctrl+cmd+a`): the `attach` mod, from the palette ("Attach: spaces, worktrees, folders") or `ctrl-cmd-a` on macOS (the profile's `herdrKeys`). One filtered list in three sections: the open spaces (the shown one marked), the worktrees of the focused terminal's repo that have no space, and zoxide's folders (score 2 or more) that no space or worktree already is. Type to filter (every word must match the name or path), up/down to move, `ctrl-j`/`ctrl-k` to jump a section, enter to open, esc to close.
+
+The mod is only the dialog. `herdr-attach list [--cwd <dir>]` makes the entries as JSON and `herdr-attach open (space|worktree|dir) <value>` does what picking one means: shows a space; makes a worktree's space as `herdr-open worktree` does and shows it; shows the space named after a folder, or makes one with a shell in it. Worktree spaces are labelled `<project> <worktree>` like workmux's sessions, and a folder counts as open when a space is in it, whatever it's called. The key is macOS-only, like the scratch one: Omarchy opens the picker from the palette.
+
 ## loadout-hq sessions
 
 `start-dotfiles-change` (`#home-session`) opens a session in Herdr when `#mux` says the terminal is Herdr's (a terminal it can't classify, or tmux inside Herdr, keeps the tmux and Rex paths). The session is a space named after it, in the session's worktree of loadout-hq, with one tab, `agent`, running claude with `LOADOUT_HQ_MUX=herdr`; the conversation is named and resumed as in tmux. Run again with the same name, it shows the space again; `-p` pastes the prompt (`hc send`) only while claude runs in the agent tab. A space of that name in another folder is refused. `--list` and `--drop` count a space as an open session, so `--drop` refuses it.

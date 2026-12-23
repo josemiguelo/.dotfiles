@@ -90,7 +90,7 @@ export function agentOf(config: string | undefined): string | undefined {
   return str(agent);
 }
 
-export type Space = { id: string; name: string; folder?: string; tabs: { id: string; name: string }[] };
+export type Space = { id: string; name: string; folder?: string; active?: boolean; tabs: { id: string; name: string }[] };
 
 /** herdr-app by its path, or an error saying where it's expected. */
 function herdrApp(): string {
@@ -173,6 +173,34 @@ export function newTab(space: string, name: string, folder: string, command: str
   if (typeof id !== "string") throw new Error("herdr-app do tab.new gave no tab id");
   if (show) select(space, id);
   return id;
+}
+
+/**
+ * The space of a worktree, made when it has none (its tabs from the worktree's
+ * layout, see tabsFor) and shown when `show`; its id. A space already open is
+ * never rebuilt: its tabs may hold work.
+ */
+export async function openWorktree(path: string, { config, agent, show }: { config?: string; agent?: string; show: boolean }): Promise<string> {
+  const label = spaceLabel(path);
+  const open = spaceNamed(label);
+  if (open) {
+    if (show) {
+      const tab = spaces().find((s) => s.id === open)?.tabs[0]?.id;
+      if (tab) select(open, tab);
+    }
+    return open;
+  }
+  const text = await workmuxConfig(path, config);
+  // --agent, else the file's own `agent`, else workmux's global one: none is an error, in tabsFor, if a tab needs it.
+  const tabs = tabsFor(text, { agent: agent ?? agentOf(text) ?? agentOf(await globalWorkmuxText()), name: label.split(" ").pop()! });
+  const made = newSpace(label, path, tabs, show);
+  if (show) select(made.space, made.focused);
+  return made.space;
+}
+
+/** Shows the space, on the tab it had selected. */
+export function showSpace(space: string) {
+  run("space.select", { id: space });
 }
 
 /** Shows the space and one of its tabs. */

@@ -22,7 +22,7 @@
 //       tab of that name already there, is an error.
 //
 // Each tab is one terminal: a window with several panes is an error.
-import { agentOf, closeSpace, globalWorkmuxText, newSpace, newTab, select, spaceLabel, spaceNamed, spaces, tabsFor, workmuxConfig } from "#herdr";
+import { closeSpace, newTab, openWorktree, spaceLabel, spaceNamed } from "#herdr";
 
 const HOME = process.env.HOME!;
 
@@ -101,23 +101,7 @@ async function main(sub: string | undefined, args: string[]) {
   const { path, agent, config, show, label: named, ifOpen } = parse(args);
   if (sub === "close") return close(named ?? spaceLabel(path!), ifOpen);
   if (named || ifOpen || !path) throw new Error(USAGE);
-  const label = spaceLabel(path);
-  const open = spaceNamed(label);
-  if (open) {
-    // Already there: shown only on request, never rebuilt (its tabs may hold work).
-    if (show) {
-      const tab = spaces().find((s) => s.id === open)?.tabs[0]?.id;
-      if (tab) select(open, tab);
-    }
-    console.log(open);
-    return 0;
-  }
-  const text = await workmuxConfig(path, config);
-  // --agent, else the file's own `agent`, else workmux's global one: none is an error, in tabsFor, if a tab needs it.
-  const tabs = tabsFor(text, { agent: agent ?? agentOf(text) ?? agentOf(await globalWorkmuxText()), name: label.split(" ").pop()! });
-  const made = newSpace(label, path, tabs, show);
-  if (show) select(made.space, made.focused);
-  console.log(made.space);
+  console.log(await openWorktree(path, { config, agent, show }));
   return 0;
 }
 

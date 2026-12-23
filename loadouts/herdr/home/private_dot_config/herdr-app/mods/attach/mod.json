@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Attach",
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 640, "height": 0.8 },
+  "palette": [{ "title": "Attach: spaces, worktrees, folders", "command": "mod.open", "args": { "name": "attach" }, "words": "picker switch session space worktree zoxide folder" }]
+}
