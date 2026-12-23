@@ -152,7 +152,7 @@ export default class Commands extends View {
     const t = theme();
     const rows = this.shown();
     const asking = this.entry;
-    const title = asking ? asking.name : "Commands";
+    const title = asking ? asking.name : "My commands";
     const footer = asking ? "↵ next · esc back" : "↑↓ choose · ↵ run · esc close";
     return v_flex()
       .id("commands")
