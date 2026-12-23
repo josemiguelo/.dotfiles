@@ -22,7 +22,7 @@ ruby = "3.4.10"
 # both at one version.
 bun = "1.4.3"
 neovim = "nightly"
-tomcat = "9.0.88"
+tomcat = "10.1.63"
 gradle = ["8.14.2", "7.6.3"]
 # mise's default maven source starts after 3.6.3, so it comes from Apache's
 # archive. Not the vfox-maven plugin: mise clones a missing plugin while
