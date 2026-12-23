@@ -35,7 +35,8 @@ cat > "$WORK/fakebin/mise" <<'EOF'
 #!/bin/sh
 n=$(cat "$HOME/call-count" 2>/dev/null || echo 0)
 echo $((n + 1)) > "$HOME/call-count"
-[ "$1 $2" = "which catalina.sh" ] || exit 1
+[ "$#" = 4 ] && [ "$1" = -C ] && [ "$2" = "$HOME" ] &&
+  [ "$3 $4" = "which catalina.sh" ] || exit 1
 answer=${FAKE_CATALINA_SH-/fake/tomcat-9/bin/catalina.sh}
 [ -n "$answer" ] || exit 1
 echo "$answer"
@@ -49,9 +50,15 @@ FAKE_PATH="$WORK/fakebin:/usr/bin:/bin"
 run_with_home() {
   local fixture_home="$1" fixture_path="$2" java_home="${3-}"
   HOME="$fixture_home" PATH="$fixture_path" SCRIPT="$SCRIPT" JAVA_HOME="$java_home" \
-    CATALINA_HOME="" XDG_CACHE_HOME="" XDG_DATA_HOME="" MISE_DATA_DIR="" zsh -c '
+    CATALINA_HOME="" CATALINA_BASE="" XDG_CACHE_HOME="" XDG_DATA_HOME="" MISE_DATA_DIR="" \
+    XDG_CONFIG_HOME="" MISE_CONFIG_DIR="" MISE_GLOBAL_CONFIG_FILE="" \
+    XDG_STATE_HOME="${4-}" SHOW_BASE="${5-}" zsh -c '
     source "$SCRIPT"
-    print -r -- "$JAVA_HOME|$CATALINA_HOME"
+    if [[ -n $SHOW_BASE ]]; then
+      print -r -- "$CATALINA_HOME|$CATALINA_BASE"
+    else
+      print -r -- "$JAVA_HOME|$CATALINA_HOME"
+    fi
   '
 }
 
@@ -87,7 +94,7 @@ mkdir -p "$fixture"
 result=$(run_with_home "$fixture" "$FAKE_PATH")
 eq "${result#*|}" "" "leaves CATALINA_HOME unset"
 [[ ! -e "$fixture/call-count" ]] && ok "does not ask mise" || bad "does not ask mise"
-[[ ! -e "$fixture/.cache/zsh/init/catalina.zsh" ]] && ok "creates no cache file" || bad "creates no cache file"
+[[ ! -e "$fixture/.cache/zsh/init/catalina-home.zsh" ]] && ok "creates no cache file" || bad "creates no cache file"
 
 ### first run: no cache yet, gets created ###
 echo "first run creates the cache"
@@ -97,7 +104,7 @@ with_tomcat "$fixture"
 result=$(run_with_home "$fixture" "$FAKE_PATH")
 eq "${result#*|}" "/fake/tomcat-9" "sets CATALINA_HOME to the directory above catalina.sh's bin/"
 eq "$(cat "$fixture/call-count")" "1" "asks mise exactly once"
-[[ -s "$fixture/.cache/zsh/init/catalina.zsh" ]] && ok "leaves a non-empty cache file behind" \
+[[ -s "$fixture/.cache/zsh/init/catalina-home.zsh" ]] && ok "leaves a non-empty cache file behind" \
   || bad "leaves a non-empty cache file behind"
 
 ### second run: fresh cache is reused, not regenerated ###
@@ -121,13 +128,34 @@ result=$(FAKE_CATALINA_SH=/fake/tomcat-10/bin/catalina.sh run_with_home "$fixtur
 eq "${result#*|}" "/fake/tomcat-10" "picks up the regenerated value"
 eq "$(cat "$fixture/call-count")" "2" "asks mise again"
 
+### Changing the selection without installing anything refreshes the cache ###
+echo "mise selection change"
+
+fixture="$WORK/selection-change"
+with_tomcat "$fixture"
+mkdir -p "$fixture/.config/mise"
+touch "$fixture/.config/mise/config.toml"
+result=$(FAKE_CATALINA_SH="/fake/9.0.88/apache-tomcat-9.0.88/bin/catalina.sh" run_with_home "$fixture" "$FAKE_PATH" "" "" base)
+eq "$result" "/fake/9.0.88/apache-tomcat-9.0.88|$fixture/.local/state/tomcat/9.0.88" "exports the default versioned base"
+touch -t 200001010000 "$fixture/.config/mise" "$fixture/.local/share/mise/installs/tomcat"
+touch -t 203001010000 "$fixture/.config/mise/config.toml"
+result=$(FAKE_CATALINA_SH="/fake/10.1.63/apache-tomcat-10.1.63/bin/catalina.sh" run_with_home "$fixture" "$FAKE_PATH" "" "$fixture/state with spaces" base)
+eq "$result" "/fake/10.1.63/apache-tomcat-10.1.63|$fixture/state with spaces/tomcat/10.1.63" "refreshes home and derives base under XDG_STATE_HOME"
+touch -t 200001010000 "$fixture/.config/mise/config.toml"
+result=$(run_with_home "$fixture" "$FAKE_PATH" "" "$fixture/other-state" base)
+eq "$result" "/fake/10.1.63/apache-tomcat-10.1.63|$fixture/other-state/tomcat/10.1.63" "derives base using current state root on a cache hit"
+eq "$(cat "$fixture/call-count")" "2" "does not resolve again on a cache hit"
+touch -t 203001010000 "$fixture/.config/mise/config.toml"
+result=$(FAKE_CATALINA_SH= run_with_home "$fixture" "$FAKE_PATH" "" "" base)
+eq "$result" "|" "does not reuse stale home or base when selection fails"
+
 ### empty (zero-byte) cache file is treated as missing ###
 echo "empty cache file is regenerated"
 
 fixture="$WORK/empty-cache"
 with_tomcat "$fixture"
 mkdir -p "$fixture/.cache/zsh/init"
-: > "$fixture/.cache/zsh/init/catalina.zsh" # zero-byte, as if a write got cut short
+: > "$fixture/.cache/zsh/init/catalina-home.zsh" # zero-byte, as if a write got cut short
 result=$(run_with_home "$fixture" "$FAKE_PATH")
 eq "${result#*|}" "/fake/tomcat-9" "regenerates rather than trusting an empty cache"
 eq "$(cat "$fixture/call-count")" "1" "asks mise to regenerate it"
@@ -139,7 +167,7 @@ fixture="$WORK/no-catalina"
 with_tomcat "$fixture"
 result=$(FAKE_CATALINA_SH= run_with_home "$fixture" "$FAKE_PATH")
 eq "${result#*|}" "" "leaves CATALINA_HOME unset"
-[[ ! -s "$fixture/.cache/zsh/init/catalina.zsh" ]] && ok "caches no empty answer" \
+[[ ! -s "$fixture/.cache/zsh/init/catalina-home.zsh" ]] && ok "caches no empty answer" \
   || bad "caches no empty answer"
 
 ### CATALINA_HOME with a space round-trips through the cache ###
@@ -157,7 +185,7 @@ fixture="$WORK/xdg-cache"
 with_tomcat "$fixture"
 HOME="$fixture" PATH="$FAKE_PATH" SCRIPT="$SCRIPT" XDG_CACHE_HOME="$fixture/xdg-cache" \
   XDG_DATA_HOME="" MISE_DATA_DIR="" JAVA_HOME="" CATALINA_HOME="" zsh -c 'source "$SCRIPT"' >/dev/null
-[[ -s "$fixture/xdg-cache/zsh/init/catalina.zsh" ]] && ok "writes the cache under \$XDG_CACHE_HOME" \
+[[ -s "$fixture/xdg-cache/zsh/init/catalina-home.zsh" ]] && ok "writes the cache under \$XDG_CACHE_HOME" \
   || bad "writes the cache under \$XDG_CACHE_HOME"
 [[ ! -e "$fixture/.cache" ]] && ok "does not also write it under \$HOME/.cache" \
   || bad "does not also write it under \$HOME/.cache"
