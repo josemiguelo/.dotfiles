@@ -4,6 +4,7 @@ import type { Data } from "#data";
 import { setupGit } from "#tool/git/git";
 import { claude, claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { codex } from "#tool/codex/codex";
+import { agy } from "#tool/antigravity/antigravity";
 import { n1passwordCli } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
 import { awscli } from "#tool/awscli/awscli";
@@ -51,6 +52,7 @@ export const macos = profile<Data>("macos", {
     setupBrew("macos"),
     ngrok,
     claude,
+    agy("official-script"),
     herdrCore,
     brewInstaller(
       everydayCli,

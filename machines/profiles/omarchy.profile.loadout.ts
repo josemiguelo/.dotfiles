@@ -6,6 +6,7 @@ import type { Data } from "#data";
 import { keychronLauncherAccess } from "#tool/keychron/keychron";
 import { git, setupGit } from "#tool/git/git";
 import { claudeSettings, skillsRepo } from "#tool/claude/claude";
+import { agy } from "#tool/antigravity/antigravity";
 import { n1passwordCli, omarchy1password, onePassword, onepasswordSignin } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
 import { anydesk } from "#tool/anydesk/anydesk";
@@ -93,6 +94,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     tpack("linux"),
     ngrok,
     intentional,
+    agy("omarchy-command"),
     herdrCore,
     herdrApp("omarchy-command"),
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
@@ -147,7 +149,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     omarchyVscode,
     omarchyBrave,
     omarchyDefaultBrowser({ browser: "brave" }),
-    omarchyAgentsPrune({ keep: ["claude", "codex", "gh", "gemini"] }),
+    omarchyAgentsPrune({ keep: ["claude", "codex", "gh", "gemini", "agy"] }),
     // Web apps: Google's in HEY's place
     omarchyWebappsRemove({ names: ["Basecamp", "HEY"] }),
     omarchyWebappGmail,

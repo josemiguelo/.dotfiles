@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "b4a3b4c34b4ccce2eb00bbdbf1260dbf47d2db3a7b2ea24cd4fb05b5c2917863",
+  "sources": "81c64b2c90f5275326ef2cb870077d789c9dfa38318ea05f6b5f13b4c233a31e",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -24,6 +24,7 @@
         "loadout.ts",
         "loadouts/1password/1password.loadout.ts",
         "loadouts/android-sdk/android-sdk.loadout.ts",
+        "loadouts/antigravity/antigravity.loadout.ts",
         "loadouts/anydesk/anydesk.loadout.ts",
         "loadouts/atuin/atuin.loadout.ts",
         "loadouts/awscli/awscli.loadout.ts",
@@ -274,6 +275,29 @@
           "brew-cask": {}
         },
         "origin": "loadouts/1password"
+      },
+      "agy": {
+        "description": "Antigravity CLI (agy), Google's terminal coding agent",
+        "version": {
+          "command": "agy --version",
+          "regex": "([0-9]+\\.[0-9][0-9.]*)",
+          "origin": "loadouts/antigravity",
+          "path": [
+            "$HOME/.local/bin"
+          ]
+        },
+        "install": {
+          "omarchy-command": {
+            "command": "omarchy-install-ai-cli agy"
+          },
+          "official-script": {
+            "command": "curl -fsSL https://antigravity.google/cli/install.sh | bash"
+          }
+        },
+        "path": [
+          "$HOME/.local/bin"
+        ],
+        "origin": "loadouts/antigravity"
       },
       "anydesk": {
         "description": "AnyDesk remote desktop",
@@ -1910,6 +1934,7 @@
         "pm": {
           "1password": "omarchy",
           "1password-cli": "omarchy",
+          "agy": "omarchy-command",
           "anydesk": "omarchy-aur",
           "atuin": "omarchy",
           "awscli": "brew",
@@ -2162,7 +2187,8 @@
                 "claude",
                 "codex",
                 "gh",
-                "gemini"
+                "gemini",
+                "agy"
               ]
             }
           },
@@ -2226,6 +2252,7 @@
         "pm": {
           "1password": "omarchy",
           "1password-cli": "omarchy",
+          "agy": "omarchy-command",
           "anydesk": "omarchy-aur",
           "atuin": "omarchy",
           "awscli": "brew",
@@ -2404,7 +2431,8 @@
                 "claude",
                 "codex",
                 "gh",
-                "gemini"
+                "gemini",
+                "agy"
               ]
             }
           },
