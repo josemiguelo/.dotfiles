@@ -45,12 +45,14 @@ export function commands(): Command[] {
 /**
  * The script a command's tab runs: it waits for the tab's id (written once the
  * tab exists, at `idFile`), runs the line, then closes the tab on success or,
- * on failure, says so and waits for a key.
+ * on failure, says so and waits for a key. It runs in an interactive zsh (the
+ * line may use the person's aliases), so its own rm is `command rm`: an alias
+ * of rm (one that refuses it, say) mustn't stop the cleanup.
  */
 export function scriptFor(line: string, idFile: string): string {
   return [
     `while [ ! -s ${quote(idFile)} ]; do sleep 0.05; done`,
-    `TAB=$(<${quote(idFile)}); rm -rf ${quote(join(idFile, ".."))}`,
+    `TAB=$(<${quote(idFile)}); command rm -rf ${quote(join(idFile, ".."))}`,
     line,
     "code=$?",
     `if (( code )); then print; print -r -- "exited $code; press a key to close"; read -k1; else herdr-app do tab.close --id "$TAB" >/dev/null; fi`,

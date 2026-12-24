@@ -126,12 +126,19 @@ describe("herdr-commands run", () => {
 });
 
 describe("the script a command's tab runs", () => {
-  /** Runs it as the tab would, the tab's id written after a moment; stdin is `key`. */
+  /**
+   * Runs it as the tab would, in an interactive zsh whose .zshrc (in $WORK/zdot)
+   * aliases rm to a refusal, as a person's may; the tab's id is written after a
+   * moment; stdin is `key`.
+   */
   async function exec(line: string, key = "") {
     const dir = mkdtempSync(join(WORK, "id-"));
     const idFile = join(dir, "id");
-    const proc = Bun.spawn(["zsh", "-c", scriptFor(line, idFile)], {
-      env: { HOME: H, PATH: `${H}/.local/bin:/usr/bin:/bin` },
+    const zdot = join(WORK, "zdot");
+    mkdirSync(zdot, { recursive: true });
+    writeFileSync(join(zdot, ".zshrc"), `alias rm='print -r -- "use trash"; false'\n`);
+    const proc = Bun.spawn(["zsh", "-ic", scriptFor(line, idFile)], {
+      env: { HOME: H, ZDOTDIR: zdot, PATH: `${H}/.local/bin:/usr/bin:/bin` },
       stdin: Buffer.from(key),
       stdout: "pipe",
       stderr: "pipe",
@@ -146,6 +153,7 @@ describe("the script a command's tab runs", () => {
     expect(r.code).toBe(0);
     expect(log()).toContain("herdr-app [do] [tab.close] [--id] [tb77]");
     expect(existsSync(r.dir)).toBe(false);
+    expect(r.out).not.toContain("use trash");
   });
   test("a failure keeps the tab: it says the status, waits for a key, and exits with it", async () => {
     const r = await exec("sh -c 'exit 3'", "x");
