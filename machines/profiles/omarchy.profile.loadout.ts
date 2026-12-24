@@ -94,7 +94,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     ngrok,
     intentional,
     herdrCore,
-    herdrApp("linux"),
+    herdrApp("omarchy-command"),
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
     brewTap(workmux),
     brewCaskInstaller(googleCloudCli),

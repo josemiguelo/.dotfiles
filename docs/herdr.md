@@ -1,6 +1,6 @@
 # Herdr
 
-The Herdr desktop app (`herdrdev/herdr-app`, not its TUI: brew's `herdr` formula and the AUR's `herdr` are that one) and herdr-core, the server its terminals run in. `loadouts/herdr/herdr.loadout.ts` installs them: the `herdr-app` cask on macOS (Apple Silicon only), Herdr's own installer on Linux (needs Vulkan); herdr-core with Herdr's installer on both, where the app keeps it current.
+The Herdr desktop app (`herdrdev/herdr-app`, not its TUI: brew's `herdr` formula and the AUR's `herdr` are that one) and herdr-core, the server its terminals run in. `loadouts/herdr/herdr.loadout.ts` installs them: the `herdr-app` cask on macOS (Apple Silicon only), on Omarchy `omarchy-install-ai-herdr`, which runs Herdr's own installer (needs Vulkan), fixes the icon, writes Omarchy's `keys.json`, opens the app and picks its Omarchy theme; herdr-core with Herdr's installer on both, where the app keeps it current.
 
 ## A third multiplexer
 

@@ -19,18 +19,22 @@ export const herdrCore = program("herdr-core", {
 });
 
 // macOS: the cask, Apple Silicon only (brew refuses an Intel Mac); the app
-// updates itself in /Applications. Linux: Herdr's own installer, which puts the
-// x86-64/ARM64 build in ~/.local/share/herdr-app and a launcher entry beside
-// it, checked against the release's sha256; the app updates itself there, so
-// pacman and `omarchy update` don't own it. It needs a working Vulkan driver.
-// Its version: the cask's on macOS, `herdr-app --version` ("herdr-app <version>") on Linux.
+// updates itself in /Applications. Omarchy: its own command for it,
+// omarchy-install-ai-herdr, which runs Herdr's installer (the x86-64/ARM64
+// build in ~/.local/share/herdr-app and a launcher entry beside it, checked
+// against the release's sha256; the app updates itself there, so pacman and
+// `omarchy update` don't own it; it needs a working Vulkan driver), then fixes
+// the icon, writes Omarchy's keys.json (Herdr's defaults and the terminal
+// herdr's keys, so herdr-keys has a file to add to), opens the app and picks
+// its Omarchy theme once the window answers.
+// Its version: the cask's on macOS, `herdr-app --version` ("herdr-app <version>") on Omarchy.
 export const herdrApp = program("herdr-app", {
   description: "Herdr desktop app for terminals and coding agents",
   dependsOn: [herdrCore],
   canWait: "a desktop app download; nothing in setup needs it",
   installWith: [
     brewCaskInstaller,
-    custom("linux", { installCommand: "curl -fsSL https://releases.herdr.dev/app/install.sh | sh", versionCommand: "herdr-app --version" }),
+    custom("omarchy-command", { installCommand: "omarchy-install-ai-herdr", versionCommand: "herdr-app --version" }),
   ],
   // A fresh shell may not have ~/.local/bin on PATH yet.
   searchPath: ["$HOME/.local/bin"],
