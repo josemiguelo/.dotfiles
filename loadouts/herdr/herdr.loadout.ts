@@ -23,13 +23,14 @@ export const herdrCore = program("herdr-core", {
 // x86-64/ARM64 build in ~/.local/share/herdr-app and a launcher entry beside
 // it, checked against the release's sha256; the app updates itself there, so
 // pacman and `omarchy update` don't own it. It needs a working Vulkan driver.
+// Its version: the cask's on macOS, `herdr-app --version` ("herdr-app <version>") on Linux.
 export const herdrApp = program("herdr-app", {
   description: "Herdr desktop app for terminals and coding agents",
   dependsOn: [herdrCore],
   canWait: "a desktop app download; nothing in setup needs it",
   installWith: [
     brewCaskInstaller,
-    custom("linux", { installCommand: "curl -fsSL https://releases.herdr.dev/app/install.sh | sh" }),
+    custom("linux", { installCommand: "curl -fsSL https://releases.herdr.dev/app/install.sh | sh", versionCommand: "herdr-app --version" }),
   ],
   // A fresh shell may not have ~/.local/bin on PATH yet.
   searchPath: ["$HOME/.local/bin"],
