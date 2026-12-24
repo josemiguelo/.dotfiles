@@ -1,9 +1,10 @@
 // The scratch window's title bar. A window doesn't take the keyboard and no command focuses a
 // terminal inside one, so this bar takes it (like the built-in prompt does) and forwards each key
 // to the terminal with terminal.send_key. Clicking the terminal focuses it directly, as usual.
-// Drag by the bar; x closes the window (the shell keeps running). cmd- chords are left to the
-// app (cmd-shift-p, cmd-w...), so paste needs a click into the terminal first. It also closes the
-// window when the focused space is no longer the one the window was opened for.
+// Drag by the bar; x closes the window (the shell keeps running). The app's chords are left to it:
+// cmd- on macOS (cmd-shift-p, cmd-w...), ctrl-shift- on Linux (ctrl-shift-p, ctrl-shift-s...), so
+// the key that opened the window closes it, and paste needs a click into the terminal first. It
+// also closes the window when the focused space is no longer the one the window was opened for.
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, focused, props, run, setShared, theme } from "herdr";
@@ -18,7 +19,7 @@ export default class ScratchBar extends View {
 
   key(e, cx) {
     const m = e.modifiers ?? {};
-    if (m.platform) return;
+    if (m.platform || (m.control && m.shift)) return;
     const terminal = props()?.terminal;
     const ch = e.key_char;
     // A character that types itself goes as it is; anything else by name with its modifiers.

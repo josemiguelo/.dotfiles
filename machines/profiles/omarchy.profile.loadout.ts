@@ -20,7 +20,7 @@ import { ghostscript } from "#tool/ghostscript/ghostscript";
 import { unlinkBrewGlib } from "#tool/homebrew/brew-glib";
 import { setupBrew } from "#tool/homebrew/homebrew";
 import { omarchyCloseWindowKey, omarchyHarpoon, omarchyHyprConfig, omarchyThemeMode } from "#tool/hypr/hyprland";
-import { herdrApp, herdrCore, herdrSettings } from "#tool/herdr/herdr";
+import { herdrApp, herdrCore, herdrKeys, herdrSettings } from "#tool/herdr/herdr";
 import { intentional } from "#tool/intentional/intentional";
 import { just } from "#tool/just/just";
 import { libxcryptCompat } from "#tool/libxcrypt-compat/libxcrypt-compat";
@@ -110,6 +110,8 @@ export const omarchyProfile = profile<Data>("omarchy", {
     skillsRepo,
     claudeSettings,
     herdrSettings({ telemetry: false, font: "FiraCode Nerd Font Mono" }),
+    // Free in Herdr's Linux keys, Omarchy's keys.json and Hyprland's binds.
+    herdrKeys({ global: { "ctrl-shift-s": "mod.open:scratch", "ctrl-shift-a": "mod.open:attach", "ctrl-shift-m": "mod.open:commands" } }),
     workmuxSetup,
     defaultShell,
     nvimPlugins,
