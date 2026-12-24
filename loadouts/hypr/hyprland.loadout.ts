@@ -26,7 +26,7 @@ export const omarchyActivityMonitorSize = script("omarchy-activity-monitor-size"
 });
 
 // Hotkeys on Hyper, like Raycast's: jump to an app, or show a scratchpad
-// workspace of its own (AI, Media, Social, Notes) on the window last used there;
+// workspace of its own (Herdr, AI, Media, Social, Notes) on the window last used there;
 // Omarchy's scratchpad on Hyper+Escape. The engine is
 // github.com/josemiguelo/omarchy-harpoon, which omarchy-plugins installs.
 export const omarchyHarpoon = script("omarchy-harpoon", {

@@ -12,3 +12,7 @@ hl.unbind("SUPER + SHIFT + ALT + E")
 o.bind("SUPER + SHIFT + ALT + E", "New Gmail message", { webapp = "https://mail.google.com/mail/?view=cm&fs=1" })
 hl.unbind("SUPER + SHIFT + C")
 o.bind("SUPER + SHIFT + C", "Google Calendar", { webapp = "https://calendar.google.com/" })
+-- Omarchy's keys for the herdr TUI (default/hypr/bindings/applications.lua and
+-- utilities.lua) go: Herdr here is the desktop app, on Hyper+T.
+hl.unbind("SUPER + CTRL + RETURN")
+hl.unbind("SUPER + CTRL + K")
