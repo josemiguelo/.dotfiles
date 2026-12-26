@@ -3,14 +3,18 @@
 // SHA-256 and its own install.sh installs it (binary, systemd user unit,
 // Brave extension, native-messaging manifest, the brave-flags.conf line),
 // keeping a copy of itself in ~/.local/share/intentional for `check`, which
-// prints the installed version.
+// prints the installed version. Brave reads its flags only when it starts, so
+// install ends by saying when a running Brave lacks the extension.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { $, executable, outputOf } from "loadout/script";
+import { bravesWithout } from "#brave";
+import { tell } from "#user";
 
 const REPO = "https://github.com/josemiguelo/intentional";
-const INSTALLED = `${process.env.XDG_DATA_HOME || `${process.env.HOME}/.local/share`}/intentional/install.sh`;
+const DATA = `${process.env.XDG_DATA_HOME || `${process.env.HOME}/.local/share`}/intentional`;
+const INSTALLED = `${DATA}/install.sh`;
 
 /** The installed install.sh's own check, its output (the version line the manifest's regex reads) passed through. */
 export async function check() {
@@ -58,5 +62,13 @@ export async function install() {
     await $`sh ${`${tmp}/intentional-${version}/install.sh`} install`;
   } finally {
     await rm(tmp, { recursive: true, force: true });
+  }
+
+  const pids = bravesWithout(`${DATA}/extension`);
+  if (pids.length > 0) {
+    tell(
+      "The running Brave started without Intentional's extension. Closing its windows may not quit it: " +
+        `run \`kill ${pids.join(" ")}\`, then open Brave again.`,
+    );
   }
 }
