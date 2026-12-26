@@ -44,8 +44,11 @@ Description=Check KaiT2en and linux-omarchy for changes to the T2 packages
 [Service]
 Type=oneshot
 ExecStart=${SYNC} notify
-# A new kernel means building every T2 DKMS module (make -j$(nproc)): at idle
-# CPU and disk priority it never makes the desktop sluggish.
+# A new kernel means building every T2 DKMS module (make -j$(nproc)). Idle CPU
+# and disk priority let the desktop go first, but a build on all 16 threads
+# still overheats and throttles the CPU: 4 cores (nproc counts only these) keep
+# it cooler.
+CPUAffinity=0-3
 Nice=19
 CPUSchedulingPolicy=idle
 IOSchedulingClass=idle

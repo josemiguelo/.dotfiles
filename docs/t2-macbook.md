@@ -23,7 +23,7 @@ Omarchy's stock kernel, `linux-omarchy`, with [KaiT2en](https://github.com/kaiT2
 Where it's built: the packages in `t2-arch-packages`, Omarchy's and the ISO's forks in `omarchy` and `omarchy-iso`, all in `~/Repos/gh/josemiguelo`. Their home repo, omarchy-t2-hq (`start-t2-change`), says what each is, how they fit together and how a change is made, and its `docs/iso.md` how the ISO is built and tested. This machine's side of it:
 
 - `script.kait2en-dev` and `bare-repos` set all of it up, with the signing key from 1Password; QEMU and libvfio-user's build deps, for testing the ISO, are `omarchy_iso_test_deps`.
-- A daily user timer (`kait2en-sync.timer`, at idle CPU and disk priority) runs t2-arch-packages' `bin/kait2en-sync notify`: a desktop notification for upstream updates, or for a new kernel the modules don't build against, on this Mac's channel or on rc, whose release candidates reach stable 1-2 weeks later.
+- A daily user timer (`kait2en-sync.timer`, at idle CPU and disk priority, on 4 cores so a module build doesn't overheat the CPU) runs t2-arch-packages' `bin/kait2en-sync notify`: a desktop notification for upstream updates, or for a new kernel the modules don't build against, on this Mac's channel or on rc, whose release candidates reach stable 1-2 weeks later.
 
 The ISO installs on stable. The first `omarchy update` replaces the branch's package (the fork's files under the stable recipe's version) with upstream's stable one. What `fix-t2.sh` set up stays: loadout guards the repo (`t2-arch-packages-repo`), and the `t2-kernel-args` package keeps the kernel arguments (its path unit and boot service write `t2-mac.conf` back when something rewrites it).
 
