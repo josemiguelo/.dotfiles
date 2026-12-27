@@ -46,9 +46,11 @@ Type=oneshot
 ExecStart=${SYNC} notify
 # A new kernel means building every T2 DKMS module (make -j$(nproc)). Idle CPU
 # and disk priority let the desktop go first, but a build on all 16 threads
-# still overheats and throttles the CPU: 4 cores (nproc counts only these) keep
-# it cooler.
+# still overheats the CPU, which then throttles every core, the desktop's too.
+# 4 cores (nproc counts only these) at full speed still do; 2 cores' worth of
+# time across them doesn't (measured 2026-12-27).
 CPUAffinity=0-3
+CPUQuota=200%
 Nice=19
 CPUSchedulingPolicy=idle
 IOSchedulingClass=idle
