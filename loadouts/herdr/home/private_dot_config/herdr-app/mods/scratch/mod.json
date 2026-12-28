@@ -1,1 +1,1 @@
-{ "place": "none", "palette": [{ "title": "Scratch terminal", "command": "mod.open", "args": { "name": "scratch" }, "words": "floating shell" }] }
+{ "place": "none", "overlay": { "kind": "window", "frame": "none" }, "palette": [{ "title": "Scratch terminal", "command": "mod.open", "args": { "name": "scratch" }, "words": "floating shell" }] }

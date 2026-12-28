@@ -1,8 +1,10 @@
-// A floating scratch terminal for each space. `mod.open:scratch` opens a draggable window with the
-// current space's own shell, named "scratch-<space>" and started in the space's folder; it outlives
-// the window. Running it again closes the window (a toggle, so one key or palette entry does
-// both). From another space with the window open, it closes that one and opens this space's.
-// The window's x closes it too.
+// A floating scratch terminal for each space. `mod.open:scratch` opens a dialog with the current
+// space's own shell, named "scratch-<space>" and started in the space's folder; it outlives the
+// dialog. Running it again closes the dialog (a toggle, so one key or palette entry does both).
+// From another space with the dialog open, it closes that one and opens this space's.
+// A dialog, not a window: Herdr gives the keyboard to a dialog's terminal as it opens, and to a
+// window's only on a click (herdrdev/herdr-app#781). This launcher is a window itself (mod.json):
+// closing a dialog after opening another takes the keyboard from the new one's terminal.
 import { View, div } from "gpui-kit";
 import { openOverlay, closeOverlay, hc, props, notify, shared, setShared, focused, spaces, home } from "herdr";
 
@@ -47,15 +49,14 @@ export default class Scratch extends View {
       }
       const address = await terminal(here);
       const id = openOverlay({
-        kind: "window",
-        key: here.name,
-        keep: true,
-        width: 900,
-        height: 520,
+        kind: "dialog",
+        modal: true, // a click beside it doesn't close it
+        width: 0.75, // up to 1: a share of the app's window
+        height: 0.75,
         layout: {
           type: "column",
           children: [
-            { type: "block", size: { px: 26 }, content: { mod: "scratch-bar", props: { terminal: address, space: here.id } } },
+            { type: "block", size: { px: 26 }, content: { mod: "scratch-bar", props: { space: here.id } } },
             { type: "block", content: { terminal: address } },
           ],
         },

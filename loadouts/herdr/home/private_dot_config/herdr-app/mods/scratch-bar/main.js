@@ -1,54 +1,32 @@
-// The scratch window's title bar. A window doesn't take the keyboard and no command focuses a
-// terminal inside one, so this bar takes it (like the built-in prompt does) and forwards each key
-// to the terminal with terminal.send_key. Clicking the terminal focuses it directly, as usual.
-// Drag by the bar; x closes the window (the shell keeps running). The app's chords are left to it:
-// cmd- on macOS (cmd-shift-p, cmd-w...), ctrl-shift- on Linux (ctrl-shift-p, ctrl-shift-s...), so
-// the key that opened the window closes it, and paste needs a click into the terminal first. It
-// also closes the window when the focused space is no longer the one the window was opened for.
+// The scratch dialog's title bar: x closes the dialog (the shell keeps running). It also closes the
+// dialog when the focused space is no longer the one it was opened for. The keyboard is the
+// terminal's: this bar never takes it.
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { closeOverlay, focused, props, run, setShared, theme } from "herdr";
+import { closeOverlay, focused, props, setShared, shared, theme } from "herdr";
 
 export default class ScratchBar extends View {
-  init(_props, cx) {
-    this.handle = cx.focus_handle();
-    this.handle.focus();
-    // The window opens after this mod does, and takes focus back from it once.
-    cx.timer.after(250, () => this.handle.focus());
+  init() {
+    this.overlay = props().overlay;
   }
 
-  key(e, cx) {
-    const m = e.modifiers ?? {};
-    if (m.platform || (m.control && m.shift)) return;
-    const terminal = props()?.terminal;
-    const ch = e.key_char;
-    // A character that types itself goes as it is; anything else by name with its modifiers.
-    const printable = ch && ch.length === 1 && ch >= " " && ch !== "\u007f" && !m.control && !m.alt;
-    let keys;
-    if (printable) keys = ch === " " ? "space" : ch;
-    else {
-      const name = e.key === " " ? "space" : e.key;
-      if (!name || ["shift", "control", "alt", "meta", "function", "capslock"].includes(name)) return;
-      keys = [m.control && "ctrl", m.alt && "alt", m.shift && "shift", name].filter(Boolean).join("-");
-    }
-    run("terminal.send_key", { keys, terminal });
-    cx.stop_propagation();
+  // However the dialog went (x, the key, its shell ended, ctrl-shift-w), the next key press opens
+  // it again. Another space's dialog may already be the open one: that entry stays.
+  close() {
+    if (shared("scratch.window")?.id === this.overlay) setShared("scratch.window", null);
   }
 
   render() {
-    // Each space has its own scratch shell, so the window goes when the space changes. A mod
+    // Each space has its own scratch shell, so the dialog goes when the space changes. A mod
     // re-renders when the focused space does.
     const space = focused()?.space;
     if (space && space !== props()?.space && !this.closing) {
       this.closing = true;
-      setShared("scratch.window", null);
-      closeOverlay(props().overlay);
+      closeOverlay(this.overlay);
     }
     const t = theme();
     return h_flex()
       .id("scratch-bar")
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => this.key(e, cx))
       .size_full()
       .px(10)
       .items_center()
@@ -60,11 +38,7 @@ export default class ScratchBar extends View {
         div()
           .id("close")
           .cursor_pointer()
-          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-          .on_click(() => {
-            setShared("scratch.window", null);
-            closeOverlay(props().overlay);
-          })
+          .on_click(() => closeOverlay(this.overlay))
           .child("x"),
       );
   }
