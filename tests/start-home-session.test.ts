@@ -26,6 +26,7 @@ const ORIGIN = `${WORK}/origin`;
 /** A home's rules for agy: a path under ~ with a folder named *, and rules that stay as they are. */
 const RULES = JSON.stringify({
   allow: ["read_file(~/Repos)", "command(git push)"],
+  ask: ["command(git push --force)", "write_file(~/Repos/gh/josemiguelo/*/config)"],
   deny: ["write_file(~/Repos/gh/josemiguelo/*/all_worktrees/main)", "write_file(~/none/*/x)", "write_file(/etc)"],
 });
 const CODEX_RULES = JSON.stringify({
@@ -374,6 +375,8 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
     const repos = `${H}/Repos/gh/josemiguelo`;
     run("", "", "my-change");
     expect(rules().allow).toEqual([`read_file(${H}/Repos)`, "command(git push)"]);
+    expect(rules().ask).toContain("command(git push --force)");
+    expect(rules().ask).toContain(`write_file(${repos}/loadout-hq/config)`);
     expect(rules().deny).toContain(`write_file(${repos}/loadout-hq/all_worktrees/main)`);
     expect(rules().deny).toContain(`write_file(${repos}/other/all_worktrees/main)`);
     expect(rules().deny).toContain("write_file(/etc)");
@@ -524,6 +527,87 @@ describe("--list and --drop", () => {
   });
 });
 
+describe("--finish", () => {
+  test("open tmux session in its worktree: worktree, branch, state and tmux session closed", () => {
+    reset();
+    run("", "", "done-one");
+    put(`${WORK}/tmux-session`, `${BARE}/all_worktrees/done-one`);
+    clearLog();
+    expect(run("", "", "--finish", "done-one")).toBe(0);
+    expect(existsSync(`${BARE}/all_worktrees/done-one`)).toBe(false);
+    expect(sh(["git", "-C", BARE, "show-ref", "--verify", "--quiet", "refs/heads/done-one"]).code).not.toBe(0);
+    expect(existsSync(`${STATE}/done-one.agy`)).toBe(false);
+    expect(log()).toContain("tmux kill-session -t =done-one");
+  });
+  test("tmux session of that name in another folder: worktree removed, unrelated tmux session untouched", () => {
+    reset();
+    run("", "", "done-one");
+    put(`${WORK}/tmux-session`, "/elsewhere");
+    clearLog();
+    expect(run("", "", "--finish", "done-one")).toBe(0);
+    expect(existsSync(`${BARE}/all_worktrees/done-one`)).toBe(false);
+    expect(log()).not.toContain("kill-session");
+  });
+  test("open Rex session: worktree, branch, state removed and Rex session killed by id", () => {
+    reset();
+    run("", "block:1", "done-one");
+    put(`${WORK}/open`, "session:new");
+    clearLog();
+    expect(run("", "block:1", "--finish", "done-one")).toBe(0);
+    expect(existsSync(`${BARE}/all_worktrees/done-one`)).toBe(false);
+    expect(existsSync(`${STATE}/done-one.rex-session`)).toBe(false);
+    expect(log()).toContain("rex kill session:new");
+  });
+  test("open Herdr space: closes only a space in its worktree", () => {
+    reset();
+    run("", "", "done-one");
+    writeFileSync(
+      `${WORK}/herdr-ls`,
+      JSON.stringify({ spaces: [{ id: "sp9", name: "done-one", folder: `${BARE}/all_worktrees/done-one`, tabs: [] }] }),
+    );
+    clearLog();
+    expect(run("", "", "--finish", "done-one")).toBe(0);
+    expect(existsSync(`${BARE}/all_worktrees/done-one`)).toBe(false);
+    expect(log()).toContain("herdr-app do space.close --id sp9 --confirmed true");
+
+    reset();
+    run("", "", "done-one");
+    writeFileSync(`${WORK}/herdr-ls`, JSON.stringify({ spaces: [{ id: "sp9", name: "done-one", folder: "/elsewhere", tabs: [] }] }));
+    clearLog();
+    expect(run("", "", "--finish", "done-one")).toBe(0);
+    expect(log()).not.toContain("space.close");
+  });
+  test("uncommitted changes or unpushed commits: refused, nothing removed or closed", () => {
+    reset();
+    run("", "", "dirty-one");
+    run("", "", "ahead-one");
+    writeFileSync(`${BARE}/all_worktrees/dirty-one/AGENTS.md`, "wip\n", { flag: "a" });
+    writeFileSync(`${BARE}/all_worktrees/ahead-one/AGENTS.md`, "new\n", { flag: "a" });
+    g("-C", `${BARE}/all_worktrees/ahead-one`, "commit", "-qam", "ahead");
+    put(`${WORK}/tmux-session`, `${BARE}/all_worktrees/dirty-one`);
+    clearLog();
+    expect(run("", "", "--finish", "dirty-one")).toBe(1);
+    expect(out).toContain("AGENTS.md");
+    expect(existsSync(`${BARE}/all_worktrees/dirty-one`)).toBe(true);
+    expect(existsSync(`${STATE}/dirty-one.agy`)).toBe(true);
+    expect(log()).not.toContain("kill-session");
+    expect(run("", "", "--finish", "ahead-one")).toBe(1);
+    expect(out).toContain("ahead");
+    expect(existsSync(`${BARE}/all_worktrees/ahead-one`)).toBe(true);
+  });
+  test("--finish --force, main, bad names, unknown session: all refused", () => {
+    reset();
+    run("", "", "done-one");
+    expect(run("", "", "--finish", "--force", "done-one")).toBe(1);
+    expect(out).toContain("--finish never takes --force");
+    expect(run("", "", "--finish", "main")).toBe(1);
+    expect(run("", "", "--finish", "../main")).toBe(1);
+    expect(run("", "", "--finish", "nothing-here")).toBe(1);
+    expect(existsSync(`${BARE}/all_worktrees/done-one`)).toBe(true);
+    expect(existsSync(`${BARE}/all_worktrees/main`)).toBe(true);
+  });
+});
+
 describe("Rex: a new session", () => {
   test("opens a Rex session in loadout-hq, telling the agent, keeps its id, its own worktree, switches to it", () => {
     reset();
@@ -604,6 +688,18 @@ process.exit(await startHomeSession(${args.map((a) => JSON.stringify(a)).join(",
     expect(out).toContain("bad option: -x");
     expect(log()).toBe("");
   });
+  for (const flag of ["-h", "--help"])
+    test(`${flag}: prints usage for the caller's command and home, exits 0, opens nothing`, () => {
+      reset();
+      expect(run("", "", flag)).toBe(0);
+      expect(out).toContain("start-dotfiles-change --finish <name>");
+      expect(out).toContain("loadout-hq (LOADOUT_HQ_SESSION, LOADOUT_HQ_MUX)");
+      expect(log()).toBe("");
+      expect(runT2("", "", flag)).toBe(0);
+      expect(out).toContain("start-t2-change --finish <name>");
+      expect(out).toContain("omarchy-t2-hq (T2_HQ_SESSION, T2_HQ_MUX)");
+      expect(log()).toBe("");
+    });
 });
 
 describe("a second home: start-t2-change", () => {

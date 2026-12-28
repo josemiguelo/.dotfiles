@@ -2,6 +2,8 @@
 //   <command> [-a agy|claude|codex] [-p prompt] [name]
 //   <command> --list
 //   <command> --drop [--force] <name>
+//   <command> --finish <name>
+//   <command> -h | --help
 //
 // The mechanics of a home repo's sessions, shared by its launchers and knowing
 // nothing of what any home is about: ~/Repos/gh/josemiguelo/<home> (a bare
@@ -43,7 +45,7 @@
 //
 // agy and codex don't read .claude/settings.json: what they may do without
 // asking, and never, is in the home too, and given to that session alone.
-//   agy: .agents/permissions.json, {allow, deny}, its own rules (--settings).
+//   agy: .agents/permissions.json, {allow, ask?, deny}, its own rules (--settings).
 //   codex: .codex/permissions.json, {filesystem}, what its sandbox may "write"
 //   and, inside that, only "read" (a permission profile, -c). The rest is
 //   codex's :workspace profile. It loads the home's .codex/rules by itself.
@@ -59,6 +61,11 @@
 // session is open (its agent runs in that folder) and, without --force, while it
 // has uncommitted changes or commits origin lacks, which it lists. Its feature
 // worktrees in the other repos stay: each repo drops a feature its way.
+// --finish <name>: ends a finished session from inside or outside it. Refused
+// while its worktree has uncommitted changes or commits origin lacks (never
+// takes --force). Leaves the worktree first, removes the worktree, its branch
+// and its state files, then closes only that session's tmux session, Rex
+// session or Herdr space.
 //
 // What a session keeps lives in ~/.local/state/<home>, never in the home repo
 // itself: <name>.agy, .claude or .codex, that its conversation was started, and
@@ -68,7 +75,7 @@
 // name in another folder is refused, so names stay unique across homes.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gum } from "#gum";
-import { newSpace, select, spaceNamed, spaces } from "#herdr";
+import { closeSpace, newSpace, select, spaceNamed, spaces } from "#herdr";
 import { resolveMux } from "#mux";
 import { ensureServer, goto } from "#tmux/session";
 
@@ -250,8 +257,9 @@ class Home {
     try {
       const rules = JSON.parse(readFileSync(file, "utf8"));
       if (this.runs === "agy") {
-        const { allow, deny } = rules as { allow: string[]; deny: string[] };
-        const permissions = { allow: allow.flatMap(expandRule), deny: deny.flatMap(expandRule) };
+        const { allow, ask, deny } = rules as { allow: string[]; ask?: string[]; deny: string[] };
+        const permissions: Record<string, string[]> = { allow: allow.flatMap(expandRule), deny: deny.flatMap(expandRule) };
+        if (ask) permissions.ask = ask.flatMap(expandRule);
         writeFileSync(this.permissionsFile(name), `${JSON.stringify({ permissions }, null, 2)}\n`);
       } else {
         // A TOML inline table; JSON's strings are TOML's.
@@ -548,6 +556,56 @@ class Home {
     return 0;
   }
 
+  // Ends a finished session: refuses uncommitted work or commits origin/<default>
+  // lacks (never takes --force), moves out of the worktree before removing it so
+  // nothing runs on a deleted cwd, removes the worktree, branch and state files,
+  // then closes only this session's multiplexer session or space.
+  finish(name: string) {
+    const branch = this.defaultBranch();
+    if (branch === undefined) {
+      this.warn(`no bare clone of ${this.home} at ${this.bare}`);
+      return 1;
+    }
+    if (!name || /[.:/\s]/.test(name) || name === branch) {
+      this.warn(`usage: ${this.cmd} --finish <name> (a session's, not '${branch}')`);
+      return 1;
+    }
+    const wt = `${this.bare}/all_worktrees/${name}`;
+    this.git("worktree", "prune");
+    if (!existsSync(wt) && !this.hasBranch(name)) {
+      this.warn(`no session named '${name}' in ${this.home}`);
+      return 1;
+    }
+    const unmerged = this.hasBranch(name) && !this.git("merge-base", "--is-ancestor", name, `origin/${branch}`).ok;
+    const dirty = this.dirty(wt);
+    if (unmerged || dirty) {
+      this.warn(`'${name}' has work origin/${branch} lacks -- commit, merge and push it first:`);
+      if (unmerged) run(["git", "-C", this.bare, "log", "--oneline", `origin/${branch}..${name}`], { stdout: 2 });
+      if (dirty) run(["git", "-C", wt, "status", "--short"], { stdout: 2 });
+      return 1;
+    }
+    this.hq = wt;
+    const tmux = this.tmuxHas(name) && !this.taken(name);
+    const rex = this.rexSession(name);
+    let herdr: string | undefined;
+    try {
+      const space = this.herdrSpace(name);
+      if (space && space.folder === wt) herdr = space.id;
+    } catch {
+      // No Herdr window, or two spaces of that name: nothing to close there.
+    }
+    process.chdir(this.bare);
+    if (existsSync(wt) && !this.git("worktree", "remove", wt).ok) return 1;
+    if (this.hasBranch(name) && !this.git("branch", "--quiet", "-D", name).ok) return 1;
+    if (existsSync(this.state))
+      for (const file of readdirSync(this.state)) if (file.startsWith(`${name}.`)) rmSync(`${this.state}/${file}`, { force: true });
+    if (tmux) run(["tmux", "kill-session", "-t", `=${name}`]);
+    if (rex) run(["rex", "kill", rex]);
+    if (herdr) closeSpace(herdr);
+    console.log(`finished '${name}': its ${this.home} worktree, branch and state.`);
+    return 0;
+  }
+
   async start(prompt: string, name: string, asked: Agent | undefined) {
     if (!name && process.stdin.isTTY && process.stdout.isTTY) {
       // A Ctrl-C before gum has the terminal reaches this process too.
@@ -589,20 +647,52 @@ class Home {
   }
 }
 
+function usage(cmd: string, home: string, prefix: string) {
+  return [
+    "usage:",
+    `  ${cmd} [-a ${AGENTS.join("|")}] [-p <prompt>] [name]`,
+    `  ${cmd} --list`,
+    `  ${cmd} --finish <name>`,
+    `  ${cmd} --drop [--force] <name>`,
+    `  ${cmd} -h | --help`,
+    "",
+    `Manage agent sessions in ~/Repos/gh/josemiguelo/${home} (${prefix}_SESSION, ${prefix}_MUX).`,
+    "",
+    "Options:",
+    `  -a, --agent <agent>  Agent for a new session (${AGENTS.join(", ")}; default: ${DEFAULT_AGENT})`,
+    "  -p <prompt>          Initial prompt (or pasted into an open session's agent window)",
+    "  --list               List every session's worktree, status, unpushed commits and changes",
+    "  --finish <name>      Remove a pushed, clean session's worktree, branch, state and window",
+    "  --drop <name>        Drop a closed session's worktree, branch and state (--force drops unpushed/dirty)",
+    "  -h, --help           Show this help",
+  ].join("\n");
+}
+
 /**
  * The launcher's arguments (`[-a agent] [-p prompt] [name]`, `--list`, `--drop [--force]
- * <name>`), options anywhere, the last of each winning; undefined after saying
- * what's wrong.
+ * <name>`, `--finish <name>`, `-h | --help`), options anywhere, the last of each winning;
+ * undefined after saying what's wrong.
  */
 function parse(cmd: string, args: string[]) {
-  const opts = { prompt: "", agent: undefined as Agent | undefined, list: false, drop: false, force: false, rest: [] as string[] };
+  const opts = {
+    prompt: "",
+    agent: undefined as Agent | undefined,
+    list: false,
+    drop: false,
+    finish: false,
+    force: false,
+    help: false,
+    rest: [] as string[],
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "--") {
       opts.rest.push(...args.slice(i + 1));
       break;
-    } else if (arg === "--list") opts.list = true;
+    } else if (arg === "-h" || arg === "--help") opts.help = true;
+    else if (arg === "--list") opts.list = true;
     else if (arg === "--drop") opts.drop = true;
+    else if (arg === "--finish") opts.finish = true;
     else if (arg === "--force") opts.force = true;
     else if (arg === "-a" || arg === "--agent") {
       const agent = args[++i];
@@ -639,8 +729,19 @@ export async function startHomeSession(home: string, cmd: string, prefix: string
   }
   const opts = parse(cmd, args);
   if (!opts) return 1;
+  if (opts.help) {
+    console.log(usage(cmd, home, prefix));
+    return 0;
+  }
   const session = new Home(home, cmd, prefix);
   if (opts.list) return session.list();
+  if (opts.finish) {
+    if (opts.force) {
+      session.warn("--finish never takes --force -- use --drop --force after closing the session");
+      return 1;
+    }
+    return session.finish(opts.rest[0] ?? "");
+  }
   if (opts.drop) return session.drop(opts.rest[0] ?? "", opts.force);
   return session.start(opts.prompt, opts.rest[0] ?? "", opts.agent);
 }

@@ -1,6 +1,7 @@
 // start-dotfiles-change [-a agy|claude|codex] [-p prompt] [name]
 // start-dotfiles-change --list
 // start-dotfiles-change --drop [--force] <name>
+// start-dotfiles-change --finish <name>
 //
 // Sessions on the loadout repos (.dotfiles, loadout, its wiki, skills), from
 // loadout-hq. The agent (agy, or the one -a names) gets

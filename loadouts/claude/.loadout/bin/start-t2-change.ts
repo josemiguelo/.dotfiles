@@ -1,6 +1,7 @@
 // start-t2-change [-a agy|claude|codex] [-p prompt] [name]
 // start-t2-change --list
 // start-t2-change --drop [--force] <name>
+// start-t2-change --finish <name>
 //
 // Sessions on T2 Macs on Omarchy (the T2 packages, the Omarchy and ISO forks),
 // from omarchy-t2-hq. The agent (agy, or the one -a names) gets
