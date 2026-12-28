@@ -14,11 +14,14 @@ const text = (file: string) => readFileSync(file, "utf8");
 /** What keeps Herdr off the theme's colors, undefined when nothing does. */
 async function wrong() {
   if (text(RENDERED) !== text(`${APP}/themes/omarchy.json`)) return "Herdr has other colors than the current theme's";
-  // The app's own record: the layout it shows, and the themes picked for it.
+  // The app's own record: the layout it shows, and the themes picked for it, else the layout's own.
   const layout = JSON.parse(text(`${APP}/shared.json`)).layout ?? "main";
   const mode = await outputOf($`omarchy-theme-color mode`);
-  const picked = JSON.parse(text(`${APP}/layouts/.state/${layout}.json`)).theme;
-  if ((typeof picked === "string" ? picked : picked?.[mode]) !== "omarchy") return `Herdr's ${mode} theme isn't Omarchy`;
+  const themeIn = (file: string) => {
+    const theme = JSON.parse(text(`${APP}/layouts/${file}`)).theme;
+    return typeof theme === "string" ? theme : theme?.[mode];
+  };
+  if ((themeIn(`.state/${layout}.json`) ?? themeIn(`${layout}.json`)) !== "omarchy") return `Herdr's ${mode} theme isn't Omarchy`;
 }
 
 export async function check() {

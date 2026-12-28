@@ -41,6 +41,7 @@ home() {
   STATE="$HOME/.config/herdr-app/layouts/.state/main.json"
   mkdir -p "${RENDERED%/*}" "${THEME%/*}" "${STATE%/*}"
   echo '{}' > "$HOME/.config/herdr-app/shared.json"
+  echo '{"theme":{"light":"paper","dark":"graphite"}}' > "$HOME/.config/herdr-app/layouts/main.json"
   echo '{"a":1}' > "$RENDERED"
   echo '{"a":1}' > "$THEME"
   echo '{"theme":{"light":"paper","dark":"omarchy"}}' > "$STATE"
@@ -61,6 +62,9 @@ said "dark theme isn't Omarchy" "and it names the mode"
 
 home; echo '{}' > "$STATE"
 run check; eq $? 1 "no theme picked: check says no"
+
+echo '{"theme":{"light":"omarchy","dark":"omarchy"}}' > "$HOME/.config/herdr-app/layouts/main.json"
+run check; eq $? 0 "none picked, and the layout's own is Omarchy: check says yes"
 
 home; echo '{"theme":"omarchy"}' > "$STATE"
 run check; eq $? 0 "one theme for both modes: check says yes"

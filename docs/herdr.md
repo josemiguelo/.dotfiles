@@ -31,9 +31,17 @@ On Omarchy, Herdr follows the current Omarchy theme in light and dark (`herdr-om
 
 - **The selection:** the hook `~/.config/omarchy/hooks/theme-set.d/herdr-app` selects it after every theme change, so each mode is set the first time it's used. A theme picked by hand in Herdr's settings lasts until then.
 
+## The omarchy layout
+
+`herdr-omarchy-layout` (`loadouts/herdr/.loadout/herdr-omarchy-layout.ts`) installs Herdr's `omarchy` layout, its mods (the scratch terminal is one) and its keys on Omarchy and macOS, from [herdr-omarchy](https://github.com/josemiguelo/herdr-omarchy), a repo of its own: it clones it (bare, `~/Repos/gh/josemiguelo/herdr-omarchy`) and runs its installer from the default branch's worktree. Change the layout there, never in `~/.config/herdr-app`: the check says no to a mod that differs, and install puts the repo's back.
+
+- **The first time:** Herdr has to be open, so the script can show the layout. A layout picked later stays (`ctrl-shift-l`; `cmd-shift-l` on macOS).
+- **Updates:** new commits on GitHub show in `loadout machine outdated` as `herdr-omarchy`; picking it pulls them and installs. The layout file itself is copied only the first time, since Herdr writes its sizes to it: `npm run install-layout -- --layout` in the worktree replaces it.
+- **The theme:** `omarchy` on Omarchy, Catppuccin Latte and Catppuccin elsewhere.
+
 ## The mods and their keys
 
-Two mods are tracked, in `loadouts/herdr/home/private_dot_config/herdr-app/mods/`: `commands` and `attach` (below). The scratch terminal is in the `herdr-omarchy` repo, with the `omarchy` layout and its own key.
+Two mods are tracked, in `loadouts/herdr/home/private_dot_config/herdr-app/mods/`: `commands` and `attach` (below). The rest come with the `omarchy` layout.
 
 - **The keys:** `herdr-keys` (`loadouts/herdr/.loadout/herdr-keys.ts`) adds the chords a machine names to keys.json's `global` section, `herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach" } })`, and keeps every other chord: a keys.json with any edit stops getting Herdr's new default shortcuts. It refuses to make the file (one holding only these chords would replace all the defaults): Herdr writes it on first start. macOS binds `ctrl-cmd-a` and `ctrl-cmd-p`; Omarchy `ctrl-shift-a` and `ctrl-shift-m`, free in Herdr's Linux keys, Omarchy's keys.json and Hyprland's binds. `omarchy-refresh-herdr-app` (Omarchy's Herdr installer, and a migration now and then) replaces keys.json with Omarchy's: `herdr-keys`' check then reports the chords missing, and `loadout script run herdr-keys` adds them back.
 - **The look:** while the `omarchy` layout shows, both are drawn like that layout's tiles, square with a border in the theme's accent; with any other layout they have Herdr's own frame. They draw it themselves in both cases (`"frame": "none"` in their `mod.json`).
@@ -71,4 +79,4 @@ workmux has no Herdr backend, so in a Herdr terminal `workmux add` and `open` (t
 
 ## Tests
 
-`tests/mux.test.ts` (`#mux`), `tests/mux-which.test.ts`, `tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`) and `tests/herdr-agent-status.test.ts` (on a pty of its own): `loadout bun test tests/mux.test.ts tests/mux-which.test.ts tests/herdr-open.test.ts tests/herdr-agent-status.test.ts`; `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh` and `tests/test-herdr-omarchy-theme.sh` cover the scripts of those names.
+`tests/mux.test.ts` (`#mux`), `tests/mux-which.test.ts`, `tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`) and `tests/herdr-agent-status.test.ts` (on a pty of its own): `loadout bun test tests/mux.test.ts tests/mux-which.test.ts tests/herdr-open.test.ts tests/herdr-agent-status.test.ts`; `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh`, `tests/test-herdr-omarchy-layout.sh` and `tests/test-herdr-omarchy-theme.sh` cover the scripts of those names.

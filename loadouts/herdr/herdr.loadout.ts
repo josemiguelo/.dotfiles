@@ -71,10 +71,21 @@ export const herdrKeys = script("herdr-keys", {
   canWait: "keys of an app that installs later",
 });
 
-// Omarchy: Herdr follows the Omarchy theme in light and dark.
+// The `omarchy` layout, its mods and keys, from the herdr-omarchy repo, whose new
+// commits are updates to pick. After herdrKeys: both write keys.json.
+export const herdrOmarchyLayout = script("herdr-omarchy-layout", {
+  description: "Herdr's omarchy layout and mods, from the herdr-omarchy repo",
+  module: () => import("./.loadout/herdr-omarchy-layout.ts"),
+  updates: () => import("./.loadout/outdated-herdr-omarchy-layout.ts"),
+  runAfter: [herdrApp, herdrKeys],
+  canWait: "looks of an app that installs later",
+});
+
+// Omarchy: Herdr follows the Omarchy theme in light and dark; the theme is
+// picked per layout, so after the layout herdrOmarchyLayout shows.
 export const herdrOmarchyTheme = script("herdr-omarchy-theme", {
   description: "Herdr in the Omarchy theme's colors, light and dark",
   module: () => import("./.loadout/herdr-omarchy-theme.ts"),
-  runAfter: [herdrApp],
+  runAfter: [herdrApp, herdrOmarchyLayout],
   canWait: "colors of an app that installs later",
 });

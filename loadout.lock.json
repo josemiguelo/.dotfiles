@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "09bd706a796db567816911316ac7731e91bc17e0695a5541973725fdade5834a",
+  "sources": "368633124d1c6c14f6b5235162560cf32093b51aafdd98053c03d9a2405a181e",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -1330,11 +1330,22 @@
         "later": "keys of an app that installs later",
         "origin": "loadouts/herdr"
       },
+      "herdr-omarchy-layout": {
+        "description": "Herdr's omarchy layout and mods, from the herdr-omarchy repo",
+        "module": ".loadout/herdr-omarchy-layout.ts",
+        "after": [
+          "programs.herdr-app",
+          "scripts.herdr-keys"
+        ],
+        "later": "looks of an app that installs later",
+        "origin": "loadouts/herdr"
+      },
       "herdr-omarchy-theme": {
         "description": "Herdr in the Omarchy theme's colors, light and dark",
         "module": ".loadout/herdr-omarchy-theme.ts",
         "after": [
-          "programs.herdr-app"
+          "programs.herdr-app",
+          "scripts.herdr-omarchy-layout"
         ],
         "later": "colors of an app that installs later",
         "origin": "loadouts/herdr"
@@ -2028,6 +2039,7 @@
               "font": "FiraCode Nerd Font Mono"
             }
           },
+          "herdr-omarchy-layout",
           "herdr-omarchy-theme",
           {
             "name": "herdr-keys",
@@ -2369,6 +2381,7 @@
               "font": "FiraCode Nerd Font Mono"
             }
           },
+          "herdr-omarchy-layout",
           "herdr-omarchy-theme",
           {
             "name": "herdr-keys",
@@ -2784,6 +2797,11 @@
         "command": "module:.loadout/outdated-antidote-plugins.ts listOutdated",
         "upgrade": "module:.loadout/outdated-antidote-plugins.ts update {item}",
         "origin": "loadouts/zsh"
+      },
+      "herdr-omarchy-layout": {
+        "command": "module:.loadout/outdated-herdr-omarchy-layout.ts listOutdated",
+        "upgrade": "module:.loadout/outdated-herdr-omarchy-layout.ts update {item}",
+        "origin": "loadouts/herdr"
       },
       "mason-kotlin-lsp": {
         "command": "module:.loadout/outdated-kotlin-lsp.ts listOutdated",

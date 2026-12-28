@@ -14,7 +14,7 @@ import { gawk } from "#tool/gawk/gawk";
 import { gh } from "#tool/gh/gh";
 import { ghostscript } from "#tool/ghostscript/ghostscript";
 import { gnuSed } from "#tool/gnu-sed/gnu-sed";
-import { herdrApp, herdrCore, herdrCoreSkill, herdrKeys, herdrSettings } from "#tool/herdr/herdr";
+import { herdrApp, herdrCore, herdrCoreSkill, herdrKeys, herdrOmarchyLayout, herdrSettings } from "#tool/herdr/herdr";
 import { setupBrew } from "#tool/homebrew/homebrew";
 import { jiraCli } from "#tool/jira-cli/jira-cli";
 import { jordanbairdIce } from "#tool/jordanbaird-ice/jordanbaird-ice";
@@ -87,6 +87,7 @@ export const macos = profile<Data>("macos", {
     herdrCoreSkill,
     claudeSettings,
     herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach", "ctrl-cmd-p": "mod.open:commands" } }),
+    herdrOmarchyLayout,
     herdrSettings({ telemetry: false, updates: "off", font: "FiraCode Nerd Font Mono", fontSize: 12 }),
     workmuxSetup,
     nvimPlugins,
