@@ -18,3 +18,20 @@ Before using `hc`, run `hc --skill` and follow it; where it says to prefer `hc`,
 the rule above decides. For the Herdr window (spaces, tabs, splits, layouts,
 mods), run `herdr-app --skill`. Neither is `herdr`, the older terminal
 multiplexer, which has its own command and skill.
+
+## Place a sub-agent in a split
+
+Right after `hc run --bg`, Herdr's window may report `no running terminal`.
+Wait briefly and retry placement with the same terminal ID.
+
+`terminal.keep` splits the pane with window focus. It has no `--pane` or
+`--tab` flag. If the terminal already occupies a pane, `terminal.keep` focuses
+that pane and ignores `--place`.
+
+1. If the terminal already has a pane elsewhere (for example, a tab opened
+   from the peek overlay), run `herdr-app do terminal.park --terminal <id>`.
+   This detaches the pane and keeps the process alive.
+2. Focus the target pane with `herdr-app do pane.focus --pane <pane-id>`.
+3. Run `herdr-app do terminal.keep --terminal <id> --place right` for a
+   vertical split beside it, or use `--place down` for a split below it.
+   Check that the JSON reply shows `pending: true` and the intended tab.
