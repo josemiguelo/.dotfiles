@@ -1,0 +1,4 @@
+# The desktop session's PATH (uwsm), for Omarchy machines only.
+{{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
+.config/uwsm/env.d/20-homebrew
+{{ end }}

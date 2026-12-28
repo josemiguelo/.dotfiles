@@ -1,0 +1,14 @@
+# Homebrew's commands for the whole desktop session: what starts without a shell
+# (Herdr and the agents it runs, launchers, their hooks) finds them too. Last on
+# PATH: many share a name with a system command (mount, openssl, python3), and
+# the desktop keeps the system's. Shells put Homebrew first themselves.
+# Runs at login, before the desktop: an error here returns to the login screen,
+# and moving this file away undoes it.
+if [ -r "$HOME/.local/lib/brew-prefix.sh" ]; then
+  . "$HOME/.local/lib/brew-prefix.sh"
+  case ":$PATH:" in
+  *":$BREW_PREFIX/bin:"*) ;;
+  *) if [ -d "$BREW_PREFIX/bin" ]; then export PATH="$PATH:$BREW_PREFIX/bin"; fi ;;
+  esac
+  unset BREW_PREFIX
+fi
