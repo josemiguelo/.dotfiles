@@ -8,11 +8,19 @@
 // namespaces / macOS Seatbelt), whose unmapped root UID, masked ~/.ssh and
 // ~/.config, and isolated network break git push/fetch, herdr-app, tmux and
 // chezmoi on their first attempt.
+//
+// agentMode: "accept-edits" pairs with it: "auto" (the default on personal
+// accounts) turns the terminal sandbox back on, while "accept-edits" keeps the
+// sandbox off, auto-approves workspace file edits and lets explicit allow/ask/
+// deny rules govern commands.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const SETTINGS = `${process.env.HOME}/.gemini/antigravity-cli/settings.json`;
-const WANTED: Record<string, unknown> = { enableTerminalSandbox: false };
+const WANTED: Record<string, unknown> = {
+  agentMode: "accept-edits",
+  enableTerminalSandbox: false,
+};
 
 /** The settings file's object; {} when there's no file yet. */
 function read(): Record<string, unknown> {
