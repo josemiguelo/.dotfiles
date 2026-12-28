@@ -1,6 +1,6 @@
 // What herdr-keys.ts takes: compile runs this file, so nothing else goes in it.
 export type Options = {
-  /** keys.json's "global" section: chord to command, e.g. { "cmd-shift-s": "mod.open:scratch" }. */
+  /** keys.json's "global" section: chord to command, e.g. { "ctrl-cmd-a": "mod.open:attach" }. */
   global: Record<string, string>;
 };
 

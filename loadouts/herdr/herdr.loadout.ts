@@ -61,8 +61,8 @@ export const herdrSettings = script("herdr-settings", {
 });
 
 // The chords of the app's keys.json "global" section a machine adds, the rest left alone:
-// `herdrKeys({ global: { "cmd-shift-s": "mod.open:scratch" } })`, for the scratch terminal, attach and
-// commands mods (home/private_dot_config/herdr-app/mods). Needs Herdr to have started once, which writes keys.json.
+// `herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach" } })`, for the attach and commands
+// mods (home/private_dot_config/herdr-app/mods). Needs Herdr to have started once, which writes keys.json.
 export const herdrKeys = script("herdr-keys", {
   description: "add chosen chords to the Herdr app's keys.json, keeping the rest",
   module: () => import("./.loadout/herdr-keys.ts"),
@@ -71,20 +71,10 @@ export const herdrKeys = script("herdr-keys", {
   canWait: "keys of an app that installs later",
 });
 
-// A border around the active tab, in the theme's accent: copies of Herdr's own tab
-// bar and layout, made again when an update changes them.
-export const herdrActiveTab = script("herdr-active-tab", {
-  description: "a border around Herdr's active tab",
-  module: () => import("./.loadout/herdr-active-tab.ts"),
-  runAfter: [herdrApp],
-  canWait: "looks of an app that installs later",
-});
-
-// Omarchy: Herdr follows the Omarchy theme in light and dark; the theme is
-// picked per layout, so after the layout herdrActiveTab shows.
+// Omarchy: Herdr follows the Omarchy theme in light and dark.
 export const herdrOmarchyTheme = script("herdr-omarchy-theme", {
   description: "Herdr in the Omarchy theme's colors, light and dark",
   module: () => import("./.loadout/herdr-omarchy-theme.ts"),
-  runAfter: [herdrApp, herdrActiveTab],
+  runAfter: [herdrApp],
   canWait: "colors of an app that installs later",
 });
