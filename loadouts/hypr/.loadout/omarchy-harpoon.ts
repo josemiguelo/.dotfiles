@@ -50,7 +50,7 @@ const keys = async () => [...(await Bun.file(SRC).text()).matchAll(/^harpoon\.bi
 
 /** Each key runs exactly the one harpoon binding (a Lua function), and the scratchpad is on Hyper+Escape alone. */
 async function bound() {
-  for (const k of await keys()) if ((await probe(`bind:${HYPER} + ${k}`)) !== "<dispatcher>") return false;
+  for (const k of await keys()) if (!/^<function .*>$/.test(await probe(`bind:${HYPER} + ${k}`))) return false;
   return (await probe(`bind:${HYPER} + ESCAPE`)) === "<workspace.toggle_special>" && (await probe("bind:SUPER + S")) === "nil";
 }
 

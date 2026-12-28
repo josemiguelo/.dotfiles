@@ -4,7 +4,9 @@
 # loads Omarchy's bootstrap and helpers (the real ones: o.window comes from
 # them) and then ~/.config/hypr/looknfeel.lua, a copy of this repo's
 # hypr-config/looknfeel.lua with or without a piece. Omarchy's defaults stay
-# out, so only that file's settings count. Needs Omarchy; elsewhere it skips.
+# out, so only that file's settings count. Then Super+C, V and X
+# from hypr-config/bindings.lua, pressed in Herdr, a terminal and another app.
+# Needs Omarchy; elsewhere it skips.
 # Run: tests/test-omarchy-hypr-config.sh
 set -u
 
@@ -62,6 +64,39 @@ lacks "$(leaves)" "rule:" "without the rule: no rule in the config"
 check; eq "$?" "1" "without the rule: missing (settings, binds and animations alone used to pass)"
 personal sed 's/tag = "+terminal"/tag = "+other"/'
 check; eq "$?" "1" "the rule with another tag: missing"
+
+echo "Super+C, V and X"
+cat > "$WORK/press.lua" <<'F'
+-- press.lua <bindings.lua> <window class> <window tag>: what each key sends, with Omarchy's clipboard keys bound first.
+local file, class, tag = arg[1], arg[2], arg[3]
+local held, sent = {}, {}
+local sink
+sink = setmetatable({}, { __index = function(_, k) if type(k) == "number" then return nil end return sink end, __call = function() return sink end })
+hl = setmetatable({
+  bind = function(keys, run) held[keys] = held[keys] or {}; table.insert(held[keys], run) end,
+  unbind = function(keys) held[keys] = nil end,
+  get_active_window = function() return { class = class, tags = { tag } } end,
+  dispatch = function(what) table.insert(sent, what.mods .. "+" .. what.key) end,
+  timer = function() end,
+  dsp = setmetatable({ send_key_state = function(k) return k end }, { __index = function() return sink end }),
+}, { __index = function() return sink end })
+dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/bootstrap.lua")
+require("default.hypr.helpers")
+require("default.hypr.bindings.clipboard")
+local bind = o.bind
+dofile(file)
+assert(o.bind == bind, "o.bind isn't put back")
+for _, key in ipairs({ "C", "V", "X", "A" }) do
+  sent = {}
+  for _, run in ipairs(held["SUPER + " .. key]) do run() end
+  io.write(key, "=", table.concat(sent, ","), " ")
+end
+F
+press() { lua "$WORK/press.lua" "$HYPR/hypr-config/bindings.lua" "$@" 2>&1; }
+eq "$(press herdr-app x)" "C= V= X= A=CTRL+A " "in Herdr: nothing, and Super+A as before"
+eq "$(press kitty 'terminal*')" "C=CTRL SHIFT+C V=CTRL SHIFT+V X=CTRL+X A=CTRL+A " "in a terminal: Omarchy's, once each"
+eq "$(press brave-browser x)" "C=CTRL+C V=CTRL+V X=CTRL+X A=CTRL+A " "in another app: Omarchy's, once each"
+contains "$(leaves "$HYPR/hypr-config/bindings.lua")" "$(printf 'bind:SUPER+C\t<function Universal copy (not in Herdr)>')" "the leaves tell the key from Omarchy's own"
 
 echo
 echo "$pass passed, $fail failed"

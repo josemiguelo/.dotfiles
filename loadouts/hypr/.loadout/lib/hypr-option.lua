@@ -12,7 +12,8 @@
 --   prints the value (true, 0.4, "us", …) or nil when nothing sets it;
 --        lua hypr-option.lua "bind:SUPER + SHIFT + E" [config]
 --   prints the command each bind on that key runs, one per line (a built-in
---   dispatcher prints as <window.close>, <layout>, …), or nil;
+--   dispatcher prints as <window.close>, <layout>, …, a Lua function as
+--   <function DESCRIPTION>), or nil;
 --        lua hypr-option.lua "action:<window.close>" [config]
 --   the reverse: every key bound to that action (as the bind wrote it), one
 --   per line, sorted, or nil;
@@ -116,10 +117,11 @@ hl = setmetatable({
   config = function(t)
     if type(t) == "table" then merge(merged, t) end
   end,
-  bind = function(keys, dispatcher)
+  bind = function(keys, dispatcher, options)
     local key = key_of(keys)
     local exec = type(dispatcher) == "table"
         and (rawget(dispatcher, "exec") or rawget(dispatcher, "builtin") and "<" .. dispatcher.builtin .. ">")
+      or type(dispatcher) == "function" and "<function " .. tostring(type(options) == "table" and options.description or "") .. ">"
       or "<dispatcher>"
     binds[key] = binds[key] or {}
     table.insert(binds[key], exec)
