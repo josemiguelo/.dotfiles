@@ -49,6 +49,16 @@ export const herdrApp = program("herdr-app", {
   searchPath: ["$HOME/.local/bin"],
 });
 
+// Omarchy: global SessionStart hooks for Antigravity, Claude Code, Codex and
+// Gemini CLI that load herdr-core's skill, `hc --skill` and `herdr-app --skill`
+// into context automatically when starting inside Herdr (`herdr-agent-context`).
+export const herdrAgentHooks = script("herdr-agent-hooks", {
+  description: "global SessionStart hooks loading herdr-core, hc and herdr-app skills inside Herdr",
+  module: () => import("./.loadout/herdr-agent-hooks.ts"),
+  runAfter: [herdrCore, herdrApp, herdrCoreSkill],
+  canWait: "startup hooks for coding agents inside Herdr; nothing in setup needs them",
+});
+
 // The keys of the app's settings.json a machine sets, the rest left to the app:
 // no telemetry, whether it updates itself (not under Homebrew, as Herdr advises),
 // the terminal font. A machine says which, as `herdrSettings({ telemetry: false })`.
