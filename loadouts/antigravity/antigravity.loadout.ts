@@ -1,6 +1,6 @@
 // Antigravity CLI (agy), Google's terminal coding agent. Not the Antigravity
 // IDE or the Antigravity desktop app, which are separate products.
-import { custom, program } from "loadout";
+import { custom, program, script } from "loadout";
 
 // Omarchy: its own command, `omarchy install ai cli agy`, which installs the
 // antigravity-cli package from Omarchy's repository (pacman and `omarchy
@@ -18,4 +18,11 @@ export const agy = program("agy", {
   // A fresh shell may not have ~/.local/bin on PATH yet.
   searchPath: ["$HOME/.local/bin"],
   versionCommand: "agy --version",
+});
+
+// The keys of ~/.gemini/antigravity-cli/settings.json every machine sets, the
+// rest left to agy and Omarchy: terminal sandbox off.
+export const agySettings = script("agy-settings", {
+  description: "set Antigravity CLI's shared settings (terminal sandbox off) in ~/.gemini/antigravity-cli/settings.json",
+  module: () => import("./.loadout/agy-settings.ts"),
 });

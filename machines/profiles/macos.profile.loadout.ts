@@ -4,7 +4,7 @@ import type { Data } from "#data";
 import { setupGit } from "#tool/git/git";
 import { claude, claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { codex, codexSettings } from "#tool/codex/codex";
-import { agy } from "#tool/antigravity/antigravity";
+import { agy, agySettings } from "#tool/antigravity/antigravity";
 import { n1passwordCli } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
 import { awscli } from "#tool/awscli/awscli";
@@ -87,6 +87,7 @@ export const macos = profile<Data>("macos", {
     herdrCoreSkill,
     claudeSettings,
     codexSettings,
+    agySettings,
     herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach", "ctrl-cmd-p": "mod.open:commands" } }),
     herdrOmarchyLayout,
     herdrSettings({ telemetry: false, updates: "off", font: "FiraCode Nerd Font Mono", fontSize: 12 }),

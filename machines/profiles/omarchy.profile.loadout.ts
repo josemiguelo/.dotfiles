@@ -7,7 +7,7 @@ import { keychronLauncherAccess } from "#tool/keychron/keychron";
 import { git, setupGit } from "#tool/git/git";
 import { claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { codex, codexSettings } from "#tool/codex/codex";
-import { agy } from "#tool/antigravity/antigravity";
+import { agy, agySettings } from "#tool/antigravity/antigravity";
 import { n1passwordCli, omarchy1password, onePassword, onepasswordSignin } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
 import { anydesk } from "#tool/anydesk/anydesk";
@@ -115,6 +115,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     herdrCoreSkill,
     claudeSettings,
     codexSettings,
+    agySettings,
     herdrSettings({ telemetry: false, font: "FiraCode Nerd Font Mono" }),
     herdrOmarchyLayout,
     herdrOmarchyTheme,
