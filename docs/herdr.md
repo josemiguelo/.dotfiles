@@ -60,7 +60,7 @@ The mod is only the dialog. `herdr-attach list [--cwd <dir>]` makes the entries 
 
 ## loadout-hq sessions
 
-`start-dotfiles-change` (`#home-session`) opens a session in Herdr when `#mux` says the terminal is Herdr's (a terminal it can't classify, or tmux inside Herdr, keeps the tmux and Rex paths). The session is a space named after it, in the session's worktree of loadout-hq, with one tab, `agent`, running claude with `LOADOUT_HQ_MUX=herdr`; the conversation is named and resumed as in tmux. Run again with the same name, it shows the space again; `-p` pastes the prompt (`hc send`) only while claude runs in the agent tab. A space of that name in another folder is refused. `--list` and `--drop` count a space as an open session, so `--drop` refuses it.
+`start-dotfiles-change` (`#home-session`) opens a session in Herdr when `#mux` says the terminal is Herdr's (a terminal it can't classify, or tmux inside Herdr, keeps the tmux and Rex paths). The session is a space named after it, in the session's worktree of loadout-hq, with one tab, `agent`, running the session's agent (agy, or `-a claude` or `-a codex`) with `LOADOUT_HQ_MUX=herdr`; the conversation is resumed as in tmux. Run again with the same name, it shows the space again; `-p` pastes the prompt (`hc send`) only while that agent runs in the agent tab. A space of that name in another folder is refused. `--list` and `--drop` count a space as an open session, so `--drop` refuses it.
 
 `herdr-open tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]` adds a tab to a space: the user's window on a feature worktree (`docs/worktrees.md` in loadout-hq). It refuses a taken name. Finishing a session closes the space with `herdr-open close --label <session>`.
 

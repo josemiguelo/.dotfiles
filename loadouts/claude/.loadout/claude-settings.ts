@@ -4,8 +4,8 @@
 // hooks), so chezmoi doesn't own it: every other key is left as it is.
 //
 // cleanupPeriodDays: how long Claude keeps a conversation's transcript. The
-// loadout sessions all run in loadout-hq and are found again by name
-// (start-dotfiles-change's --name and --resume), so their history is kept
+// loadout sessions that run claude (start-dotfiles-change -a claude) are found
+// again by name (its --name and --resume), so their history is kept
 // for 180 days, not the default 30.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
