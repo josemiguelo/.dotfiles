@@ -71,11 +71,20 @@ export const herdrKeys = script("herdr-keys", {
   canWait: "keys of an app that installs later",
 });
 
-// Omarchy: Herdr follows the Omarchy theme in light and dark, its tab bar set
-// apart from the tabs (home/private_dot_config/omarchy: the template and the hook).
-export const herdrOmarchyTheme = script("herdr-omarchy-theme", {
-  description: "Herdr in the Omarchy theme's colors, light and dark, with a tab bar that stands out",
-  module: () => import("./.loadout/herdr-omarchy-theme.ts"),
+// A border around the active tab, in the theme's accent: copies of Herdr's own tab
+// bar and layout, made again when an update changes them.
+export const herdrActiveTab = script("herdr-active-tab", {
+  description: "a border around Herdr's active tab",
+  module: () => import("./.loadout/herdr-active-tab.ts"),
   runAfter: [herdrApp],
+  canWait: "looks of an app that installs later",
+});
+
+// Omarchy: Herdr follows the Omarchy theme in light and dark; the theme is
+// picked per layout, so after the layout herdrActiveTab shows.
+export const herdrOmarchyTheme = script("herdr-omarchy-theme", {
+  description: "Herdr in the Omarchy theme's colors, light and dark",
+  module: () => import("./.loadout/herdr-omarchy-theme.ts"),
+  runAfter: [herdrApp, herdrActiveTab],
   canWait: "colors of an app that installs later",
 });

@@ -29,9 +29,14 @@ Herdr is a third backend beside tmux and Rex: it owns the sessions and tabs, wor
 
 On Omarchy, Herdr follows the current Omarchy theme in light and dark (`herdr-omarchy-theme`); elsewhere it keeps its own, Paper and Graphite. Omarchy writes the current theme's colors to one Herdr theme, `~/.config/herdr-app/themes/omarchy.json`, on every theme change, but selects it only when it installs Herdr, for the mode it's in: the other mode stays on Herdr's default.
 
-- **The colors:** `loadouts/herdr/home/private_dot_config/omarchy/themed/herdr-app.json.tpl` replaces Omarchy's template of that name. It adds three colors: `chrome`, the tab bar and sidebar, 22% of the way from the background to the text (Herdr derives one that's nearly the tab's own: 1.05:1 in Catppuccin Latte), `muted`, the inactive tabs' titles, which is the text's, and `dim`, the sidebar's faintest text, 80% of the way to it, both readable on the new bar. Omarchy's later changes to its template don't arrive: compare with `/usr/share/omarchy/default/themed/herdr-app.json.tpl`.
 - **The selection:** the hook `~/.config/omarchy/hooks/theme-set.d/herdr-app` selects it after every theme change, so each mode is set the first time it's used. A theme picked by hand in Herdr's settings lasts until then.
-- **A changed template** needs the theme rendered again: `loadout script run herdr-omarchy-theme` (Herdr open).
+
+## The active tab's border
+
+On Omarchy, a border in the theme's accent goes around the active tab (`herdr-active-tab`): its background is nearly the tab bar's (1.05:1 in Catppuccin Latte), and no Herdr setting marks it otherwise. Herdr shows the layout `marked`, a copy of its `main` whose tab bar is the mod `marked-tabs`, a copy of `sheet-tabs` with the border.
+
+- **Herdr's updates arrive:** the script makes both from the installed files, and its check says no when they've changed: `loadout script run herdr-active-tab` (Herdr open). When an update changes the very code the border goes into, the script fails and names it: fix `EDITS` in `loadouts/herdr/.loadout/herdr-active-tab.ts`.
+- **Don't edit the copies:** the script overwrites them. `herdr-app do layout.switch --name main` shows Herdr's own.
 
 ## The scratch terminal
 
@@ -75,4 +80,4 @@ workmux has no Herdr backend, so in a Herdr terminal `workmux add` and `open` (t
 
 ## Tests
 
-`tests/mux.test.ts` (`#mux`), `tests/mux-which.test.ts`, `tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`) and `tests/herdr-agent-status.test.ts` (on a pty of its own): `loadout bun test tests/mux.test.ts tests/mux-which.test.ts tests/herdr-open.test.ts tests/herdr-agent-status.test.ts`; `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh` and `tests/test-herdr-core-skill.sh` cover `herdr-settings`, `herdr-keys` and `herdr-core-skill`; `tests/test-herdr-omarchy-theme.sh` covers `herdr-omarchy-theme`.
+`tests/mux.test.ts` (`#mux`), `tests/mux-which.test.ts`, `tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`) and `tests/herdr-agent-status.test.ts` (on a pty of its own): `loadout bun test tests/mux.test.ts tests/mux-which.test.ts tests/herdr-open.test.ts tests/herdr-agent-status.test.ts`; `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh` and `tests/test-herdr-core-skill.sh` cover `herdr-settings`, `herdr-keys` and `herdr-core-skill`; `tests/test-herdr-omarchy-theme.sh` and `tests/test-herdr-active-tab.sh` cover those two.

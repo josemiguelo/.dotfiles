@@ -1,5 +1,4 @@
-# Herdr in the Omarchy theme's colors: its template and the hook that selects it.
+# Herdr in the Omarchy theme's colors: the hook that selects them.
 {{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
-.config/omarchy/themed/herdr-app.json.tpl
 .config/omarchy/hooks/theme-set.d/herdr-app
 {{ end }}
