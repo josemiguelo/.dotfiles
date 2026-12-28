@@ -1,6 +1,6 @@
 {
   "place": "none",
   "title": "My commands",
-  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 640, "height": 0.6 },
+  "overlay": { "kind": "popup", "frame": "none", "at": "top", "offset": 40, "width": 640, "height": 0.6 },
   "palette": [{ "title": "My commands", "command": "mod.open", "args": { "name": "commands" }, "words": "commands my registry run script session bootstrap" }]
 }

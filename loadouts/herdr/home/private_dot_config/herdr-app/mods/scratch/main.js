@@ -5,6 +5,7 @@
 // A dialog, not a window: Herdr gives the keyboard to a dialog's terminal as it opens, and to a
 // window's only on a click (herdrdev/herdr-app#781). This launcher is a window itself (mod.json):
 // closing a dialog after opening another takes the keyboard from the new one's terminal.
+// While the Omarchy layout shows it has the look of its tiles: square, with an accent border.
 import { View, div } from "gpui-kit";
 import { openOverlay, closeOverlay, hc, props, notify, shared, setShared, focused, spaces, home } from "herdr";
 
@@ -48,15 +49,18 @@ export default class Scratch extends View {
         if (open.space === here.id) return;
       }
       const address = await terminal(here);
+      const omarchy = shared("layout") === "omarchy";
       const id = openOverlay({
+        ...(omarchy ? { frame: "none" } : {}),
         kind: "dialog",
         modal: true, // a click beside it doesn't close it
         width: 0.75, // up to 1: a share of the app's window
         height: 0.75,
         layout: {
           type: "column",
+          ...(omarchy ? { border: { width: 2, color: "accent" }, background: "background" } : {}),
           children: [
-            { type: "block", size: { px: 26 }, content: { mod: "scratch-bar", props: { space: here.id } } },
+            { type: "block", size: { px: omarchy ? 30 : 26 }, content: { mod: "scratch-bar", props: { space: here.id, omarchy } } },
             { type: "block", content: { terminal: address } },
           ],
         },

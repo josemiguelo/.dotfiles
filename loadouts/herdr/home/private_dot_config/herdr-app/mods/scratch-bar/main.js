@@ -1,13 +1,13 @@
 // The scratch dialog's title bar: x closes the dialog (the shell keeps running). It also closes the
 // dialog when the focused space is no longer the one it was opened for. The keyboard is the
-// terminal's: this bar never takes it.
+// terminal's: this bar never takes it. `omarchy`: drawn like the title of a pane in the Omarchy layout.
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { closeOverlay, focused, props, setShared, shared, theme } from "herdr";
 
 export default class ScratchBar extends View {
   init() {
-    this.overlay = props().overlay;
+    this.overlay = props()?.overlay;
   }
 
   // However the dialog went (x, the key, its shell ended, ctrl-shift-w), the next key press opens
@@ -25,14 +25,16 @@ export default class ScratchBar extends View {
       closeOverlay(this.overlay);
     }
     const t = theme();
+    const omarchy = props()?.omarchy;
     return h_flex()
       .id("scratch-bar")
       .size_full()
       .px(10)
       .items_center()
-      .bg(t.raised)
-      .text_size(11)
-      .text_color(t.dim)
+      .bg(omarchy ? t.background : t.raised)
+      .when(omarchy, (el) => el.border_b(1).border_color(t.border))
+      .text_size(omarchy ? 12 : 11)
+      .text_color(omarchy ? t.foreground : t.dim)
       .child(div().flex_1().child("scratch"))
       .child(
         div()

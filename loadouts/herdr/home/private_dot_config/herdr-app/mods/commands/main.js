@@ -6,7 +6,12 @@
 // logic and tests live there); this is only the dialog. esc closes it, or goes back from a question.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
-import { closeOverlay, exec, focused, home, notify, props, theme } from "herdr";
+import { closeOverlay, exec, focused, home, notify, props, shared, theme } from "herdr";
+
+/** The dialog's frame (mod.json turns Herdr's off): the Omarchy layout's square one while it shows, else Herdr's own. */
+const framed = (el, t, omarchy) => omarchy
+  ? el.border(2).border_color(t.accent)
+  : el.border(1).border_color(t.border).rounded(8).shadow_lg();
 
 export default class Commands extends View {
   init(_props, cx) {
@@ -133,13 +138,14 @@ export default class Commands extends View {
 
   row(t, e, i) {
     const on = i === this.at;
+    const omarchy = shared("layout") === "omarchy";
     return v_flex()
       .id(`command-${i}`)
       .flex_none()
       .h(44)
       .px(10)
       .justify_center()
-      .rounded(7)
+      .rounded(omarchy ? 0 : 7)
       .cursor_pointer()
       .when(on, (el) => el.bg(t.selected))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
@@ -150,16 +156,17 @@ export default class Commands extends View {
 
   render() {
     const t = theme();
+    const omarchy = shared("layout") === "omarchy";
     const rows = this.shown();
     const asking = this.entry;
     const title = asking ? asking.name : "My commands";
     const footer = asking ? "↵ next · esc back" : "↑↓ choose · ↵ run · esc close";
-    return v_flex()
+    return framed(v_flex(), t, omarchy)
       .id("commands")
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.key(e, cx))
       .size_full()
-      .p(16)
+      .p(omarchy ? 12 : 16)
       .gap(10)
       .bg(t.popover)
       .text_size(13)
@@ -168,7 +175,7 @@ export default class Commands extends View {
       .when(Boolean(this.error), (el) => el.child(div().text_color(t.blocked).child(this.error)))
       .when(Boolean(asking), (el) => el.child(div().text_color(t.muted).child(this.prompt() ?? "")))
       .when(this.entries !== undefined && !this.error, (el) =>
-        el.child(Input.new(this.input).h(32).px(10).items_center().rounded(6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground)),
+        el.child(Input.new(this.input).h(32).px(10).items_center().rounded(omarchy ? 0 : 6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground)),
       )
       .when(!asking && this.entries !== undefined && !this.error, (el) =>
         el.child(
