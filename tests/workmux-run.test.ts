@@ -53,7 +53,12 @@ case "$*" in
 remove*|rm*|merge*) [ -n "$WM_GONE" ] && /bin/rm -rf $WM_GONE; exit "\${WORKMUX_EXIT:-0}" ;;
 esac`,
   );
-  f.fake("herdr-open", `echo "$*" >> "${HERDR_LOG}"; exit "\${HERDR_OPEN_EXIT:-0}"`);
+  f.fake(
+    "herdr-open",
+    `echo "$*" >> "${HERDR_LOG}"
+if [ -n "$HERDR_OPEN_CWD" ]; then pwd -P > "$HERDR_OPEN_CWD" || exit 1; fi
+exit "\${HERDR_OPEN_EXIT:-0}"`,
+  );
   mkdirSync(`${WT_DIR}/wm-cfg`, { recursive: true });
   mkdirSync(`${WT_DIR}/wm-plain`);
   writeFileSync(`${WT_DIR}/wm-cfg/.workmux.yaml`, "");
@@ -198,6 +203,12 @@ describe("remove and merge, in a Herdr terminal", () => {
   });
   test("herdr-open failing: that status when workmux succeeded", () => {
     expect(run({ WM_GONE: `${WT_DIR}/rm-a`, HERDR_OPEN_EXIT: "1" }, ["remove", "rm-a"])).toBe(1);
+  });
+  test("removing the worktree the command was run from runs herdr-open from $HOME, not the deleted cwd", () => {
+    const cwdFile = `${f.work}/herdr-open.cwd`;
+    expect(run({ WM_GONE: `${WT_DIR}/rm-a`, HERDR_OPEN_CWD: cwdFile }, ["remove", "rm-a"], `${WT_DIR}/rm-a`)).toBe(0);
+    expect(cat(HERDR_LOG)).toBe("close --label proj rm-a --if-open");
+    expect(cat(cwdFile)).toBe(f.home);
   });
 });
 

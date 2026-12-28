@@ -174,7 +174,16 @@ async function remove(workmux: string, sub: string, args: string[]) {
     return code || 1;
   }
   for (const w of gone) {
-    const closed = Bun.spawnSync([herdrOpen, "close", "--label", `${w.project} ${basename(w.path)}`, "--if-open"], { env: process.env, stdin: "ignore", stdout: "ignore", stderr: "inherit" });
+    // Removing the worktree this ran from deletes the cwd, and Bun in
+    // herdr-open refuses to start in a deleted folder; close takes a label, so
+    // run it from $HOME.
+    const closed = Bun.spawnSync([herdrOpen, "close", "--label", `${w.project} ${basename(w.path)}`, "--if-open"], {
+      cwd: process.env.HOME || "/",
+      env: process.env,
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "inherit",
+    });
     if (closed.exitCode !== 0) return code || closed.exitCode;
   }
   return code;
