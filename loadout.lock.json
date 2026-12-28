@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "368633124d1c6c14f6b5235162560cf32093b51aafdd98053c03d9a2405a181e",
+  "sources": "72eea188e46b2c4ca6cc633c163f8dcd9b3790fe7868e8afdfc1e20e8516c8a1",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -395,7 +395,15 @@
       },
       "codex": {
         "description": "OpenAI Codex CLI",
+        "version": {
+          "command": "codex --version",
+          "regex": "([0-9]+\\.[0-9][0-9.]*)",
+          "origin": "loadouts/codex"
+        },
         "install": {
+          "omarchy-command": {
+            "command": "omarchy-install-ai-cli codex"
+          },
           "brew-cask": {}
         },
         "origin": "loadouts/codex"
@@ -1261,6 +1269,11 @@
         "module": ".loadout/claude-settings.ts",
         "origin": "loadouts/claude"
       },
+      "codex-settings": {
+        "description": "set Codex's shared settings (features.hooks = true) in ~/.codex/config.toml",
+        "module": ".loadout/codex-settings.ts",
+        "origin": "loadouts/codex"
+      },
       "default-shell": {
         "description": "login shell set to zsh",
         "module": ".loadout/default-shell.ts",
@@ -1827,7 +1840,7 @@
         "origin": "loadouts/ssh"
       },
       "skills-repo": {
-        "description": "clone the skills repo (bare + worktree) and symlink its skills into ~/.claude/skills",
+        "description": "clone the skills repo (bare + worktree) and symlink its skills into ~/.claude/skills and ~/.agents/skills",
         "module": ".loadout/skills-repo.ts",
         "origin": "loadouts/claude"
       },
@@ -1971,6 +1984,7 @@
           "brave": "omarchy-aur",
           "btop": "omarchy",
           "code": "omarchy",
+          "codex": "omarchy-command",
           "curl": "omarchy",
           "eza": "omarchy",
           "fd": "omarchy",
@@ -2032,6 +2046,7 @@
           "skills-repo",
           "herdr-core-skill",
           "claude-settings",
+          "codex-settings",
           {
             "name": "herdr-settings",
             "options": {
@@ -2292,6 +2307,7 @@
           "btop": "omarchy",
           "cmocka": "omarchy",
           "code": "omarchy",
+          "codex": "omarchy-command",
           "curl": "omarchy",
           "dmidecode": "omarchy",
           "dnsmasq": "omarchy",
@@ -2374,6 +2390,7 @@
           "skills-repo",
           "herdr-core-skill",
           "claude-settings",
+          "codex-settings",
           {
             "name": "herdr-settings",
             "options": {

@@ -6,6 +6,7 @@ import type { Data } from "#data";
 import { keychronLauncherAccess } from "#tool/keychron/keychron";
 import { git, setupGit } from "#tool/git/git";
 import { claudeSettings, skillsRepo } from "#tool/claude/claude";
+import { codex, codexSettings } from "#tool/codex/codex";
 import { agy } from "#tool/antigravity/antigravity";
 import { n1passwordCli, omarchy1password, onePassword, onepasswordSignin } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
@@ -95,6 +96,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     ngrok,
     intentional,
     agy("omarchy-command"),
+    codex("omarchy-command"),
     herdrCore,
     herdrApp("omarchy-command"),
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
@@ -112,6 +114,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     skillsRepo,
     herdrCoreSkill,
     claudeSettings,
+    codexSettings,
     herdrSettings({ telemetry: false, font: "FiraCode Nerd Font Mono" }),
     herdrOmarchyLayout,
     herdrOmarchyTheme,

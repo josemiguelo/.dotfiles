@@ -20,6 +20,6 @@ export const claudeSettings = script("claude-settings", {
 });
 
 export const skillsRepo = script("skills-repo", {
-  description: "clone the skills repo (bare + worktree) and symlink its skills into ~/.claude/skills",
+  description: "clone the skills repo (bare + worktree) and symlink its skills into ~/.claude/skills and ~/.agents/skills",
   module: () => import("./.loadout/skills-repo.ts"),
 });

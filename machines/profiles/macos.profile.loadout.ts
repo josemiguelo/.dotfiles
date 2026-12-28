@@ -3,7 +3,7 @@ import { brewCaskInstaller, brewInstaller, brewTap, brewTapCask } from "#install
 import type { Data } from "#data";
 import { setupGit } from "#tool/git/git";
 import { claude, claudeSettings, skillsRepo } from "#tool/claude/claude";
-import { codex } from "#tool/codex/codex";
+import { codex, codexSettings } from "#tool/codex/codex";
 import { agy } from "#tool/antigravity/antigravity";
 import { n1passwordCli } from "#tool/1password/1password";
 import { androidSdk } from "#tool/android-sdk/android-sdk";
@@ -86,6 +86,7 @@ export const macos = profile<Data>("macos", {
     skillsRepo,
     herdrCoreSkill,
     claudeSettings,
+    codexSettings,
     herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach", "ctrl-cmd-p": "mod.open:commands" } }),
     herdrOmarchyLayout,
     herdrSettings({ telemetry: false, updates: "off", font: "FiraCode Nerd Font Mono", fontSize: 12 }),
