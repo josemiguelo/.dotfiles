@@ -1,0 +1,4 @@
+# Herdr has a light and a dark theme, and Omarchy selects its own only once, at
+# install, for the mode it's in: select it again after every theme change, so
+# both follow. Herdr has to be open; closed, the next change does it.
+omarchy-theme-set-herdr-app --activate
