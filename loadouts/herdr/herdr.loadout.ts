@@ -18,6 +18,15 @@ export const herdrCore = program("herdr-core", {
   versionCommand: "herdr-core --version",
 });
 
+// The agent skill for herdr-core, this repo's in place of Herdr's own: hc for
+// sub-agents and background work inside Herdr, the agent's own anywhere else.
+export const herdrCoreSkill = script("herdr-core-skill", {
+  description: "the herdr-core agent skill (hc inside Herdr only), for Claude Code, Codex, Gemini CLI and Antigravity",
+  module: () => import("./.loadout/herdr-core-skill.ts"),
+  runAfter: [herdrCore],
+  canWait: "a skill for coding agents; nothing in setup needs it",
+});
+
 // macOS: the cask, Apple Silicon only (brew refuses an Intel Mac); the app
 // updates itself in /Applications. Omarchy: its own command for it,
 // omarchy-install-ai-herdr, which runs Herdr's installer (the x86-64/ARM64
