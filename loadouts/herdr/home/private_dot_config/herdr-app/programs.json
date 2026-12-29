@@ -1,0 +1,7 @@
+{
+  "programs": {
+    "hq-agy": { "name": "Antigravity (HQ)", "run": ["hq-agent", "agy"] },
+    "hq-claude": { "name": "Claude (HQ)", "run": ["hq-agent", "claude"] },
+    "hq-codex": { "name": "Codex (HQ)", "run": ["hq-agent", "codex"] }
+  }
+}

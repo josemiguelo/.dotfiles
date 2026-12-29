@@ -137,14 +137,20 @@ esac
 `,
   );
   exe(`${BIN}/ps`, `#!/bin/sh\necho "4321 1 /bin/zsh"\n[ -e ${WORK}/running ] && echo "4400 4321 /usr/local/bin/$(cat ${WORK}/running)"\nexit 0\n`);
+  for (const agent of ["agy", "claude", "codex"]) exe(`${BIN}/${agent}`, `#!/bin/sh
+printf '%s\\n' "${agent} $*" >> ${WORK}/agent-log
+printf '%s %s\\n' "$LOADOUT_HQ_SESSION" "$LOADOUT_HQ_MUX" >> ${WORK}/agent-log
+cat ${STATE}/my-change.session.json > ${WORK}/during.json
+`);
   // pgrep: the agent $WORK/running names runs under the agent window's process.
   exe(`${BIN}/pgrep`, `#!/bin/sh\nfor last; do :; done\n[ "$last" = "$(cat ${WORK}/running 2>/dev/null)" ]\n`);
 });
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
 function reset() {
-  for (const f of ["log", "sent", "open", "labels", "running", "no-remote", "tmux-session", "no-server", "herdr-ls", "hc-ls", "no-window"]) rmSync(`${WORK}/${f}`, { force: true });
+  for (const f of ["log", "sent", "open", "labels", "running", "no-remote", "tmux-session", "no-server", "herdr-ls", "hc-ls", "no-window", "agent-log", "during.json"]) rmSync(`${WORK}/${f}`, { force: true });
   rmSync(STATE, { recursive: true, force: true });
+  rmSync(`${H}/.local/state/home-sessions`, { recursive: true, force: true });
   if (existsSync(`${WORK}/origin-away`)) renameSync(`${WORK}/origin-away`, ORIGIN);
   for (const line of git("-C", BARE, "worktree", "list", "--porcelain").split("\n")) {
     const wt = line.startsWith("worktree ") ? line.slice(9) : "";
@@ -299,9 +305,11 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
       reset();
       expect(run(tmux, rex, "my-change")).toBe(0);
       expect(log()).toContain(
-        `tmux new-session -d -s my-change -n agent -c ${HQ} LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=tmux ${AGY}; exec /bin/zsh`,
+        `tmux new-session -d -s my-change -n agent -c ${HQ} export LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=tmux; ${AGY}; exec /bin/zsh`,
       );
-      expect(log()).not.toContain("rex ");
+      expect(log()).toContain("tmux set-environment -t =my-change LOADOUT_HQ_SESSION my-change");
+    expect(log()).toContain("tmux set-environment -t =my-change LOADOUT_HQ_MUX tmux");
+    expect(log()).not.toContain("rex ");
       expect(log()).not.toContain("T2_HQ_");
       // Attached outside tmux, switched to inside it.
       expect(log()).toContain(tmux ? "tmux switch-client -t =my-change" : "tmux attach-session -t =my-change");
@@ -338,7 +346,7 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
   test("a prompt: agy reads it, staying in the conversation, from the state file, nothing written into its worktree", () => {
     reset();
     run("", "", "-p", "first line\nsecond", "my-change");
-    expect(log()).toContain(`LOADOUT_HQ_MUX=tmux ${AGY} -i "$(cat ${STATE}/my-change.prompt)"; exec /bin/zsh`);
+    expect(log()).toContain(`LOADOUT_HQ_MUX=tmux; ${AGY} -i "$(cat ${STATE}/my-change.prompt)"; exec /bin/zsh`);
     expect(cat(`${STATE}/my-change.prompt`).replace(/\n+$/, "")).toBe("first line\nsecond");
     expect(git("-C", HQ, "status", "--porcelain")).toBe("");
   });
@@ -347,7 +355,7 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
     mkdirSync(STATE, { recursive: true });
     touch(`${STATE}/my-change.claude`);
     run("", "", "my-change");
-    expect(log()).toContain("LOADOUT_HQ_MUX=tmux claude --resume my-change; exec /bin/zsh");
+    expect(log()).toContain("LOADOUT_HQ_MUX=tmux; claude --resume my-change; exec /bin/zsh");
     expect(log()).not.toContain("--name");
   });
   test("resumed with a prompt: the prompt is its next message", () => {
@@ -360,10 +368,10 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
   test("a new conversation: remembered", () => {
     reset();
     run("", "", "my-change");
-    expect(existsSync(`${STATE}/my-change.agy`)).toBe(true);
+    expect(existsSync(`${STATE}/my-change.session.json`)).toBe(true);
     clearLog();
     run("", "", "my-change");
-    expect(log()).toContain(`LOADOUT_HQ_MUX=tmux ${AGY} --continue; exec /bin/zsh`);
+    expect(log()).toContain(`LOADOUT_HQ_MUX=tmux; ${AGY} --continue; exec /bin/zsh`);
     clearLog();
     run("", "", "-p", "go on", "my-change");
     expect(log()).toContain(`${AGY} --continue -i "$(cat ${STATE}/my-change.prompt)"`);
@@ -419,14 +427,14 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
     expect(run("", "", "my-change")).toBe(1);
     expect(out).toContain(`can't give agy its permissions from ${HQ}/.agents/permissions.json`);
     expect(log()).not.toContain("new-session");
-    rmSync(`${STATE}/my-change.agy`);
+    rmSync(`${STATE}/my-change.session.json`);
     expect(run("", "", "-a", "claude", "my-change")).toBe(0);
     expect(log()).toContain("claude --name my-change");
   });
   test("-a codex: its permissions as a profile of absolute paths; resumed, with the prompt, without -a", () => {
     reset();
     const codex = (resume: string) =>
-      `LOADOUT_HQ_MUX=tmux codex${resume} -c default_permissions=home-session -c "$(cat ${STATE}/my-change.codex-permissions)"`;
+      `LOADOUT_HQ_MUX=tmux; codex${resume} -c default_permissions=home-session -c "$(cat ${STATE}/my-change.codex-permissions)"`;
     run("", "", "-a", "codex", "my-change");
     expect(log()).toContain(`${codex("")}; exec /bin/zsh`);
     const repos = `${H}/Repos/gh/josemiguelo`;
@@ -446,7 +454,7 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
     test(`${flag} claude: a new session runs claude, and keeps it without the option`, () => {
       reset();
       run("", "", flag, "claude", "my-change");
-      expect(log()).toContain("LOADOUT_HQ_MUX=tmux claude --name my-change; exec /bin/zsh");
+      expect(log()).toContain("LOADOUT_HQ_MUX=tmux; claude --name my-change; exec /bin/zsh");
       expect(existsSync(`${STATE}/my-change.agy`)).toBe(false);
       clearLog();
       run("", "", "my-change");
@@ -615,7 +623,7 @@ describe("--finish", () => {
     expect(run("", "", "--finish", "dirty-one")).toBe(1);
     expect(out).toContain("AGENTS.md");
     expect(existsSync(`${BARE}/all_worktrees/dirty-one`)).toBe(true);
-    expect(existsSync(`${STATE}/dirty-one.agy`)).toBe(true);
+    expect(existsSync(`${STATE}/dirty-one.session.json`)).toBe(true);
     expect(log()).not.toContain("kill-session");
     expect(run("", "", "--finish", "ahead-one")).toBe(1);
     expect(out).toContain("ahead");
@@ -639,7 +647,7 @@ describe("Rex: a new session", () => {
     reset();
     run("", "block:1", "my-change");
     expect(log()).toContain(
-      `rex new my-change -c ${HQ} --window agent --interactive --json -- zsh -c LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=rex ${AGY}; exec /bin/zsh`,
+      `rex new my-change -c ${HQ} --window agent --interactive --json --env LOADOUT_HQ_SESSION=my-change --env LOADOUT_HQ_MUX=rex -- zsh -c export LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=rex; ${AGY}; exec /bin/zsh`,
     );
     expect(cat(`${STATE}/my-change.rex-session`)).toBe("session:new\n");
     expect(git("-C", HQ, "branch", "--show-current")).toBe("my-change");
@@ -757,10 +765,10 @@ describe("a second home: start-t2-change", () => {
     reset();
     runT2("", "", "t2-topic");
     expect(log()).toContain(
-      `tmux new-session -d -s t2-topic -n agent -c ${BARE2}/all_worktrees/t2-topic T2_HQ_SESSION=t2-topic T2_HQ_MUX=tmux agy --settings ${STATE2}/t2-topic.agy-settings.json; exec /bin/zsh`,
+      `tmux new-session -d -s t2-topic -n agent -c ${BARE2}/all_worktrees/t2-topic export T2_HQ_SESSION=t2-topic T2_HQ_MUX=tmux; agy --settings ${STATE2}/t2-topic.agy-settings.json; exec /bin/zsh`,
     );
     expect(git("-C", `${BARE2}/all_worktrees/t2-topic`, "branch", "--show-current")).toBe("t2-topic");
-    expect(existsSync(`${STATE2}/t2-topic.agy`)).toBe(true);
+    expect(existsSync(`${STATE2}/t2-topic.session.json`)).toBe(true);
     expect(existsSync(`${STATE}/t2-topic.agy`)).toBe(false);
     expect(existsSync(`${BARE}/all_worktrees/t2-topic`)).toBe(false);
     expect(log()).not.toContain("LOADOUT_HQ_");
@@ -792,11 +800,19 @@ describe("herdr: a Herdr terminal", () => {
     expect(herdr("my-change")).toBe(0);
     expect(existsSync(HQ)).toBe(true);
     expect(log()).toContain(`herdr-app do space.new --name my-change --folder ${HQ} --tab agent --argv`);
-    expect(log()).toContain(`LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=herdr ${AGY}; exec /bin/zsh`);
+    expect(log()).toContain(`export LOADOUT_HQ_SESSION=my-change LOADOUT_HQ_MUX=herdr; ${AGY}; exec /bin/zsh`);
     expect(log()).toContain("herdr-app do space.select --id sp1");
     expect(log()).toContain("herdr-app do tab.select --id tb1");
     expect(log()).not.toContain("tmux ");
     expect(log()).not.toContain("rex ");
+  });
+  test("Codex starts and resumes without the daemon in Herdr", () => {
+    reset();
+    expect(herdr("-a", "codex", "my-change")).toBe(0);
+    expect(log()).toContain("codex --no-daemon -c default_permissions=home-session");
+    clearLog();
+    expect(herdr("my-change")).toBe(0);
+    expect(log()).toContain("codex --no-daemon resume --last");
   });
   test("the second time the conversation is resumed, and the -p prompt goes through a file", () => {
     reset();
@@ -874,5 +890,68 @@ describe("herdr: a Herdr terminal", () => {
     expect(herdr("--drop", "my-change")).toBe(1);
     expect(out).toContain("'my-change' is open");
     expect(existsSync(HQ)).toBe(true);
+  });
+});
+
+
+describe("session state, swapping and handoff", () => {
+  test("creates state and migrates one marker, rejecting conflicts", () => {
+    reset(); run("", "", "my-change");
+    let state = JSON.parse(cat(`${STATE}/my-change.session.json`));
+    expect(state.activeAgent).toBe("agy"); expect(state.startedAgents).toEqual(["agy"]);
+    expect(state.worktree).toBe(realpathSync(HQ));
+    rmSync(`${STATE}/my-change.session.json`); touch(`${STATE}/my-change.claude`);
+    expect(run("", "", "my-change")).toBe(0);
+    state = JSON.parse(cat(`${STATE}/my-change.session.json`));
+    expect(state.activeAgent).toBe("claude");
+    rmSync(`${STATE}/my-change.session.json`); touch(`${STATE}/my-change.agy`);
+    expect(run("", "", "my-change")).toBe(1); expect(out).toContain("conflicting legacy");
+  });
+  test("swaps agents, resumes each, passes checkpoint and clears target", () => {
+    reset(); run("", "", "my-change");
+    put(`${STATE}/my-change.handoff.md`, "context");
+    extraEnv = { HC_TERMINAL_ID: "t99", LOADOUT_HQ_SESSION: "my-change" };
+    try {
+      expect(run("", "", "--handoff")).toBe(0); expect(out.trim()).toBe(`${STATE}/my-change.handoff.md`);
+      expect(run("", "", "--swap", "codex")).toBe(0);
+      expect(cat(`${WORK}/agent-log`)).toContain("codex --no-daemon -c default_permissions=home-session");
+      expect(cat(`${WORK}/agent-log`)).toContain("Read the private session handoff at");
+      expect(cat(`${WORK}/agent-log`)).toContain("my-change herdr");
+      expect(JSON.parse(cat(`${WORK}/during.json`)).target).toEqual({ mux: "herdr", id: "t99" });
+      expect(JSON.parse(cat(`${STATE}/my-change.session.json`)).target).toBeUndefined();
+      touch(`${WORK}/agent-log`);
+      expect(run("", "", "--swap", "claude", "--no-handoff")).toBe(0);
+      expect(cat(`${WORK}/agent-log`)).not.toContain("private session handoff");
+      expect(run("", "", "--swap", "agy")).toBe(0);
+      expect(cat(`${WORK}/agent-log`)).toContain("--continue -i Read the private session handoff");
+      expect(run("", "", "--swap", "codex", "--fresh", "-p", "explicit")).toBe(0);
+      expect(cat(`${WORK}/agent-log`)).toContain("explicit");
+      touch(`${WORK}/agent-log`);
+      expect(run("", "", "--swap", "codex", "-p", "")).toBe(0);
+      expect(cat(`${WORK}/agent-log`)).toContain("resume --last");
+      expect(cat(`${WORK}/agent-log`)).not.toContain("private session handoff");
+      expect(run("", "", "--handoff", "--clear")).toBe(0);
+      expect(existsSync(`${STATE}/my-change.handoff.md`)).toBe(false);
+    } finally { extraEnv = {}; }
+  });
+  test("hq-agent uses index and explicit session; refuses outside", () => {
+    reset(); run("", "", "my-change");
+    const call = (cwd: string, ...args: string[]) => {
+      const p = Bun.spawnSync(command("claude", "hq-agent", ...args), { cwd, env: { HOME: H, PATH, TMUX: "", REX_BLOCK: "", HC_TERMINAL_ID: "t99" }, stdout: "pipe", stderr: "pipe" });
+      out = p.stdout.toString() + p.stderr.toString(); return p.exitCode;
+    };
+    expect(call(HQ, "codex")).toBe(0);
+    expect(call(H, "claude", "--session", "my-change")).toBe(0);
+    expect(call(H, "--help")).toBe(0); expect(out).toContain("usage: hq-agent");
+    expect(call(H, "agy")).toBe(1); expect(out).toContain("registered HQ worktree");
+  });
+  test("drop and finish remove handoff, state and index entry", () => {
+    for (const action of ["--drop", "--finish"]) {
+      reset(); run("", "", "my-change"); put(`${STATE}/my-change.handoff.md`, "context");
+      expect(run("", "", action, "my-change")).toBe(0);
+      expect(existsSync(`${STATE}/my-change.session.json`)).toBe(false);
+      expect(existsSync(`${STATE}/my-change.handoff.md`)).toBe(false);
+      expect(JSON.parse(cat(`${H}/.local/state/home-sessions/worktrees.json`))[HQ]).toBeUndefined();
+    }
   });
 });

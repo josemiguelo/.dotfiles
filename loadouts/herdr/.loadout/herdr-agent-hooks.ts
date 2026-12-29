@@ -44,7 +44,7 @@ const AGY_GROUP = {
 };
 
 const CLAUDE_ENTRY = {
-  matcher: "startup|clear|compact",
+  matcher: "startup|resume|clear|compact",
   hooks: Array.from({ length: CLAUDE_SLOTS }, (_, i) => ({
     type: "command",
     command: `${CMD} claude ${i + 1} ${CLAUDE_SLOTS}`,
@@ -53,7 +53,7 @@ const CLAUDE_ENTRY = {
 };
 
 const CODEX_ENTRY = {
-  matcher: "startup|clear",
+  matcher: "startup|resume|clear",
   hooks: [
     {
       type: "command",

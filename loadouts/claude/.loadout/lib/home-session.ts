@@ -29,8 +29,7 @@
 // -p is the agent's first message; for a session already open, it's pasted into
 // the agent window, only while its agent is what runs there.
 // -a (--agent) is a new session's agent: agy (Antigravity CLI) without it, or
-// claude or codex. A session keeps the one it started with: run again, no -a is needed,
-// and another one's is refused.
+// claude or codex. Re-entry keeps the active agent; switching is explicit.
 //
 // Without a name, it asks for one on the terminal (gum input). An empty answer
 // or Ctrl-C opens nothing, and isn't a failure. With no terminal to ask on (a
@@ -70,12 +69,12 @@
 // session or Herdr space.
 //
 // What a session keeps lives in ~/.local/state/<home>, never in the home repo
-// itself: <name>.agy, .claude or .codex, that its conversation was started, and
-// with which agent; <name>.rex-session, a Rex session's id (Rex's labels aren't
+// itself: <name>.session.json records the active agent and started conversations; <name>.rex-session, a Rex session's id (Rex's labels aren't
 // unique); <name>.agy-settings.json or .codex-permissions,
 // the agent's permissions, written each time it starts; and <name>.prompt, the first message. A tmux session's name is shared by every home: a session of that
 // name in another folder is refused, so names stay unique across homes.
-import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { gum } from "#gum";
 import { closeSpace, newSpace, select, spaceNamed, spaces } from "#herdr";
 import { resolveMux } from "#mux";
@@ -111,6 +110,30 @@ const DEFAULT_AGENT: Agent = "agy";
 /** The name codex's permissions have in a session. */
 const CODEX_PROFILE = "home-session";
 const isAgent = (name: string): name is Agent => (AGENTS as readonly string[]).includes(name);
+
+type Mux = "tmux" | "rex" | "herdr";
+interface SessionState {
+  version: 1; home: string; command: string; prefix: string; name: string;
+  worktree: string; activeAgent: Agent; startedAgents: Agent[]; mux: Mux;
+  target?: { mux: Mux; id: string };
+}
+type Binding = Pick<SessionState, "home" | "command" | "prefix" | "name">;
+const indexFile = () => `${process.env.HOME}/.local/state/home-sessions/worktrees.json`;
+function atomicJson(file: string, value: unknown) {
+  mkdirSync(file.slice(0, file.lastIndexOf("/")), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.tmp.${process.pid}`;
+  writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+  renameSync(tmp, file);
+}
+function readIndex(): Record<string, Binding> {
+  try { return JSON.parse(readFileSync(indexFile(), "utf8")); }
+  catch (error: any) { if (error?.code === "ENOENT") return {}; throw error; }
+}
+function canonical(path: string): string {
+  if (existsSync(path)) return realpathSync(path);
+  const parent = dirname(path);
+  return parent === path ? path : join(canonical(parent), basename(path));
+}
 
 // An agy rule on a path (`write_file(~/a/*/b)`) as agy reads it: absolute, one
 // per folder its * stands for; any other rule as it is.
@@ -241,10 +264,37 @@ class Home {
     return this.git("worktree", "add", "--quiet", "--no-track", "-b", name, this.hq, `origin/${branch}`).ok;
   }
 
-  // The session's agent: the one its conversation was started with, else the
-  // one asked for, else the default. Asking for another than its own is refused.
+  readState(name: string): SessionState | undefined {
+    const file = `${this.state}/${name}.session.json`;
+    if (existsSync(file)) {
+      const state: SessionState = JSON.parse(readFileSync(file, "utf8"));
+      if (state.version !== 1 || state.name !== name || state.home !== this.home || state.command !== this.cmd ||
+          state.prefix !== this.prefix || state.worktree !== canonical(this.hq) || !isAgent(state.activeAgent) ||
+          !Array.isArray(state.startedAgents) || state.startedAgents.some(a => !isAgent(a)) ||
+          !["tmux", "rex", "herdr"].includes(state.mux)) throw new Error(`invalid session state: ${file}`);
+      return state;
+    }
+    const markers = AGENTS.filter(agent => existsSync(`${this.state}/${name}.${agent}`));
+    if (markers.length > 1) throw new Error(`conflicting legacy agent markers for '${name}'`);
+    if (!markers.length) return undefined;
+    return { version: 1, home: this.home, command: this.cmd, prefix: this.prefix, name,
+      worktree: canonical(this.hq), activeAgent: markers[0]!, startedAgents: [markers[0]!], mux: "tmux" };
+  }
+
+  saveState(state: SessionState) { atomicJson(`${this.state}/${state.name}.session.json`, state); }
+  register(state: SessionState) {
+    const index = readIndex();
+    index[state.worktree] = { home: state.home, command: state.command, prefix: state.prefix, name: state.name };
+    atomicJson(indexFile(), index);
+  }
+  unregister(name: string) {
+    const index = readIndex();
+    for (const [path, binding] of Object.entries(index))
+      if (binding.home === this.home && binding.prefix === this.prefix && binding.name === name) delete index[path];
+    atomicJson(indexFile(), index);
+  }
   pickAgent(name: string, asked: Agent | undefined) {
-    const own = AGENTS.find((agent) => existsSync(`${this.state}/${name}.${agent}`));
+    const own = this.readState(name)?.activeAgent;
     if (own && asked && asked !== own) {
       this.warn(`'${name}' is a session of ${own}'s, not ${asked}'s -- run it without -a, or pick another name`);
       return false;
@@ -259,15 +309,19 @@ class Home {
   // shells intact. The window outlives the agent: quitting it leaves a shell in
   // its worktree of the home repo.
   agent(name: string, mux: string, prompt: string) {
-    const started = `${this.state}/${name}.${this.runs}`;
-    const resumes = existsSync(started);
-    if (!resumes) writeFileSync(started, "");
+    const previous = this.readState(name);
+    const resumes = previous?.startedAgents.includes(this.runs) ?? false;
+    const state: SessionState = { version: 1, home: this.home, command: this.cmd, prefix: this.prefix, name,
+      worktree: canonical(this.hq), activeAgent: this.runs,
+      startedAgents: [...new Set([...(previous?.startedAgents ?? []), this.runs])], mux: mux as Mux };
+    this.saveState(state);
+    this.register(state);
     let agent: string;
     if (this.runs === "claude") agent = `claude ${resumes ? "--resume" : "--name"} ${name}`;
     else if (this.runs === "agy") agent = `agy --settings ${shellQuote(this.permissionsFile(name))}${resumes ? " --continue" : ""}`;
     else
       agent =
-        `codex${resumes ? " resume --last" : ""} -c default_permissions=${CODEX_PROFILE}` +
+        `codex${mux === "herdr" ? " --no-daemon" : ""}${resumes ? " resume --last" : ""} -c default_permissions=${CODEX_PROFILE}` +
         ` -c "$(cat ${shellQuote(this.permissionsFile(name))})"`;
     if (prompt) {
       const file = `${this.state}/${name}.prompt`;
@@ -275,7 +329,7 @@ class Home {
       // agy's own -p prints an answer and exits; -i stays in the conversation.
       agent = `${agent}${this.runs === "agy" ? " -i" : ""} "$(cat ${shellQuote(file)})"`;
     }
-    return `${this.prefix}_SESSION=${name} ${this.prefix}_MUX=${mux} ${agent}; exec ${process.env.SHELL || "zsh"}`;
+    return `export ${this.prefix}_SESSION=${shellQuote(name)} ${this.prefix}_MUX=${shellQuote(mux)}; ${agent}; exec ${shellQuote(process.env.SHELL || "zsh")}`;
   }
 
   // The session's worktree, and what its agent needs from it: all there is to
@@ -336,9 +390,25 @@ class Home {
     // A server started from a folder keeps it as its own cwd for life: start it
     // from $HOME, as tmux-ensure-server does.
     await ensureServer();
-    return run(["tmux", "new-session", "-d", "-s", name, "-n", "agent", "-c", this.hq, this.agent(name, "tmux", prompt)], {
+    const opened = run(["tmux", "new-session", "-d", "-s", name, "-n", "agent", "-c", this.hq, this.agent(name, "tmux", prompt)], {
       stdout: "inherit",
     }).ok;
+    return opened && run(["tmux", "set-environment", "-t", `=${name}`, `${this.prefix}_SESSION`, name]).ok &&
+      run(["tmux", "set-environment", "-t", `=${name}`, `${this.prefix}_MUX`, "tmux"]).ok;
+  }
+
+  hasDescendant(rootPid: number, commName: string) {
+    if (!Number.isInteger(rootPid) || rootPid <= 0) return false;
+    const ps = run(["ps", "-A", "-o", "pid=,ppid=,comm="], { stderr: "ignore" }).out.split("\n");
+    const rows = ps.map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter((m) => m !== null);
+    const todo = [rootPid];
+    for (let pid2 = todo.pop(); pid2 !== undefined; pid2 = todo.pop())
+      for (const [, child, parent, comm] of rows)
+        if (Number(parent) === pid2) {
+          if (comm!.split("/").pop() === commName) return true;
+          todo.push(Number(child));
+        }
+    return false;
   }
 
   // Pastes the prompt into an open session's agent window and submits it.
@@ -347,9 +417,10 @@ class Home {
   // the pane's processes, not #{pane_current_command}: the session starts it
   // from `sh -c`, which has no job control, so tmux names the shell.
   send(name: string, prompt: string) {
-    const window = `=${name}:agent`;
+    const target = this.readState(name)?.target;
+    const window = target?.mux === "tmux" ? target.id : `=${name}:agent`;
     const pane = run(["tmux", "display-message", "-p", "-t", window, "#{pane_pid}"]).out;
-    if (quiet(["pgrep", "-x", "-P", pane, this.runs])) {
+    if (pane && (quiet(["pgrep", "-x", "-P", pane, this.runs]) || this.hasDescendant(Number(pane), this.runs))) {
       run(["tmux", "set-buffer", "-b", "start-home-session", "--", prompt]);
       run(["tmux", "paste-buffer", "-p", "-d", "-b", "start-home-session", "-t", window]);
       run(["tmux", "send-keys", "-t", window, "Enter"]);
@@ -400,7 +471,7 @@ class Home {
 
   // --interactive: the agent gets what a shell has (PATH, workmux's backend), from zshrc.
   rexOpen(name: string, prompt: string) {
-    const created = run(["rex", "new", name, "-c", this.hq, "--window", "agent", "--interactive", "--json", "--",
+    const created = run(["rex", "new", name, "-c", this.hq, "--window", "agent", "--interactive", "--json", "--env", `${this.prefix}_SESSION=${name}`, "--env", `${this.prefix}_MUX=rex`, "--",
       "zsh", "-c", this.agent(name, "rex", prompt)]);
     if (!created.ok) return undefined;
     let id: unknown;
@@ -420,11 +491,12 @@ class Home {
   // Sent between the bracketed-paste markers, so a newline doesn't submit; the
   // Enter follows on its own. Every call names the session with -s: run from a
   // Rex terminal, rex looks for a block in that terminal's session only.
-  rexSend(session: string, prompt: string) {
+  rexSend(name: string, session: string, prompt: string) {
     const windows: { label?: string; focused_block_id?: string }[] = this.rexJson("api", "call", "-s", session, "session.view")?.windows ?? [];
-    const block = windows.find((w) => w.label === "agent")?.focused_block_id;
+    const target = this.readState(name)?.target;
+    const block = target?.mux === "rex" ? target.id : windows.find((w) => w.label === "agent")?.focused_block_id;
     const pid = block ? this.rexJson("block", "call", "-s", session, "-b", block, "process")?.child?.pid : undefined;
-    if (block && pid && quiet(["pgrep", "-x", "-P", String(pid), this.runs])) {
+    if (block && pid && (quiet(["pgrep", "-x", "-P", String(pid), this.runs]) || this.hasDescendant(Number(pid), this.runs))) {
       if (run(["rex", "send", "-s", session, "-b", block, "--", `\x1b[200~${prompt}\x1b[201~`]).ok)
         run(["rex", "send", "-s", session, "-b", block, "--", "\r"]);
     } else {
@@ -451,19 +523,10 @@ class Home {
   // The space's agent terminal, while the agent runs there: one of its descendants is called that.
   herdrRunsAgent(name: string) {
     const terminals: { address?: string; where?: string }[] = this.herdrJson("ls", "--json")?.terminals ?? [];
-    const address = terminals.find((t) => t.where === `${name} / agent`)?.address;
+    const target = this.readState(name)?.target;
+    const address = target?.mux === "herdr" ? target.id : terminals.find((t) => t.where === `${name} / agent`)?.address;
     const pid = address ? this.herdrJson("get", address)?.pid : undefined;
-    if (typeof pid !== "number") return undefined;
-    const ps = run(["ps", "-A", "-o", "pid=,ppid=,comm="], { stderr: "ignore" }).out.split("\n");
-    const rows = ps.map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter((m) => m !== null);
-    const todo = [pid];
-    for (let pid2 = todo.pop(); pid2 !== undefined; pid2 = todo.pop())
-      for (const [, child, parent, comm] of rows)
-        if (Number(parent) === pid2) {
-          if (comm!.split("/").pop() === this.runs) return address;
-          todo.push(Number(child));
-        }
-    return undefined;
+    return typeof pid === "number" && this.hasDescendant(pid, this.runs) ? address : undefined;
   }
 
   /** hc's JSON answer, undefined when it fails. */
@@ -498,8 +561,13 @@ class Home {
         if (address) run(["hc", "send", address, prompt], { stdout: "ignore" });
         else this.warn(`${this.runs} isn't running in ${name}'s agent tab -- prompt not sent`);
       }
-      const tab = found.tabs.find((t) => t.name === "agent") ?? found.tabs[0];
-      if (tab) select(found.id, tab.id);
+      const target = this.readState(name)?.target;
+      const live = target?.mux === "herdr" ? this.herdrRunsAgent(name) : undefined;
+      if (live) run(["herdr-app", "do", "agent.focus", "--terminal", live], { stdout: "ignore" });
+      else {
+        const tab = found.tabs.find((t) => t.name === "agent") ?? found.tabs[0];
+        if (tab) select(found.id, tab.id);
+      }
       return 0;
     }
     if (!this.ready(name)) return 1;
@@ -590,6 +658,7 @@ class Home {
     if (this.hasBranch(name) && !this.git("branch", "--quiet", "-D", name).ok) return 1;
     if (existsSync(this.state))
       for (const file of readdirSync(this.state)) if (file.startsWith(`${name}.`)) rmSync(`${this.state}/${file}`, { force: true });
+    this.unregister(name);
     console.log(
       `dropped '${name}': its ${this.home} worktree, branch and state. Its feature worktrees in other repos stay: drop each as its repo says.`,
     );
@@ -639,11 +708,65 @@ class Home {
     if (this.hasBranch(name) && !this.git("branch", "--quiet", "-D", name).ok) return 1;
     if (existsSync(this.state))
       for (const file of readdirSync(this.state)) if (file.startsWith(`${name}.`)) rmSync(`${this.state}/${file}`, { force: true });
+    this.unregister(name);
     if (tmux) run(["tmux", "kill-session", "-t", `=${name}`]);
     if (rex) run(["rex", "kill", rex]);
     if (herdr) closeSpace(herdr);
     console.log(`finished '${name}': its ${this.home} worktree, branch and state.`);
     return 0;
+  }
+
+  validateSession(name: string) {
+    if (!this.check(name)) return undefined;
+    this.hq = `${this.bare}/all_worktrees/${name}`;
+    if (!existsSync(this.hq)) throw new Error(`no worktree for session '${name}'`);
+    const state = this.readState(name);
+    if (!state) throw new Error(`no registered state for session '${name}'`);
+    return state;
+  }
+
+  handoff(name: string, clear: boolean) {
+    if (!this.validateSession(name)) return 1;
+    const file = `${this.state}/${name}.handoff.md`;
+    if (clear) rmSync(file, { force: true });
+    else console.log(file);
+    return 0;
+  }
+
+  swap(name: string, agent: Agent, fresh: boolean, noHandoff: boolean, prompt: string, extra: string[], promptProvided = false) {
+    const previous = this.validateSession(name);
+    if (!previous) return 1;
+    let mux: Mux;
+    try { mux = resolveMux() as Mux; } catch { mux = previous.mux; }
+    this.runs = agent;
+    if (!this.permissions(name)) return 1;
+    const resumes = !fresh && previous.startedAgents.includes(agent);
+    const handoff = `${this.state}/${name}.handoff.md`;
+    if (!promptProvided && !noHandoff && existsSync(handoff) && readFileSync(handoff, "utf8").trim())
+      prompt = `Read the private session handoff at ${handoff} to pick up context before continuing.`;
+    let argv: string[];
+    if (agent === "claude") argv = ["claude", resumes ? "--resume" : "--name", name, ...extra, ...(prompt ? [prompt] : [])];
+    else if (agent === "agy") argv = ["agy", "--settings", this.permissionsFile(name), ...(resumes ? ["--continue"] : []), ...extra, ...(prompt ? ["-i", prompt] : [])];
+    else argv = ["codex", ...(mux === "herdr" ? ["--no-daemon"] : []), ...(resumes ? ["resume", "--last"] : []),
+      "-c", `default_permissions=${CODEX_PROFILE}`, "-c", readFileSync(this.permissionsFile(name), "utf8").trim(), ...extra, ...(prompt ? [prompt] : [])];
+    const id = mux === "herdr" ? process.env.HC_TERMINAL_ID : mux === "tmux" ? process.env.TMUX_PANE : process.env.REX_BLOCK;
+    const next: SessionState = { ...previous, worktree: canonical(this.hq), activeAgent: agent,
+      startedAgents: [...new Set([...previous.startedAgents, agent])], mux };
+    if (id) next.target = { mux, id }; else delete next.target;
+    this.saveState(next); this.register(next);
+    let code = 127, failed = false;
+    try {
+      const child = Bun.spawnSync(argv, { cwd: this.hq, stdin: "inherit", stdout: "inherit", stderr: "inherit",
+        env: { ...process.env, [`${this.prefix}_SESSION`]: name, [`${this.prefix}_MUX`]: mux } });
+      code = child.exitCode ?? 1;
+    } catch (error) { failed = true; this.warn(`can't start ${agent}: ${error instanceof Error ? error.message : String(error)}`); }
+    const current = this.readState(name);
+    if (current) {
+      if (failed) { current.activeAgent = previous.activeAgent; current.startedAgents = previous.startedAgents; }
+      if (id && current.target?.id === id) delete current.target;
+      this.saveState(current);
+    }
+    return code;
   }
 
   async start(prompt: string, name: string, asked: Agent | undefined) {
@@ -656,8 +779,8 @@ class Home {
       if (answer.code !== 0 || !answer.out) return 0;
       name = answer.out;
     }
-    if (!this.check(name) || !this.pickAgent(name, asked)) return 1;
     this.hq = `${this.bare}/all_worktrees/${name}`;
+    if (!this.check(name) || !this.pickAgent(name, asked)) return 1;
     if (inHerdr()) return this.startHerdr(name, prompt);
     if (!process.env.TMUX && process.env.REX_BLOCK) {
       let session = this.rexSession(name);
@@ -670,7 +793,7 @@ class Home {
         session = this.rexOpen(name, prompt);
         if (session === undefined) return 1;
       } else if (prompt) {
-        this.rexSend(session, prompt);
+        this.rexSend(name, session, prompt);
       }
       return this.rexGo(session);
     }
@@ -691,6 +814,8 @@ function usage(cmd: string, home: string, prefix: string) {
   return [
     "usage:",
     `  ${cmd} [-a ${AGENTS.join("|")}] [-p <prompt>] [name]`,
+    `  ${cmd} --swap <agy|claude|codex> [--fresh] [--no-handoff] [name]`,
+    `  ${cmd} --handoff [--clear] [name]`,
     `  ${cmd} --list`,
     `  ${cmd} --finish <name>`,
     `  ${cmd} --drop [--force] <name>`,
@@ -701,6 +826,10 @@ function usage(cmd: string, home: string, prefix: string) {
     "Options:",
     `  -a, --agent <agent>  Agent for a new session (${AGENTS.join(", ")}; default: ${DEFAULT_AGENT})`,
     "  -p <prompt>          Initial prompt (or pasted into an open session's agent window)",
+    `  --swap <agent>       Run another agent in the foreground (${AGENTS.join(", ")})`,
+    "  --fresh              With --swap, start a new conversation instead of resuming",
+    "  --no-handoff         With --swap, skip the private handoff checkpoint prompt",
+    "  --handoff [--clear]  Print (or remove) the session's private handoff file path",
     "  --list               List every session's worktree, status, unpushed commits and changes",
     "  --finish <name>      Remove a pushed, clean session's worktree, branch, state and window",
     "  --drop <name>        Drop a closed session's worktree, branch and state (--force drops unpushed/dirty)",
@@ -716,20 +845,31 @@ function usage(cmd: string, home: string, prefix: string) {
 function parse(cmd: string, args: string[]) {
   const opts = {
     prompt: "",
+    promptProvided: false,
     agent: undefined as Agent | undefined,
     list: false,
     drop: false,
     finish: false,
     force: false,
     help: false,
+    swap: undefined as Agent | undefined, handoff: false, clear: false, fresh: false, noHandoff: false, extra: [] as string[],
     rest: [] as string[],
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;
     if (arg === "--") {
-      opts.rest.push(...args.slice(i + 1));
+      (opts.swap ? opts.extra : opts.rest).push(...args.slice(i + 1));
       break;
     } else if (arg === "-h" || arg === "--help") opts.help = true;
+    else if (arg === "--swap") {
+      const agent = args[++i];
+      if (!agent || !isAgent(agent)) { process.stderr.write(`${cmd}: --swap takes agy, claude, codex\n`); return undefined; }
+      opts.swap = agent;
+    }
+    else if (arg === "--handoff") opts.handoff = true;
+    else if (arg === "--clear") opts.clear = true;
+    else if (arg === "--fresh") opts.fresh = true;
+    else if (arg === "--no-handoff") opts.noHandoff = true;
     else if (arg === "--list") opts.list = true;
     else if (arg === "--drop") opts.drop = true;
     else if (arg === "--finish") opts.finish = true;
@@ -746,8 +886,9 @@ function parse(cmd: string, args: string[]) {
         process.stderr.write(`${cmd}: missing argument for option: -p\n`);
         return undefined;
       }
+      opts.promptProvided = true;
       opts.prompt = args[++i]!;
-    } else if (arg.startsWith("-p")) opts.prompt = arg.slice(2);
+    } else if (arg.startsWith("-p")) { opts.promptProvided = true; opts.prompt = arg.slice(2); }
     else if (arg.startsWith("-") && arg !== "-") {
       process.stderr.write(`${cmd}: bad option: ${arg}\n`);
       return undefined;
@@ -774,6 +915,11 @@ export async function startHomeSession(home: string, cmd: string, prefix: string
     return 0;
   }
   const session = new Home(home, cmd, prefix);
+  try {
+  if (opts.swap || opts.handoff) {
+    const name = opts.rest[0] ?? process.env[`${prefix}_SESSION`] ?? "";
+    return opts.swap ? session.swap(name, opts.swap, opts.fresh, opts.noHandoff, opts.prompt, opts.extra, opts.promptProvided) : session.handoff(name, opts.clear);
+  }
   if (opts.list) return session.list();
   if (opts.finish) {
     if (opts.force) {
@@ -783,5 +929,50 @@ export async function startHomeSession(home: string, cmd: string, prefix: string
     return session.finish(opts.rest[0] ?? "");
   }
   if (opts.drop) return session.drop(opts.rest[0] ?? "", opts.force);
-  return session.start(opts.prompt, opts.rest[0] ?? "", opts.agent);
+  return await session.start(opts.prompt, opts.rest[0] ?? "", opts.agent);
+  } catch (error) { session.warn(error instanceof Error ? error.message : String(error)); return 1; }
+}
+
+export async function runHqAgent(args: string[]): Promise<number> {
+  const usageLine = "usage: hq-agent <agy|claude|codex> [--session <name>] [--fresh] [--no-handoff] [-p <prompt>] [-- <args...>]";
+  const sep = args.indexOf("--");
+  const own = sep === -1 ? args : args.slice(0, sep);
+  if (own.includes("-h") || own.includes("--help")) { console.log(usageLine); return 0; }
+  const agent = args.shift();
+  if (!agent || !isAgent(agent)) { process.stderr.write(`${usageLine}\n`); return 1; }
+  let name: string | undefined, fresh = false, noHandoff = false, prompt = "", promptProvided = false, extra: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === "--") { extra = args.slice(i + 1); break; }
+    if (arg === "--session" || arg === "-p") {
+      const value = args[++i]; if (value === undefined) { process.stderr.write(`hq-agent: ${arg} needs a value\n`); return 1; }
+      if (arg === "--session") name = value; else { prompt = value; promptProvided = true; }
+    } else if (arg === "--fresh") fresh = true;
+    else if (arg === "--no-handoff") noHandoff = true;
+    else { process.stderr.write(`hq-agent: unknown argument ${arg}\n`); return 1; }
+  }
+  try {
+    const index = readIndex();
+    const cwd = realpathSync(process.cwd());
+    let binding: Binding | undefined;
+    if (name) {
+      const matches = Object.values(index).filter(b => b.name === name);
+      if (matches.length !== 1) throw new Error(`session '${name}' is missing or ambiguous`);
+      binding = matches[0];
+    } else binding = index[cwd];
+    if (!binding && !name) {
+      for (const [home, command, prefix] of [["loadout-hq", "start-dotfiles-change", "LOADOUT_HQ"], ["omarchy-t2-hq", "start-t2-change", "T2_HQ"]]) {
+        const value = process.env[`${prefix}_SESSION`];
+        if (!value) continue;
+        const candidate = new Home(home!, command!, prefix!);
+        if (canonical(`${candidate.bare}/all_worktrees/${value}`) === cwd && candidate.validateSession(value)) {
+          if (binding) throw new Error("ambiguous session environment");
+          binding = { home: home!, command: command!, prefix: prefix!, name: value };
+        }
+      }
+    }
+    if (!binding) throw new Error("not in a registered HQ worktree");
+    const home = new Home(binding.home, binding.command, binding.prefix);
+    return home.swap(binding.name, agent, fresh, noHandoff, prompt, extra, promptProvided);
+  } catch (error) { process.stderr.write(`hq-agent: ${error instanceof Error ? error.message : String(error)}\n`); return 1; }
 }

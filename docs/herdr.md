@@ -82,3 +82,9 @@ workmux has no Herdr backend, so in a Herdr terminal `workmux add` and `open` (t
 ## Tests
 
 `tests/mux.test.ts` (`#mux`), `tests/mux-which.test.ts`, `tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`), `tests/herdr-agent-status.test.ts` (on a pty of its own) and `tests/herdr-agent-context.test.ts` (`herdr-agent-context` across all four harnesses, Herdr gating and Claude chunking): `loadout bun test tests/mux.test.ts tests/mux-which.test.ts tests/herdr-open.test.ts tests/herdr-agent-status.test.ts tests/herdr-agent-context.test.ts`; `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh`, `tests/test-herdr-agent-hooks.sh`, `tests/test-herdr-omarchy-layout.sh` and `tests/test-herdr-omarchy-theme.sh` cover the scripts of those names.
+
+Herdr's `programs.json` adds Antigravity (HQ), Claude (HQ) and Codex (HQ)
+to the `+` menu. In a registered HQ worktree, `hq-agent <agy|claude|codex>`
+starts that agent with the session's permissions. `start-dotfiles-change --swap
+<agent>` does the same; `--fresh` starts a new conversation and `--no-handoff`
+skips the private handoff prompt.
