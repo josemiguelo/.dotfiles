@@ -45,9 +45,10 @@ export const shellScripts = [zshPlugins, setupCompletions];
 export const herdrCommonSettings = {
   telemetry: false,
   font: "FiraCode Nerd Font Mono",
-  fontSize: 12,
+  uiFont: "FiraCode Nerd Font",
+  fontSize: 14,
   fontLigatures: true,
-  zoom: 1,
+  zoom: 0.9,
   sounds: { enabled: true },
   terminalRtl: false,
   terminalLineHeight: 1,

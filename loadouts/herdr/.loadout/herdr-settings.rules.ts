@@ -17,6 +17,8 @@ export type Options = {
   updates?: "auto" | "notify" | "off";
   /** The terminal font's family. */
   font?: string;
+  /** The UI font's family. */
+  uiFont?: string;
   /** The terminal font's size, in points. */
   fontSize?: number;
   /** Programming ligatures in terminal fonts. */
@@ -45,6 +47,7 @@ const KEYS = [
   "telemetry",
   "updates",
   "font",
+  "uiFont",
   "fontSize",
   "fontLigatures",
   "zoom",
@@ -71,6 +74,7 @@ export function validate(options: Options) {
   if (options.telemetry !== undefined && typeof options.telemetry !== "boolean") return "telemetry is true or false";
   if (options.updates !== undefined && !["auto", "notify", "off"].includes(options.updates)) return 'updates is "auto", "notify" or "off"';
   if (options.font !== undefined && (typeof options.font !== "string" || options.font === "")) return "font is a family name";
+  if (options.uiFont !== undefined && (typeof options.uiFont !== "string" || options.uiFont === "")) return "uiFont is a family name";
   if (options.fontSize !== undefined && !(typeof options.fontSize === "number" && Number.isFinite(options.fontSize) && options.fontSize > 0)) {
     return "fontSize is a number above 0";
   }

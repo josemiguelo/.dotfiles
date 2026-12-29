@@ -14,7 +14,7 @@ export HOME="$WORK/home" LOADOUT_REPO="$REPO"
 unset HERDR_APP_HOME
 SETTINGS="$HOME/.config/herdr-app/settings.json"
 OPTS='{"telemetry":false,"updates":"off","font":"FiraCode Nerd Font Mono","fontSize":12}'
-FULL_OPTS='{"telemetry":false,"font":"FiraCode Nerd Font Mono","fontSize":12,"fontLigatures":true,"zoom":1,"sounds":{"enabled":true},"terminalRtl":false,"terminalLineHeight":1,"terminalCellWidth":1,"terminalScrollSpeed":1,"minimumContrast":1,"followDesktopWallpaper":false,"layouts":{"omarchy":{"spacing":"compact","bars":"compact","text_padding":"compact","borders":"thick","corners":"square","pane_titles":"always","tab_bar":true,"sidebar_footer":false,"auto_pin_sessions":true}}}'
+FULL_OPTS='{"telemetry":false,"font":"FiraCode Nerd Font Mono","uiFont":"FiraCode Nerd Font","fontSize":14,"fontLigatures":true,"zoom":0.9,"sounds":{"enabled":true},"terminalRtl":false,"terminalLineHeight":1,"terminalCellWidth":1,"terminalScrollSpeed":1,"minimumContrast":1,"followDesktopWallpaper":false,"layouts":{"omarchy":{"spacing":"compact","bars":"compact","text_padding":"compact","borders":"thick","corners":"square","pane_titles":"always","tab_bar":true,"sidebar_footer":false,"auto_pin_sessions":true}}}'
 
 pass=0
 fail=0
@@ -42,8 +42,12 @@ eq "$(key '{zoom,sounds}')" '{"zoom":1,"sounds":{"enabled":true}}' "the app's ow
 reset
 run install "$FULL_OPTS"; eq $? 0 "full options: install works"
 run check "$FULL_OPTS"; eq $? 0 "full options: check passes"
-eq "$(key '{font_ligatures,zoom,terminal_rtl,terminal_line_height,terminal_cell_width,terminal_scroll_speed,minimum_contrast,follow_desktop_wallpaper}')" '{"font_ligatures":true,"zoom":1,"terminal_rtl":false,"terminal_line_height":1,"terminal_cell_width":1,"terminal_scroll_speed":1,"minimum_contrast":1,"follow_desktop_wallpaper":false}' "all snake_case top-level keys written"
+eq "$(key '{ui_font,font_size,font_ligatures,zoom,terminal_rtl,terminal_line_height,terminal_cell_width,terminal_scroll_speed,minimum_contrast,follow_desktop_wallpaper}')" '{"ui_font":"FiraCode Nerd Font","font_size":14,"font_ligatures":true,"zoom":0.9,"terminal_rtl":false,"terminal_line_height":1,"terminal_cell_width":1,"terminal_scroll_speed":1,"minimum_contrast":1,"follow_desktop_wallpaper":false}' "all snake_case top-level keys written"
 eq "$(key '.layouts.omarchy | {spacing,borders,sidebar_footer,auto_pin_sessions}')" '{"spacing":"compact","borders":"thick","sidebar_footer":false,"auto_pin_sessions":true}' "nested layouts.omarchy keys written"
+
+reset; mkdir -p "$HOME/.config/herdr-app"
+echo '{"zoom":0.8999999761581421}' > "$SETTINGS"
+run check '{"zoom":0.9}'; eq $? 0 "f32 zoom rounding from Herdr satisfies check"
 
 reset; mkdir -p "$HOME/.config/herdr-app"
 echo '{"sounds":{"enabled":false,"done":"custom.mp3"},"layouts":{"main":{"pane_gaps":4},"omarchy":{"spacing":"normal","top_bar":false}}}' > "$SETTINGS"
@@ -70,6 +74,7 @@ reset
 run install '{}'; eq $? 1 "no options: refused"
 run install '{"updates":"sometimes"}'; eq $? 1 "a bad updates value: refused"
 run install '{"fontSize":0}'; eq $? 1 "a bad font size: refused"
+run install '{"uiFont":""}'; eq $? 1 "an empty uiFont: refused"
 run install '{"zoom":4}'; eq $? 1 "zoom above range: refused"
 run install '{"terminalLineHeight":0.5}'; eq $? 1 "line height below range: refused"
 run install '{"terminalCellWidth":2.5}'; eq $? 1 "cell width above range: refused"

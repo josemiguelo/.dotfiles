@@ -23,6 +23,7 @@ function wanted(options: Options): JsonObject {
   if (options.telemetry !== undefined) keys.telemetry = options.telemetry;
   if (options.updates !== undefined) keys.updates = options.updates;
   if (options.font !== undefined) keys.font = options.font;
+  if (options.uiFont !== undefined) keys.ui_font = options.uiFont;
   if (options.fontSize !== undefined) keys.font_size = options.fontSize;
   if (options.fontLigatures !== undefined) keys.font_ligatures = options.fontLigatures;
   if (options.zoom !== undefined) keys.zoom = options.zoom;
@@ -65,6 +66,10 @@ function read(file: string): JsonObject {
   return settings;
 }
 
+/** Values match; Herdr serializes f32 settings (e.g. zoom 0.9 -> 0.8999999761581421), so compare numbers at f32 precision. */
+const sameValue = (actual: unknown, expected: unknown) =>
+  actual === expected || (typeof actual === "number" && typeof expected === "number" && Math.fround(actual) === Math.fround(expected));
+
 /** Leaf paths whose current value differs from what's wanted. */
 function mismatches(current: JsonObject, target: JsonObject, file: string, prefix = ""): Mismatch[] {
   const wrong: Mismatch[] = [];
@@ -79,7 +84,7 @@ function mismatches(current: JsonObject, target: JsonObject, file: string, prefi
       } else {
         throw new Error(`${file}: ${path} is not a JSON object`);
       }
-    } else if (actual !== expected) {
+    } else if (!sameValue(actual, expected)) {
       wrong.push({ path, expected });
     }
   }
