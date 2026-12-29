@@ -895,6 +895,57 @@ describe("herdr: a Herdr terminal", () => {
 
 
 describe("session state, swapping and handoff", () => {
+  test("handoff and swap resolve an indexed worktree without a session variable", () => {
+    reset(); run("", "", "my-change");
+    const call = (env: Record<string, string>, ...args: string[]) => {
+      const p = Bun.spawnSync(command("claude", "start-dotfiles-change", ...args), {
+        cwd: HQ, env: { HOME: H, PATH, TMUX: "", REX_BLOCK: "", ...env }, stdout: "pipe", stderr: "pipe",
+      });
+      out = p.stdout.toString() + p.stderr.toString();
+      return p.exitCode;
+    };
+    expect(call({}, "--handoff")).toBe(0);
+    expect(out.trim()).toBe(`${STATE}/my-change.handoff.md`);
+    expect(call({ LOADOUT_HQ_SESSION: "" }, "--swap", "claude")).toBe(0);
+    expect(cat(`${WORK}/agent-log`)).toContain("claude --name my-change");
+  });
+  test("handoff and swap report their own usage outside a registered worktree", () => {
+    reset();
+    const call = (...args: string[]) => {
+      const p = Bun.spawnSync(command("claude", "start-dotfiles-change", ...args), {
+        cwd: H, env: { HOME: H, PATH, TMUX: "", REX_BLOCK: "" }, stdout: "pipe", stderr: "pipe",
+      });
+      out = p.stdout.toString() + p.stderr.toString();
+      return p.exitCode;
+    };
+    expect(call("--handoff")).toBe(1);
+    expect(out).toContain("usage: start-dotfiles-change --handoff [--clear] <name>");
+    expect(call("--swap", "agy")).toBe(1);
+    expect(out).toContain("usage: start-dotfiles-change --swap <agy|claude|codex> [--fresh] [--no-handoff] <name>");
+  });
+  test("a binding for another home or launcher does not match", () => {
+    reset(); run("", "", "my-change");
+    const indexFile = `${H}/.local/state/home-sessions/worktrees.json`;
+    const original = JSON.parse(cat(indexFile));
+    const path = realpathSync(HQ);
+    const call = (...args: string[]) => {
+      const p = Bun.spawnSync(command("claude", "start-dotfiles-change", ...args), {
+        cwd: HQ, env: { HOME: H, PATH, TMUX: "", REX_BLOCK: "" }, stdout: "pipe", stderr: "pipe",
+      });
+      out = p.stdout.toString() + p.stderr.toString();
+      return p.exitCode;
+    };
+    for (const mismatch of [
+      { home: "omarchy-t2-hq", prefix: "T2_HQ", command: "start-t2-change" },
+      { home: "omarchy-t2-hq" }, { prefix: "T2_HQ" }, { command: "start-t2-change" },
+    ]) {
+      writeFileSync(indexFile, JSON.stringify({ [path]: { ...original[path], ...mismatch } }));
+      expect(call("--handoff")).toBe(1);
+      expect(out).toContain("usage: start-dotfiles-change --handoff");
+      expect(call("--swap", "agy")).toBe(1);
+      expect(out).toContain("usage: start-dotfiles-change --swap");
+    }
+  });
   test("creates state and migrates one marker, rejecting conflicts", () => {
     reset(); run("", "", "my-change");
     let state = JSON.parse(cat(`${STATE}/my-change.session.json`));

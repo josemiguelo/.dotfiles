@@ -726,6 +726,10 @@ class Home {
   }
 
   handoff(name: string, clear: boolean) {
+    if (!name) {
+      this.warn(`usage: ${this.cmd} --handoff [--clear] <name>`);
+      return 1;
+    }
     if (!this.validateSession(name)) return 1;
     const file = `${this.state}/${name}.handoff.md`;
     if (clear) rmSync(file, { force: true });
@@ -734,6 +738,10 @@ class Home {
   }
 
   swap(name: string, agent: Agent, fresh: boolean, noHandoff: boolean, prompt: string, extra: string[], promptProvided = false) {
+    if (!name) {
+      this.warn(`usage: ${this.cmd} --swap <${AGENTS.join("|")}> [--fresh] [--no-handoff] <name>`);
+      return 1;
+    }
     const previous = this.validateSession(name);
     if (!previous) return 1;
     let mux: Mux;
@@ -917,7 +925,11 @@ export async function startHomeSession(home: string, cmd: string, prefix: string
   const session = new Home(home, cmd, prefix);
   try {
   if (opts.swap || opts.handoff) {
-    const name = opts.rest[0] ?? process.env[`${prefix}_SESSION`] ?? "";
+    let name = opts.rest[0] ?? (process.env[`${prefix}_SESSION`] || "");
+    if (opts.rest[0] === undefined && !name) {
+      const binding = readIndex()[realpathSync(process.cwd())];
+      if (binding && binding.home === home && binding.prefix === prefix && binding.command === cmd) name = binding.name;
+    }
     return opts.swap ? session.swap(name, opts.swap, opts.fresh, opts.noHandoff, opts.prompt, opts.extra, opts.promptProvided) : session.handoff(name, opts.clear);
   }
   if (opts.list) return session.list();
