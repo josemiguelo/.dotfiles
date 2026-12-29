@@ -1,29 +1,41 @@
 // agy-settings (../antigravity.loadout.ts): the keys of Antigravity CLI's
 // ~/.gemini/antigravity-cli/settings.json that every machine sets, each
 // written on its own. agy and Omarchy write to the same file (altScreenMode,
-// theme, model, permissions), so chezmoi doesn't own it: every other key is
-// left as it is.
+// theme, model, trustedWorkspaces, user permissions), so chezmoi doesn't own
+// it: every other key and rule is left as it is.
 //
-// enableTerminalSandbox: false disables the OS-level terminal sandbox (Linux
-// namespaces / macOS Seatbelt), whose unmapped root UID, masked ~/.ssh and
-// ~/.config, and isolated network break git push/fetch, herdr-app, tmux and
-// chezmoi on their first attempt.
+// agentMode: "auto" + enableTerminalSandbox: true keeps Auto mode and the OS
+// terminal sandbox on.
 //
-// agentMode: "accept-edits" pairs with it: "auto" (the default on personal
-// accounts) turns the terminal sandbox back on, while "accept-edits" keeps the
-// sandbox off, auto-approves workspace file edits and lets explicit allow/ask/
-// deny rules govern commands.
+// permissions.allow adds:
+// - Homebrew's prefix (read_file) and on Linux ~/.local/share/herdr-app so
+//   sandboxed shells see Homebrew tools (workmux, jq, yq) and herdr-app's
+//   symlink target instead of failing with `command not found`.
+// - command(hc) and command(herdr-app) so unsandboxed Herdr calls work across
+//   any repo without repeated prompts.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { brewPrefix } from "#brew";
 
-const SETTINGS = `${process.env.HOME}/.gemini/antigravity-cli/settings.json`;
+const HOME = process.env.HOME!;
+const SETTINGS = `${HOME}/.gemini/antigravity-cli/settings.json`;
 const WANTED: Record<string, unknown> = {
-  agentMode: "accept-edits",
-  enableTerminalSandbox: false,
+  agentMode: "auto",
+  enableTerminalSandbox: true,
 };
 
+type JsonObject = Record<string, unknown>;
+const isObject = (v: unknown): v is JsonObject => typeof v === "object" && v !== null && !Array.isArray(v);
+
+async function wantedAllow(): Promise<string[]> {
+  const rules = [`read_file(${await brewPrefix()})`];
+  if (process.platform === "linux") rules.push(`read_file(${HOME}/.local/share/herdr-app)`);
+  rules.push("command(hc)", "command(herdr-app)");
+  return rules;
+}
+
 /** The settings file's object; {} when there's no file yet. */
-function read(): Record<string, unknown> {
+function read(): JsonObject {
   let text: string;
   try {
     text = readFileSync(SETTINGS, "utf8");
@@ -31,25 +43,42 @@ function read(): Record<string, unknown> {
     if (error?.code === "ENOENT") return {};
     throw error;
   }
-  const settings = JSON.parse(text);
-  if (typeof settings !== "object" || settings === null || Array.isArray(settings)) {
-    throw new Error(`${SETTINGS} is not a JSON object`);
-  }
+  const settings: unknown = JSON.parse(text);
+  if (!isObject(settings)) throw new Error(`${SETTINGS} is not a JSON object`);
   return settings;
 }
 
-const missing = (settings: Record<string, unknown>) =>
+function allowList(settings: JsonObject): string[] {
+  if (settings.permissions === undefined) return [];
+  if (!isObject(settings.permissions)) throw new Error(`${SETTINGS}: "permissions" is not an object`);
+  if (settings.permissions.allow === undefined) return [];
+  if (!Array.isArray(settings.permissions.allow)) throw new Error(`${SETTINGS}: "permissions.allow" is not an array`);
+  return settings.permissions.allow as string[];
+}
+
+const missingKeys = (settings: JsonObject) =>
   Object.keys(WANTED).filter((key) => settings[key] !== WANTED[key]);
 
 export async function check() {
-  const keys = missing(read());
+  const settings = read();
+  const keys = missingKeys(settings);
+  const current = allowList(settings);
+  const missingAllow = (await wantedAllow()).filter((rule) => !current.includes(rule));
   for (const key of keys) console.warn(`agy-settings: ${key} isn't ${JSON.stringify(WANTED[key])}`);
-  return keys.length === 0;
+  for (const rule of missingAllow) console.warn(`agy-settings: permissions.allow missing ${JSON.stringify(rule)}`);
+  return keys.length === 0 && missingAllow.length === 0;
 }
 
 export async function install() {
   const settings = read();
-  for (const key of missing(settings)) settings[key] = WANTED[key];
+  for (const key of missingKeys(settings)) settings[key] = WANTED[key];
+  const current = allowList(settings);
+  const missingAllow = (await wantedAllow()).filter((rule) => !current.includes(rule));
+  if (missingAllow.length > 0) {
+    const permissions = isObject(settings.permissions) ? { ...settings.permissions } : {};
+    permissions.allow = [...current, ...missingAllow];
+    settings.permissions = permissions;
+  }
   mkdirSync(dirname(SETTINGS), { recursive: true });
   writeFileSync(SETTINGS, `${JSON.stringify(settings, null, 2)}\n`);
 }

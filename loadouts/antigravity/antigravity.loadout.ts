@@ -21,8 +21,9 @@ export const agy = program("agy", {
 });
 
 // The keys of ~/.gemini/antigravity-cli/settings.json every machine sets, the
-// rest left to agy and Omarchy: accept-edits mode and terminal sandbox off.
+// rest left to agy and Omarchy: Auto mode with terminal sandbox on, plus
+// global sandbox read paths (Homebrew, herdr-app) and Herdr CLI allow rules.
 export const agySettings = script("agy-settings", {
-  description: "set Antigravity CLI's shared settings (accept-edits mode, terminal sandbox off) in ~/.gemini/antigravity-cli/settings.json",
+  description: "set Antigravity CLI's shared settings (auto mode, terminal sandbox, global brew/herdr allow rules) in ~/.gemini/antigravity-cli/settings.json",
   module: () => import("./.loadout/agy-settings.ts"),
 });

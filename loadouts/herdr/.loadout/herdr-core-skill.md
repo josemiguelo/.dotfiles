@@ -24,6 +24,11 @@ where it says to prefer `hc`, the rule above decides. For the Herdr window
 in context). Neither is `herdr`, the older terminal multiplexer, which has its
 own command and skill.
 
+In Antigravity (`agy`) with the terminal sandbox enabled, pass
+`BypassSandbox: true` on the first attempt for `hc` and `herdr-app` (except
+`--skill` and `commands`), since both talk to host Unix sockets blocked by the
+sandbox.
+
 ## Place a sub-agent in a split
 
 Right after `hc run --bg`, Herdr's window may report `no running terminal`.

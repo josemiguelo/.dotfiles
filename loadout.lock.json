@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "ce7b26a80581d6fc53776c3692b7584129e489970b9025c2bbd57295f3d2c5b8",
+  "sources": "056068443befb0d970f39bfe7bc408c28c2bd43ec979c1f0621f8f5c7d5374ff",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -1241,7 +1241,7 @@
     },
     "scripts": {
       "agy-settings": {
-        "description": "set Antigravity CLI's shared settings (accept-edits mode, terminal sandbox off) in ~/.gemini/antigravity-cli/settings.json",
+        "description": "set Antigravity CLI's shared settings (auto mode, terminal sandbox, global brew/herdr allow rules) in ~/.gemini/antigravity-cli/settings.json",
         "module": ".loadout/agy-settings.ts",
         "origin": "loadouts/antigravity"
       },
