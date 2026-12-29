@@ -8,6 +8,7 @@
 // terminal sandbox on.
 //
 // permissions.allow adds:
+// - ~/.config/herdr-app and ~/.config/herdr-core (read_file) for Herdr config.
 // - Homebrew's prefix (read_file), on Linux ~/.local/share/herdr-app (read_file),
 //   and ~/.local/share/loadout/bin (write_file) so sandboxed shells see Homebrew
 //   tools (workmux, jq, yq), herdr-app's symlink target, and loadout's bun wrapper
@@ -33,7 +34,12 @@ type JsonObject = Record<string, unknown>;
 const isObject = (v: unknown): v is JsonObject => typeof v === "object" && v !== null && !Array.isArray(v);
 
 async function wantedAllow(): Promise<string[]> {
-  const rules = [`read_file(${await brewPrefix()})`, `write_file(${HOME}/.local/share/loadout/bin)`];
+  const rules = [
+    `read_file(${await brewPrefix()})`,
+    `read_file(${HOME}/.config/herdr-app)`,
+    `read_file(${HOME}/.config/herdr-core)`,
+    `write_file(${HOME}/.local/share/loadout/bin)`,
+  ];
   if (process.platform === "linux") rules.push(`read_file(${HOME}/.local/share/herdr-app)`);
   rules.push("command(hc)", "command(herdr-app)");
   return rules;

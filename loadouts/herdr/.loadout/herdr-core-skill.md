@@ -45,3 +45,16 @@ that pane and ignores `--place`.
 3. Run `herdr-app do terminal.keep --terminal <id> --place right` for a
    vertical split beside it, or use `--place down` for a split below it.
    Check that the JSON reply shows `pending: true` and the intended tab.
+
+## Codex sub-agents
+
+Pass `--no-daemon` (per `hc --skill`) and, for a folder you are already working
+in, pre-trust it inline so Codex skips its interactive folder-trust prompt
+without editing `~/.codex/config.toml`:
+
+```sh
+codex --no-daemon -c 'projects={"/abs/path"={trust_level="trusted"}}' ...
+```
+
+Use the inline table form (`projects={...}`): dotted keys like
+`projects."/abs/path".trust_level` are not matched by Codex's trust check.
