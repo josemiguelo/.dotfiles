@@ -1,5 +1,5 @@
 // workmux's status-tracking hooks and bundled skills, for every agent whose
-// config folder is here: what `workmux setup --hooks --skills` writes.
+// config folder is here, plus a local-bin link for hooks outside brew's PATH.
 // workmux can't report it, so check looks for the files it writes, the way it
 // finds agents (by config folder), and for a stamp of the workmux version it
 // last ran with: an upgrade can change the hooks or skills, so it reruns once.
@@ -11,7 +11,7 @@
 // machine that install failed inside setup, which only says "opencode
 // --version failed" and fails the whole step. So install runs it once first,
 // its errors on screen: OpenCode installs on its own, or the run says why not.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname } from "node:path";
 import { $, outputOf, read } from "loadout/script";
@@ -20,7 +20,10 @@ import { brewPrefix } from "#brew";
 const HOME = process.env.HOME!;
 // brew's bin: workmux comes from a brew tap, and a new machine's shell
 // hasn't run `brew shellenv` yet.
-const PATH = `${await brewPrefix()}/bin:${process.env.PATH}`;
+const BREW_BIN = `${await brewPrefix()}/bin`;
+const WORKMUX = `${BREW_BIN}/workmux`;
+const LINK = `${HOME}/.local/bin/workmux`;
+const PATH = `${BREW_BIN}:${process.env.PATH}`;
 const env = { ...process.env, PATH };
 
 const SKILLS = ["merge", "rebase", "worktree", "coordinator", "open-pr", "workmux"];
@@ -35,9 +38,17 @@ const has = async (text: string, file: string) => (await read(file)).includes(te
 const skillsMissing = (dir: string) => SKILLS.filter((s) => !existsSync(`${dir}/${s}/SKILL.md`)).map((s) => `missing skill: ${dir}/${s}`);
 const workmuxVersion = () => outputOf($`workmux --version`.env(env));
 
+const linkStat = () => {
+  try { return lstatSync(LINK); } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+};
+
 /** What's missing, one line each. */
 async function missing() {
   const gaps: string[] = [];
+  if (!linkStat()?.isSymbolicLink() || readlinkSync(LINK) !== WORKMUX) gaps.push(`missing or wrong symlink: ${LINK} -> ${WORKMUX}`);
   if (existsSync(CLAUDE)) {
     if (!(await has("workmux set-window-status", `${CLAUDE}/settings.json`))) gaps.push(`missing hooks: ${CLAUDE}/settings.json`);
     gaps.push(...skillsMissing(`${CLAUDE}/skills`));
@@ -101,6 +112,12 @@ async function setupInTerminal() {
 export const check = async () => (await missing()).length === 0;
 
 export async function install() {
+  if (!existsSync(WORKMUX)) throw new Error(`workmux is missing: ${WORKMUX}`);
+  mkdirSync(dirname(LINK), { recursive: true });
+  const link = linkStat();
+  if (link && !link.isSymbolicLink()) throw new Error(`refusing to replace non-symlink: ${LINK}`);
+  if (link && readlinkSync(LINK) !== WORKMUX) rmSync(LINK);
+  if (!linkStat()) symlinkSync(WORKMUX, LINK);
   if (Bun.which("opencode", { PATH })) {
     console.warn("workmux-setup: OpenCode first (Omarchy installs it on first use)");
     const code = await Bun.spawn(["opencode", "--version"], { env, stdout: "ignore", stderr: "inherit" }).exited;
