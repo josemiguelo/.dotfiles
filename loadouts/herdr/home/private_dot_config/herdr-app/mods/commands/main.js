@@ -1,7 +1,8 @@
 // The command palette's registry (~/.config/command-palette/commands and commands.local, the ones
 // kitty's ctrl+cmd+p and Rex's palette read) as a filtered list. Picking one asks what it needs, as
 // Rex does (one titled question each for a line that lists them, one line of arguments otherwise,
-// none for `no-args`), then runs it in a new tab of this space, in the focused terminal's folder.
+// none for `no-args`), then runs it in a new tab of this space (or a new space when none is open),
+// in the focused terminal's folder (or home).
 // `herdr-commands` reads the registry fresh each time the dialog opens and builds the tab (its
 // logic and tests live there); this is only the dialog. esc closes it, or goes back from a question.
 import { View, div } from "gpui-kit";
@@ -97,13 +98,13 @@ export default class Commands extends View {
     const typed = this.input.value();
     if (this.entry.mode === "ask") {
       if (!typed.trim()) return; // every answer is needed
-      this.answers.push(typed);
-      this.text = "";
-      this.input.set_value("");
-      if (this.answers.length < this.entry.questions.length) {
+      if (this.answers.length + 1 < this.entry.questions.length) {
+        this.answers.push(typed);
+        this.text = "";
+        this.input.set_value("");
         return cx.notify();
       }
-      return this.run(this.answers.flatMap((a) => ["--answer", a]), cx);
+      return this.run([...this.answers, typed].flatMap((a) => ["--answer", a]), cx);
     }
     this.run(["--args", typed], cx);
   }
@@ -111,14 +112,17 @@ export default class Commands extends View {
   run(extra, cx) {
     const e = this.entry;
     const f = focused();
+    const target = f?.space ? ["--space", f.space] : ["--new-space"];
     this.busy = true;
+    cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const r = await exec(this.bin, ["run", "--space", f?.space ?? "", "--folder", f?.cwd || home(), "--name", e.name, "--command", e.command, ...extra]);
+        const r = await exec(this.bin, ["run", ...target, "--folder", f?.cwd || home(), "--name", e.name, "--command", e.command, ...extra]);
         if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "herdr-commands run failed");
         this.close();
       } catch (error) {
         this.busy = false;
+        if (e.mode === "no-args") this.entry = null;
         notify({ title: e.name, body: String(error?.message ?? error), level: "error" });
         cx.notify();
       }

@@ -19,13 +19,14 @@ const log = () => cat(LOG).replace(/\n+$/, "");
 
 beforeAll(() => {
   mkdirSync(`${H}/.local/bin`, { recursive: true });
-  // herdr-app: `ls` answers $WORK/ls.json, `do tab.new` a tab id, anything else {"ok":true}; all logged.
+  // herdr-app: `ls` answers $WORK/ls.json, `do space.new` a space and tab id, `do tab.new` a tab id, anything else {"ok":true}; all logged.
   writeFileSync(
     `${H}/.local/bin/herdr-app`,
     `#!/usr/bin/env bash
 printf 'herdr-app' >> "${LOG}"; printf ' [%s]' "$@" >> "${LOG}"; echo >> "${LOG}"
 case "$1 $2" in
 "ls ") cat "${WORK}/ls.json" 2>/dev/null || echo '{"spaces":[]}' ;;
+"do space.new") echo '{"space":"sp-new","tab":"tb-new"}' ;;
 "do tab.new") echo '{"tab":"tb-new"}' ;;
 *) echo '{"ok":true}' ;;
 esac
@@ -83,10 +84,10 @@ describe("herdr-commands list", () => {
 
 describe("herdr-commands run", () => {
   const go = (...extra: string[]) => run("run", "--space", "sp1", "--folder", "/w/api", "--name", "Deploy", "--command", "deploy --fast", ...extra);
-  const script = () => log().split("\n").find((l) => l.includes("[tab.new]"))!;
+  const script = (cmd = "tab.new") => log().split("\n").find((l) => l.includes(`[${cmd}]`))!;
   /** The shell script the tab runs: the quoted last word of its `zsh -ic <script>`, unquoted by zsh. */
-  const body = () => {
-    const argv = JSON.parse(script().match(/\[--argv\] \[(.*)\] \[--focus\]/)![1]!) as string[];
+  const body = (cmd = "tab.new") => {
+    const argv = JSON.parse(script(cmd).match(/\[--argv\] \[(.*)\] \[--focus\]/)![1]!) as string[];
     expect(argv.slice(0, 2)).toEqual(["zsh", "-c"]);
     expect(argv[2]!.startsWith("zsh -ic ")).toBe(true);
     return Bun.spawnSync(["zsh", "-c", `set -- ${argv[2]!.slice("zsh -ic ".length)}; print -rn -- "$1"`], { stdout: "pipe" }).stdout.toString();
@@ -112,13 +113,26 @@ describe("herdr-commands run", () => {
     expect(go("--args", "")).toBe(0);
     expect(script()).toContain("[--name] [Deploy 3]");
   });
+  test("--new-space opens a space for the command when none is open", () => {
+    writeFileSync(`${WORK}/ls.json`, JSON.stringify({ spaces: [] }));
+    expect(run("run", "--new-space", "--folder", "/w/home", "--name", "New dotfiles change", "--command", "start-dotfiles-change", "--answer", "my-fix")).toBe(0);
+    expect(script("space.new")).toContain("[do] [space.new] [--name] [New dotfiles change] [--folder] [/w/home] [--tab] [New dotfiles change] [--argv]");
+    expect(script("space.new")).toContain("[--focus] [true]");
+    expect(body("space.new")).toContain("\nstart-dotfiles-change my-fix\ncode=$?");
+    expect(log()).not.toContain("[tab.new]");
+  });
   test("a space that's gone: an error, no id file left behind", () => {
     expect(run("run", "--space", "nope", "--folder", "/w", "--name", "x", "--command", "y", "--args", "")).toBe(1);
     expect(err).toContain("no Herdr space nope");
   });
-  test("--args with --answer, a missing option or a repeated one is the usage", () => {
+  test("--args with --answer, bad target flags, a missing option or a repeated one is the usage", () => {
     expect(go("--args", "a", "--answer", "b")).toBe(1);
     expect(err).toContain("usage:");
+    expect(run("run", "--space", "sp1", "--new-space", "--folder", "/w", "--name", "x", "--command", "y", "--args", "")).toBe(1);
+    expect(run("run", "--space", "", "--new-space", "--folder", "/w", "--name", "x", "--command", "y", "--args", "")).toBe(1);
+    expect(run("run", "--space", "", "--folder", "/w", "--name", "x", "--command", "y", "--args", "")).toBe(1);
+    expect(run("run", "--folder", "/w", "--name", "x", "--command", "y", "--args", "")).toBe(1);
+    expect(run("run", "--new-space", "--new-space", "--folder", "/w", "--name", "x", "--command", "y", "--args", "")).toBe(1);
     expect(run("run", "--space", "sp1", "--folder", "/w")).toBe(1);
     expect(go("--args", "a", "--args", "b")).toBe(1);
     expect(go("--bogus", "x")).toBe(1);
@@ -151,7 +165,7 @@ describe("the script a command's tab runs", () => {
   test("it waits for the tab's id, then a success closes the tab and leaves nothing behind", async () => {
     const r = await exec("true");
     expect(r.code).toBe(0);
-    expect(log()).toContain("herdr-app [do] [tab.close] [--id] [tb77]");
+    expect(log()).toContain("herdr-app [do] [tab.close] [--id] [tb77] [--confirmed] [true]");
     expect(existsSync(r.dir)).toBe(false);
     expect(r.out).not.toContain("use trash");
   });
