@@ -385,6 +385,32 @@ describe("tmux: outside tmux and Rex, inside tmux, and tmux inside Rex", () => {
     run("", "", "my-change");
     expect(rules().deny.join()).not.toContain("/other/");
   });
+  test("agy's permissions merge global ~/.gemini/antigravity-cli/settings.json permissions without duplicates", () => {
+    reset();
+    mkdirSync(`${H}/.gemini/antigravity-cli`, { recursive: true });
+    put(
+      `${H}/.gemini/antigravity-cli/settings.json`,
+      JSON.stringify({
+        agentMode: "auto",
+        permissions: {
+          allow: ["read_file(/opt/homebrew)", "command(hc)", "command(git push)"],
+          ask: ["command(rm -rf)"],
+          deny: ["write_file(/etc)", "command(sudo)"],
+        },
+      }),
+    );
+    try {
+      expect(run("", "", "my-change")).toBe(0);
+      const rules = JSON.parse(cat(`${STATE}/my-change.agy-settings.json`)).permissions;
+      expect(rules.allow).toEqual(["read_file(/opt/homebrew)", "command(hc)", "command(git push)", `read_file(${H}/Repos)`]);
+      expect(rules.ask).toContain("command(rm -rf)");
+      expect(rules.ask).toContain("command(git push --force)");
+      expect(rules.deny).toContain("command(sudo)");
+      expect(rules.deny.filter((r: string) => r === "write_file(/etc)")).toHaveLength(1);
+    } finally {
+      rmSync(`${H}/.gemini`, { recursive: true, force: true });
+    }
+  });
   test("no permissions file in its worktree: no agy session, says so; claude needs none", () => {
     reset();
     run("", "", "my-change");

@@ -31,6 +31,7 @@ run check; eq $? 1 "no file: check says no"
 run install; eq $? 0 "no file: install works"
 eq "$(key '{agentMode,enableTerminalSandbox}')" '{"agentMode":"auto","enableTerminalSandbox":true}' "no file: install writes auto + sandbox"
 has_allow "$BREW_RULE" "no file: adds brew read_file rule"
+has_allow "write_file($HOME/.local/share/loadout/bin)" "no file: adds loadout bun dir write_file rule"
 has_allow "command(hc)" "no file: adds hc allow rule"
 has_allow "command(herdr-app)" "no file: adds herdr-app allow rule"
 if [[ "$(uname -s)" == "Linux" ]]; then

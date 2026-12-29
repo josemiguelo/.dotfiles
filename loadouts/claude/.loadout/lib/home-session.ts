@@ -45,7 +45,9 @@
 //
 // agy and codex don't read .claude/settings.json: what they may do without
 // asking, and never, is in the home too, and given to that session alone.
-//   agy: .agents/permissions.json, {allow, ask?, deny}, its own rules (--settings).
+//   agy: .agents/permissions.json, {allow, ask?, deny}, merged with any global
+//   permissions in ~/.gemini/antigravity-cli/settings.json (--settings replaces
+//   the global permissions object rather than merging it).
 //   codex: .codex/permissions.json, {filesystem}, what its sandbox may "write"
 //   and, inside that, only "read" (a permission profile, -c). The rest is
 //   codex's :workspace profile. It loads the home's .codex/rules by itself.
@@ -115,6 +117,39 @@ const isAgent = (name: string): name is Agent => (AGENTS as readonly string[]).i
 function expandRule(rule: string): string[] {
   const path = rule.match(/^(read_file|write_file)\((~\/.+)\)$/);
   return path ? expandPath(path[2]!).map((p) => `${path[1]}(${p})`) : [rule];
+}
+
+/** Deduplicated union preserving first-seen order. */
+const mergeUnique = (first: string[], second: string[]) => [...new Set([...first, ...second])];
+
+/** Global agy permissions from ~/.gemini/antigravity-cli/settings.json, or empty lists when absent. */
+function readGlobalAgyPermissions(): { allow: string[]; ask: string[]; deny: string[] } {
+  const file = `${process.env.HOME}/.gemini/antigravity-cli/settings.json`;
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (error: any) {
+    if (error?.code === "ENOENT") return { allow: [], ask: [], deny: [] };
+    throw error;
+  }
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`${file} is not a JSON object`);
+  }
+  const perms = (parsed as Record<string, unknown>).permissions;
+  if (perms === undefined) return { allow: [], ask: [], deny: [] };
+  if (typeof perms !== "object" || perms === null || Array.isArray(perms)) {
+    throw new Error(`${file}: "permissions" is not an object`);
+  }
+  const list = (key: string): string[] => {
+    const val = (perms as Record<string, unknown>)[key];
+    if (val === undefined) return [];
+    if (!Array.isArray(val) || val.some((item) => typeof item !== "string")) {
+      throw new Error(`${file}: "permissions.${key}" is not an array of strings`);
+    }
+    return val as string[];
+  };
+  return { allow: list("allow"), ask: list("ask"), deny: list("deny") };
 }
 
 /** A path from ~/ as absolute ones: one per folder there is for each * in it. */
@@ -257,9 +292,14 @@ class Home {
     try {
       const rules = JSON.parse(readFileSync(file, "utf8"));
       if (this.runs === "agy") {
+        const global = readGlobalAgyPermissions();
         const { allow, ask, deny } = rules as { allow: string[]; ask?: string[]; deny: string[] };
-        const permissions: Record<string, string[]> = { allow: allow.flatMap(expandRule), deny: deny.flatMap(expandRule) };
-        if (ask) permissions.ask = ask.flatMap(expandRule);
+        const permissions: Record<string, string[]> = {
+          allow: mergeUnique(global.allow, allow.flatMap(expandRule)),
+          deny: mergeUnique(global.deny, deny.flatMap(expandRule)),
+        };
+        const mergedAsk = mergeUnique(global.ask, (ask ?? []).flatMap(expandRule));
+        if (mergedAsk.length > 0) permissions.ask = mergedAsk;
         writeFileSync(this.permissionsFile(name), `${JSON.stringify({ permissions }, null, 2)}\n`);
       } else {
         // A TOML inline table; JSON's strings are TOML's.

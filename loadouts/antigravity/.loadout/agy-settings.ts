@@ -8,9 +8,10 @@
 // terminal sandbox on.
 //
 // permissions.allow adds:
-// - Homebrew's prefix (read_file) and on Linux ~/.local/share/herdr-app so
-//   sandboxed shells see Homebrew tools (workmux, jq, yq) and herdr-app's
-//   symlink target instead of failing with `command not found`.
+// - Homebrew's prefix (read_file), on Linux ~/.local/share/herdr-app (read_file),
+//   and ~/.local/share/loadout/bin (write_file) so sandboxed shells see Homebrew
+//   tools (workmux, jq, yq), herdr-app's symlink target, and loadout's bun wrapper
+//   instead of failing with `command not found` or `read-only file system`.
 // - command(hc) and command(herdr-app) so unsandboxed Herdr calls work across
 //   any repo without repeated prompts.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,7 +29,7 @@ type JsonObject = Record<string, unknown>;
 const isObject = (v: unknown): v is JsonObject => typeof v === "object" && v !== null && !Array.isArray(v);
 
 async function wantedAllow(): Promise<string[]> {
-  const rules = [`read_file(${await brewPrefix()})`];
+  const rules = [`read_file(${await brewPrefix()})`, `write_file(${HOME}/.local/share/loadout/bin)`];
   if (process.platform === "linux") rules.push(`read_file(${HOME}/.local/share/herdr-app)`);
   rules.push("command(hc)", "command(herdr-app)");
   return rules;
