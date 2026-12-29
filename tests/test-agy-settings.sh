@@ -24,6 +24,7 @@ eq() { [[ "$1" == "$2" ]] && ok "$3" || bad "$3 (expected [$2], got [$1])"; }
 run() { loadout bun "$REPO/tests/run-module.ts" "$MODULE" "$1" > "$WORK/out" 2>&1 < /dev/null; }
 key() { jq -c "$1" "$SETTINGS"; }
 has_allow() { jq -e --arg r "$1" '.permissions.allow | index($r) != null' "$SETTINGS" >/dev/null && ok "$2" || bad "$2 (missing $1)"; }
+has_ask() { jq -e --arg r "$1" '.permissions.ask | index($r) != null' "$SETTINGS" >/dev/null && ok "$2" || bad "$2 (missing $1)"; }
 reset() { rm -rf "$HOME"; mkdir -p "$HOME"; }
 
 reset
@@ -34,13 +35,17 @@ has_allow "$BREW_RULE" "no file: adds brew read_file rule"
 has_allow "write_file($HOME/.local/share/loadout/bin)" "no file: adds loadout bun dir write_file rule"
 has_allow "command(hc)" "no file: adds hc allow rule"
 has_allow "command(herdr-app)" "no file: adds herdr-app allow rule"
+has_ask "command(hc server stop)" "no file: adds hc server stop ask guard"
+has_ask "command(hc server restart)" "no file: adds hc server restart ask guard"
 if [[ "$(uname -s)" == "Linux" ]]; then
   has_allow "read_file($HOME/.local/share/herdr-app)" "linux: adds herdr-app read_file rule"
 fi
 run check; eq $? 0 "after install: check says yes"
 COUNT="$(key '.permissions.allow | length')"
+ASK_COUNT="$(key '.permissions.ask | length')"
 run install; eq $? 0 "second install is a no-op"
-eq "$(key '.permissions.allow | length')" "$COUNT" "second install adds no duplicates"
+eq "$(key '.permissions.allow | length')" "$COUNT" "second install adds no duplicate allow rules"
+eq "$(key '.permissions.ask | length')" "$ASK_COUNT" "second install adds no duplicate ask rules"
 
 reset; mkdir -p "$HOME/.gemini/antigravity-cli"
 echo '{"altScreenMode":"always","agentMode":"accept-edits","enableTerminalSandbox":false,"model":"neon","permissions":{"allow":["command(custom)"],"ask":["command(rm -rf)"],"deny":["command(sudo)"]}}' > "$SETTINGS"
@@ -49,7 +54,9 @@ run install; eq $? 0 "accept-edits + sandbox false: install updates"
 eq "$(key '{agentMode,enableTerminalSandbox}')" '{"agentMode":"auto","enableTerminalSandbox":true}' "accept-edits + sandbox false: replaced"
 eq "$(key '{altScreenMode,model}')" '{"altScreenMode":"always","model":"neon"}' "other top-level keys kept"
 has_allow "command(custom)" "existing allow rule kept"
-eq "$(key '.permissions.ask')" '["command(rm -rf)"]' "existing ask rules kept"
+has_ask "command(rm -rf)" "existing ask rule kept"
+has_ask "command(hc server stop)" "hc server stop ask guard merged"
+has_ask "command(hc server restart)" "hc server restart ask guard merged"
 eq "$(key '.permissions.deny')" '["command(sudo)"]' "existing deny rules kept"
 run check; eq $? 0 "after merge: check says yes"
 
@@ -68,6 +75,10 @@ eq "$(cat "$SETTINGS")" '{"permissions":"bad"}' "non-object permissions: left al
 reset; mkdir -p "$HOME/.gemini/antigravity-cli"; echo '{"permissions":{"allow":"bad"}}' > "$SETTINGS"
 run install; eq $? 1 "non-array permissions.allow: refused"
 eq "$(cat "$SETTINGS")" '{"permissions":{"allow":"bad"}}' "non-array permissions.allow: left alone"
+
+reset; mkdir -p "$HOME/.gemini/antigravity-cli"; echo '{"permissions":{"ask":"bad"}}' > "$SETTINGS"
+run install; eq $? 1 "non-array permissions.ask: refused"
+eq "$(cat "$SETTINGS")" '{"permissions":{"ask":"bad"}}' "non-array permissions.ask: left alone"
 
 echo
 echo "$pass passed, $fail failed"

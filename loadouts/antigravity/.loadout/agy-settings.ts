@@ -14,6 +14,9 @@
 //   instead of failing with `command not found` or `read-only file system`.
 // - command(hc) and command(herdr-app) so unsandboxed Herdr calls work across
 //   any repo without repeated prompts.
+//
+// permissions.ask guards command(hc server stop) and command(hc server restart)
+// so allowing hc globally still prompts before affecting every live terminal.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { brewPrefix } from "#brew";
@@ -24,6 +27,7 @@ const WANTED: Record<string, unknown> = {
   agentMode: "auto",
   enableTerminalSandbox: true,
 };
+const WANTED_ASK = ["command(hc server stop)", "command(hc server restart)"];
 
 type JsonObject = Record<string, unknown>;
 const isObject = (v: unknown): v is JsonObject => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -49,12 +53,13 @@ function read(): JsonObject {
   return settings;
 }
 
-function allowList(settings: JsonObject): string[] {
+function permissionList(settings: JsonObject, key: "allow" | "ask"): string[] {
   if (settings.permissions === undefined) return [];
   if (!isObject(settings.permissions)) throw new Error(`${SETTINGS}: "permissions" is not an object`);
-  if (settings.permissions.allow === undefined) return [];
-  if (!Array.isArray(settings.permissions.allow)) throw new Error(`${SETTINGS}: "permissions.allow" is not an array`);
-  return settings.permissions.allow as string[];
+  const list = settings.permissions[key];
+  if (list === undefined) return [];
+  if (!Array.isArray(list)) throw new Error(`${SETTINGS}: "permissions.${key}" is not an array`);
+  return list as string[];
 }
 
 const missingKeys = (settings: JsonObject) =>
@@ -63,21 +68,27 @@ const missingKeys = (settings: JsonObject) =>
 export async function check() {
   const settings = read();
   const keys = missingKeys(settings);
-  const current = allowList(settings);
-  const missingAllow = (await wantedAllow()).filter((rule) => !current.includes(rule));
+  const currentAllow = permissionList(settings, "allow");
+  const currentAsk = permissionList(settings, "ask");
+  const missingAllow = (await wantedAllow()).filter((rule) => !currentAllow.includes(rule));
+  const missingAsk = WANTED_ASK.filter((rule) => !currentAsk.includes(rule));
   for (const key of keys) console.warn(`agy-settings: ${key} isn't ${JSON.stringify(WANTED[key])}`);
   for (const rule of missingAllow) console.warn(`agy-settings: permissions.allow missing ${JSON.stringify(rule)}`);
-  return keys.length === 0 && missingAllow.length === 0;
+  for (const rule of missingAsk) console.warn(`agy-settings: permissions.ask missing ${JSON.stringify(rule)}`);
+  return keys.length === 0 && missingAllow.length === 0 && missingAsk.length === 0;
 }
 
 export async function install() {
   const settings = read();
   for (const key of missingKeys(settings)) settings[key] = WANTED[key];
-  const current = allowList(settings);
-  const missingAllow = (await wantedAllow()).filter((rule) => !current.includes(rule));
-  if (missingAllow.length > 0) {
+  const currentAllow = permissionList(settings, "allow");
+  const currentAsk = permissionList(settings, "ask");
+  const missingAllow = (await wantedAllow()).filter((rule) => !currentAllow.includes(rule));
+  const missingAsk = WANTED_ASK.filter((rule) => !currentAsk.includes(rule));
+  if (missingAllow.length > 0 || missingAsk.length > 0) {
     const permissions = isObject(settings.permissions) ? { ...settings.permissions } : {};
-    permissions.allow = [...current, ...missingAllow];
+    if (missingAllow.length > 0) permissions.allow = [...currentAllow, ...missingAllow];
+    if (missingAsk.length > 0) permissions.ask = [...currentAsk, ...missingAsk];
     settings.permissions = permissions;
   }
   mkdirSync(dirname(SETTINGS), { recursive: true });
