@@ -59,11 +59,12 @@ export const herdrAgentHooks = script("herdr-agent-hooks", {
   canWait: "startup hooks for coding agents inside Herdr; nothing in setup needs them",
 });
 
-// The keys of the app's settings.json a machine sets, the rest left to the app:
-// no telemetry, whether it updates itself (not under Homebrew, as Herdr advises),
-// the terminal font. A machine says which, as `herdrSettings({ telemetry: false })`.
+// The keys of the app's settings.json a machine sets (merged leaf-by-leaf, the
+// rest left to the app): telemetry, updates (off under Homebrew, as Herdr
+// advises), font, terminal display options, sounds, wallpaper and per-layout
+// Settings > Look options. A machine says which, as `herdrSettings({ ... })`.
 export const herdrSettings = script("herdr-settings", {
-  description: "set the Herdr app's chosen settings (telemetry, updates, font) in its settings.json",
+  description: "set the Herdr app's chosen settings and layout options in its settings.json",
   module: () => import("./.loadout/herdr-settings.ts"),
   rules: () => import("./.loadout/herdr-settings.rules.ts"),
   runAfter: [herdrApp],

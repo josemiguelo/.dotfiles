@@ -38,3 +38,34 @@ export const everydayCli = [
 ];
 
 export const shellScripts = [zshPlugins, setupCompletions];
+
+// Herdr settings shared across Omarchy and macOS profiles. Platform-specific
+// keys (such as updates: "off" on macOS for Homebrew cask installs) are added
+// by each profile.
+export const herdrCommonSettings = {
+  telemetry: false,
+  font: "FiraCode Nerd Font Mono",
+  fontSize: 12,
+  fontLigatures: true,
+  zoom: 1,
+  sounds: { enabled: true },
+  terminalRtl: false,
+  terminalLineHeight: 1,
+  terminalCellWidth: 1,
+  terminalScrollSpeed: 1,
+  minimumContrast: 1,
+  followDesktopWallpaper: false,
+  layouts: {
+    omarchy: {
+      spacing: "compact",
+      bars: "compact",
+      text_padding: "compact",
+      borders: "thick",
+      corners: "square",
+      pane_titles: "always",
+      tab_bar: true,
+      sidebar_footer: false,
+      auto_pin_sessions: true,
+    },
+  },
+};

@@ -56,7 +56,7 @@ import { rex, rexArchRepos, rexRune, rexServer } from "#tool/rex/rex";
 import { defaultShell, zsh } from "#tool/zsh/zsh";
 import { flathubRemote, flatpakProgram } from "#tool/flatpak/flatpak";
 import { jetbrainsToolbox, linkJetbrainsLaunchersLinux } from "#tool/jetbrains/jetbrains";
-import { everydayCli, shellScripts } from "./shared.loadout.ts";
+import { everydayCli, herdrCommonSettings, shellScripts } from "./shared.loadout.ts";
 
 // Every Omarchy machine: Omarchy's own installer for system packages, brew
 // where Arch's package lags behind (trash-cli, awscli, vim) or is another
@@ -117,7 +117,7 @@ export const omarchyProfile = profile<Data>("omarchy", {
     claudeSettings,
     codexSettings,
     agySettings,
-    herdrSettings({ telemetry: false, font: "FiraCode Nerd Font Mono" }),
+    herdrSettings(herdrCommonSettings),
     herdrOmarchyLayout,
     herdrOmarchyTheme,
     // Free in Herdr's Linux keys, Omarchy's keys.json and Hyprland's binds.

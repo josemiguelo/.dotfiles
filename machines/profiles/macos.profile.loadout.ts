@@ -42,7 +42,7 @@ import { tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
 import { rexTerminfo } from "#tool/rex/rex";
 import { workmux, workmuxSetup } from "#tool/workmux/workmux";
 import { downloadFonts } from "#tool/fonts/fonts";
-import { everydayCli, shellScripts } from "./shared.loadout.ts";
+import { everydayCli, herdrCommonSettings, shellScripts } from "./shared.loadout.ts";
 
 // Every macOS machine. macOS ships zsh as the login shell, so zsh is neither
 // installed nor switched to.
@@ -90,7 +90,7 @@ export const macos = profile<Data>("macos", {
     agySettings,
     herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach", "ctrl-cmd-p": "mod.open:commands" } }),
     herdrOmarchyLayout,
-    herdrSettings({ telemetry: false, updates: "off", font: "FiraCode Nerd Font Mono", fontSize: 12 }),
+    herdrSettings({ ...herdrCommonSettings, updates: "off" }),
     workmuxSetup,
     nvimPlugins,
     masonKotlinLsp,

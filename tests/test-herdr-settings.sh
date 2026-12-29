@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Tests loadouts/herdr/.loadout/herdr-settings.ts in a throwaway $HOME: what
-# counts as set, that install keeps every other key, that $HERDR_APP_HOME picks
-# the folder, that bad options are refused and a file that isn't a JSON
-# object is left alone. Run: tests/test-herdr-settings.sh
+# counts as set, leaf-by-leaf merging for nested sounds and layouts objects,
+# that install keeps every unmanaged key, that $HERDR_APP_HOME picks the
+# folder, that bad options are refused and malformed JSON objects are left
+# alone. Run: tests/test-herdr-settings.sh
 set -u
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,6 +14,7 @@ export HOME="$WORK/home" LOADOUT_REPO="$REPO"
 unset HERDR_APP_HOME
 SETTINGS="$HOME/.config/herdr-app/settings.json"
 OPTS='{"telemetry":false,"updates":"off","font":"FiraCode Nerd Font Mono","fontSize":12}'
+FULL_OPTS='{"telemetry":false,"font":"FiraCode Nerd Font Mono","fontSize":12,"fontLigatures":true,"zoom":1,"sounds":{"enabled":true},"terminalRtl":false,"terminalLineHeight":1,"terminalCellWidth":1,"terminalScrollSpeed":1,"minimumContrast":1,"followDesktopWallpaper":false,"layouts":{"omarchy":{"spacing":"compact","bars":"compact","text_padding":"compact","borders":"thick","corners":"square","pane_titles":"always","tab_bar":true,"sidebar_footer":false,"auto_pin_sessions":true}}}'
 
 pass=0
 fail=0
@@ -38,6 +40,23 @@ eq "$(key '{font,font_size,telemetry,updates}')" '{"font":"FiraCode Nerd Font Mo
 eq "$(key '{zoom,sounds}')" '{"zoom":1,"sounds":{"enabled":true}}' "the app's own keys are kept"
 
 reset
+run install "$FULL_OPTS"; eq $? 0 "full options: install works"
+run check "$FULL_OPTS"; eq $? 0 "full options: check passes"
+eq "$(key '{font_ligatures,zoom,terminal_rtl,terminal_line_height,terminal_cell_width,terminal_scroll_speed,minimum_contrast,follow_desktop_wallpaper}')" '{"font_ligatures":true,"zoom":1,"terminal_rtl":false,"terminal_line_height":1,"terminal_cell_width":1,"terminal_scroll_speed":1,"minimum_contrast":1,"follow_desktop_wallpaper":false}' "all snake_case top-level keys written"
+eq "$(key '.layouts.omarchy | {spacing,borders,sidebar_footer,auto_pin_sessions}')" '{"spacing":"compact","borders":"thick","sidebar_footer":false,"auto_pin_sessions":true}' "nested layouts.omarchy keys written"
+
+reset; mkdir -p "$HOME/.config/herdr-app"
+echo '{"sounds":{"enabled":false,"done":"custom.mp3"},"layouts":{"main":{"pane_gaps":4},"omarchy":{"spacing":"normal","top_bar":false}}}' > "$SETTINGS"
+run check "$FULL_OPTS"; eq $? 1 "nested drift: check says no"
+grep -q "sounds.enabled isn't true" "$WORK/out" && ok "check reports dotted sounds path" || bad "check reports dotted sounds path"
+grep -q 'layouts.omarchy.spacing isn'\''t "compact"' "$WORK/out" && ok "check reports dotted layout option path" || bad "check reports dotted layout option path"
+run install "$FULL_OPTS"; eq $? 0 "nested merge: install works"
+run check "$FULL_OPTS"; eq $? 0 "nested merge: check passes"
+eq "$(key '.sounds')" '{"enabled":true,"done":"custom.mp3"}' "sounds merges leaf-by-leaf, keeping custom done sound"
+eq "$(key '.layouts.main')" '{"pane_gaps":4}' "other layouts are preserved"
+eq "$(key '.layouts.omarchy.top_bar')" 'false' "unmanaged keys inside layouts.omarchy are preserved"
+
+reset
 run install '{"telemetry":false}'; eq "$(key .)" '{"telemetry":false}' "only the keys given are written"
 run check '{"telemetry":false}'; eq $? 0 "and only those are checked"
 
@@ -51,12 +70,26 @@ reset
 run install '{}'; eq $? 1 "no options: refused"
 run install '{"updates":"sometimes"}'; eq $? 1 "a bad updates value: refused"
 run install '{"fontSize":0}'; eq $? 1 "a bad font size: refused"
+run install '{"zoom":4}'; eq $? 1 "zoom above range: refused"
+run install '{"terminalLineHeight":0.5}'; eq $? 1 "line height below range: refused"
+run install '{"terminalCellWidth":2.5}'; eq $? 1 "cell width above range: refused"
+run install '{"terminalScrollSpeed":0}'; eq $? 1 "scroll speed below range: refused"
+run install '{"minimumContrast":25}'; eq $? 1 "minimum contrast above range: refused"
+run install '{"sounds":{}}'; eq $? 1 "empty sounds object: refused"
+run install '{"sounds":{"volume":1}}'; eq $? 1 "unknown sounds key: refused"
+run install '{"layouts":{}}'; eq $? 1 "empty layouts object: refused"
+run install '{"layouts":{"omarchy":{}}}'; eq $? 1 "empty layout options object: refused"
+run install '{"layouts":{"omarchy":{"spacing":["compact"]}}}'; eq $? 1 "non-primitive layout value: refused"
 run install '{"colour":"red"}'; eq $? 1 "an unknown option: refused"
 eq "$([[ -e $SETTINGS ]] && echo yes || echo no)" "no" "refused options write nothing"
 
 reset; mkdir -p "$HOME/.config/herdr-app"; echo '[1,2]' > "$SETTINGS"
 run install; eq $? 1 "not an object: refused"
 eq "$(cat "$SETTINGS")" "[1,2]" "not an object: the file is left alone"
+
+reset; mkdir -p "$HOME/.config/herdr-app"; echo '{"layouts":"bad"}' > "$SETTINGS"
+run install '{"layouts":{"omarchy":{"spacing":"compact"}}}'; eq $? 1 "non-object nested container: refused"
+eq "$(cat "$SETTINGS")" '{"layouts":"bad"}' "non-object nested container: the file is left alone"
 
 echo
 echo "$pass passed, $fail failed"
