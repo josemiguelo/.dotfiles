@@ -2,10 +2,9 @@
 // the herdr-core skill, `hc --skill` and `herdr-app --skill` into coding agents
 // whenever they start inside Herdr (calling `~/.local/bin/herdr-agent-context`).
 //
-// Each harness owns its config file (workmux, Omarchy, themes, permissions and
-// other hooks live there too), so chezmoi doesn't own them: this adds or
-// updates only our SessionStart entry and leaves every other key and hook
-// untouched.
+// Each harness owns its config file (Omarchy, themes, permissions and other
+// hooks live there too), so chezmoi doesn't own them: this adds or updates only
+// our SessionStart entry and leaves every other key and hook untouched.
 //
 //   Antigravity: ~/.gemini/config/hooks.json   ("herdr-skills" hook group)
 //   Claude Code: ~/.claude/settings.json       (8 chunked hooks; 10k-char cap/hook)

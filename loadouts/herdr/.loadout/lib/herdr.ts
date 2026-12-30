@@ -1,6 +1,7 @@
 // Herdr's desktop app as a script drives it: `herdr-app do <command>` and
 // `herdr-app ls`, which work only while its window is open. A feature's
-// worktree is one space, and each window of its .workmux.yaml one tab.
+// worktree is one space, and each window of its layout (.workmux.yaml, else
+// ~/.config/herdr-open/layout.yaml) one tab.
 import { existsSync } from "node:fs";
 
 export type Tab = {
@@ -17,7 +18,7 @@ type Window = { name?: unknown; panes?: unknown };
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
 
-/** The first word of a command, how tmux names a window with no name. */
+/** The first word of a command, used to name a tab with no explicit name. */
 const firstWord = (command: string) => command.trim().split(/\s+/)[0]!.split("/").pop()!;
 
 /**
@@ -49,7 +50,7 @@ export function tabsFor(config: string | undefined, { agent, name }: { agent?: s
   });
 }
 
-/** The name of a worktree's space: workmux's session label, "<project> <worktree>". */
+/** The name of a worktree's space: "<project> <worktree>". */
 export function spaceLabel(worktree: string): string {
   const proc = Bun.spawnSync(["git", "-C", worktree, "worktree", "list", "--porcelain"], { env: process.env, stdout: "pipe", stderr: "pipe" });
   if (proc.exitCode !== 0) throw new Error(`${worktree} isn't in a git repository`);
@@ -58,20 +59,20 @@ export function spaceLabel(worktree: string): string {
   return `${project} ${worktree.replace(/\/+$/, "").split("/").pop()}`;
 }
 
-/** workmux's global config: $XDG_CONFIG_HOME/workmux/config.yaml, else ~/.config/workmux/config.yaml. */
-export const globalWorkmuxConfig = () => `${process.env.XDG_CONFIG_HOME || `${process.env.HOME}/.config`}/workmux/config.yaml`;
+/** Herdr's default worktree layout: $XDG_CONFIG_HOME/herdr-open/layout.yaml, else ~/.config/herdr-open/layout.yaml. */
+export const globalLayout = () => `${process.env.XDG_CONFIG_HOME || `${process.env.HOME}/.config`}/herdr-open/layout.yaml`;
 
-/** The text of workmux's global config; undefined without one. */
-export async function globalWorkmuxText(): Promise<string | undefined> {
-  const file = globalWorkmuxConfig();
+/** The text of Herdr's default worktree layout; undefined without one. */
+export async function globalLayoutText(): Promise<string | undefined> {
+  const file = globalLayout();
   return existsSync(file) ? await Bun.file(file).text() : undefined;
 }
 
 /**
  * The text of `file`, or of the worktree's own .workmux.yaml when none is
- * given, or of workmux's global config when the worktree has none, as workmux
- * itself layers them (a project file's windows replace the global ones);
- * undefined when there's neither. A file that's named has to exist.
+ * given, or of Herdr's default layout when the worktree has none (a project
+ * file's windows replace the default ones); undefined when there's neither.
+ * A file that's named has to exist.
  */
 export async function workmuxConfig(worktree: string, file?: string): Promise<string | undefined> {
   if (file) {
@@ -79,10 +80,10 @@ export async function workmuxConfig(worktree: string, file?: string): Promise<st
     return await Bun.file(file).text();
   }
   const own = `${worktree}/.workmux.yaml`;
-  return existsSync(own) ? await Bun.file(own).text() : await globalWorkmuxText();
+  return existsSync(own) ? await Bun.file(own).text() : await globalLayoutText();
 }
 
-/** The `agent` a workmux config names (the command `<agent>` stands for); undefined when it names none. */
+/** The `agent` a layout file names (the command `<agent>` stands for); undefined when it names none. */
 export function agentOf(config: string | undefined): string | undefined {
   if (config === undefined) return undefined;
   const parsed: unknown = Bun.YAML.parse(config);
@@ -191,8 +192,8 @@ export async function openWorktree(path: string, { config, agent, show }: { conf
     return open;
   }
   const text = await workmuxConfig(path, config);
-  // --agent, else the file's own `agent`, else workmux's global one: none is an error, in tabsFor, if a tab needs it.
-  const tabs = tabsFor(text, { agent: agent ?? agentOf(text) ?? agentOf(await globalWorkmuxText()), name: label.split(" ").pop()! });
+  // --agent, else the file's own `agent`, else Herdr's default layout's: none is an error, in tabsFor, if a tab needs it.
+  const tabs = tabsFor(text, { agent: agent ?? agentOf(text) ?? agentOf(await globalLayoutText()), name: label.split(" ").pop()! });
   const made = newSpace(label, path, tabs, show);
   if (show) select(made.space, made.focused);
   return made.space;

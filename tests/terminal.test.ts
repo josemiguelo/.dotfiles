@@ -39,7 +39,7 @@ echo started >> "$LOG"
 while :; do sleep 0.1; done`;
 fake("editor", slowToStop);
 fake("docker-compose", `case "$1" in logs) ;; *) exit 0 ;; esac\n${slowToStop}`);
-fake("workmux", slowToStop);
+fake("workmux", `case "$1" in list) echo '[]'; exit 0 ;; esac\n${slowToStop}`);
 fake("fzf", "echo picked.txt");
 fake("bat", "exit 0");
 
@@ -79,8 +79,8 @@ describe.skipIf(!IN_PROCESS)("Ctrl-C while a command's program has the terminal:
     expect(r.logAtExit).toBe("started\ncleaned\n");
     expect(r.code).toBe(130);
   });
-  test("workmux-run open, workmux", async () => {
-    const r = await interrupt(command("workmux", "workmux-run", "open", "wt"), { TMUX: "fake" });
+  test("workmux-run remove, workmux", async () => {
+    const r = await interrupt(command("workmux", "workmux-run", "remove", "wt"));
     expect(r.logAtExit).toBe("started\ncleaned\n");
     expect(r.code).toBe(130);
   });

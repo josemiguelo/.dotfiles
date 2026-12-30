@@ -1,15 +1,14 @@
-// A feature worktree's session in the Herdr desktop app: one space named like
-// workmux's session ("<project> <worktree>"), one tab per window of the
-// worktree's .workmux.yaml. workmux makes the worktree (`add --headless`);
-// Herdr owns everything shown. Herdr's window has to be open.
+// A feature worktree's session in the Herdr desktop app: one space named
+// "<project> <worktree>", one tab per window of the worktree's layout. workmux
+// makes the worktree (`add --headless`); Herdr owns everything shown. Herdr's
+// window has to be open.
 //
 //   herdr-open worktree <path> [--config <file>] [--agent <command>] [--select]
 //       makes the worktree's space if it has none, shows it with --select, and
-//       prints its id. The tabs come from the worktree's .workmux.yaml, or from
-//       --config's file (a layout kept at the repo's root, as workmux --config
-//       takes one), or, with neither, from workmux's global config, as
-//       workmux itself does. --agent is what `<agent>` stands for in the file;
-//       without it, the `agent` the file names, else the global config's.
+//       prints its id. The tabs come from --config's file, else the worktree's
+//       .workmux.yaml, else Herdr's default layout (~/.config/herdr-open/layout.yaml).
+//       --agent is what `<agent>` stands for in the file; without it, the
+//       `agent` the file names, else the default layout's.
 //   herdr-open close (<path> | --label <name>) [--if-open]
 //       closes the worktree's space and ends its terminals. --label names the
 //       space itself ("<project> <worktree>"), for a worktree that's already

@@ -241,21 +241,28 @@ describe("herdr-open close", () => {
   });
 });
 
-describe("herdr-open worktree, with workmux's global config", () => {
-  const GLOBAL = `${H}/.config/workmux/config.yaml`;
+describe("herdr-open worktree, with Herdr's default layout", () => {
+  const GLOBAL = `${H}/.config/herdr-open/layout.yaml`;
   const global = (text: string) => {
-    mkdirSync(`${H}/.config/workmux`, { recursive: true });
+    mkdirSync(`${H}/.config/herdr-open`, { recursive: true });
     writeFileSync(GLOBAL, text);
   };
   afterEach(() => rmSync(`${H}/.config`, { recursive: true, force: true }));
 
-  test("a worktree with no file gets the global windows, <agent> from the global agent", () => {
+  test("a worktree with no file gets the default layout windows, <agent> from its agent", () => {
     global("agent: claude\nwindows:\n  - name: agent\n    panes:\n      - command: <agent>\n  - name: repo\n    panes:\n      - {}\n");
     expect(run("worktree", WT)).toBe(0);
     expect(log()).toContain('[--tab] [agent] [--argv] [["zsh","-c","claude"]]');
     expect(log()).toContain("[tab.new] [--space] [sp1] [--name] [repo]");
   });
-  test("the worktree's own file replaces the global windows; its agent wins, else the global one", () => {
+  test("an old workmux/config.yaml is ignored", () => {
+    mkdirSync(`${H}/.config/workmux`, { recursive: true });
+    writeFileSync(`${H}/.config/workmux/config.yaml`, "agent: claude\nwindows:\n  - name: legacy\n    panes:\n      - command: x\n");
+    expect(run("worktree", WT)).toBe(0);
+    expect(log()).toContain("[--tab] [shell]");
+    expect(log()).not.toContain("legacy");
+  });
+  test("the worktree's own file replaces the default windows; its agent wins, else the default one", () => {
     global("agent: claude\nwindows:\n  - name: global\n    panes:\n      - command: x\n");
     writeFileSync(`${WT}/.workmux.yaml`, "agent: gemini\nwindows:\n  - name: agent\n    panes:\n      - command: <agent>\n");
     expect(run("worktree", WT)).toBe(0);
@@ -278,9 +285,9 @@ describe("herdr-open worktree, with workmux's global config", () => {
     expect(run("worktree", WT)).toBe(1);
     expect(err).toContain("runs <agent>: pass --agent");
   });
-  test("$XDG_CONFIG_HOME moves the global file", () => {
-    mkdirSync(`${WORK}/xdg/workmux`, { recursive: true });
-    writeFileSync(`${WORK}/xdg/workmux/config.yaml`, "windows:\n  - name: viaxdg\n    panes:\n      - command: x\n");
+  test("$XDG_CONFIG_HOME moves the default layout file", () => {
+    mkdirSync(`${WORK}/xdg/herdr-open`, { recursive: true });
+    writeFileSync(`${WORK}/xdg/herdr-open/layout.yaml`, "windows:\n  - name: viaxdg\n    panes:\n      - command: x\n");
     const p = Bun.spawnSync(command("herdr", "herdr-open", "worktree", WT), {
       env: { HOME: H, XDG_CONFIG_HOME: `${WORK}/xdg`, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
       stdin: "ignore",

@@ -1,9 +1,8 @@
 // Keeps ~/Repos/gh/josemiguelo/skills cloned (bare + worktree, #bare-repo) and
 // symlinks each skill it contains into ~/.claude/skills/<name> and
 // ~/.agents/skills/<name> -- individually, not as one directory-level symlink:
-// tools like `workmux setup --skills` and `herdr-core-skill` write their own
-// skills into those folders, and a blanket symlink would redirect that content
-// into this tracked repo.
+// tools like `herdr-core-skill` write their own skills into those folders, and
+// a blanket symlink would redirect that content into this tracked repo.
 //
 // The repo is public: it's fetched over https, so a fresh machine clones it
 // before GitHub knows its ssh key, and pushed over ssh (remote.origin.pushurl).

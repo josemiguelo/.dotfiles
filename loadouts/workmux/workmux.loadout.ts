@@ -1,21 +1,20 @@
 import { program, script } from "loadout";
 import { brewTap } from "#installers/brew";
-import { miseToolsLater } from "#tool/mise/mise";
-import { tmux } from "#tool/tmux/tmux";
 
-// From its author's tap.
+// From its author's tap (no tmux dependency; Homebrew Core's formula adds one).
 export const workmux = program("workmux", {
-  description: "git worktrees + tmux windows for parallel agent sessions",
-  dependsOn: [tmux],
+  description: "git worktrees: make, merge and remove them",
   installWith: [brewTap({ tap: "raine/workmux" })],
 });
 
-// Reruns after every workmux upgrade, since one can change the hooks or
-// skills. After every mise tool: it runs OpenCode, which Omarchy's mise
-// installs on first use against a node version only mise-tools-later brings.
-export const workmuxSetup = script("workmux-setup", {
-  description: "workmux's status-tracking hooks and skills for the agents here",
-  module: () => import("./.loadout/setup.ts"),
-  runAfter: [workmux, miseToolsLater],
-  canWait: "agent hooks and skills, after the mise tools OpenCode installs against",
+export const workmuxLink = script("workmux-link", {
+  description: "link brew's workmux into ~/.local/bin for Herdr agents",
+  module: () => import("./.loadout/link.ts"),
+  runAfter: [workmux],
+});
+
+export const workmuxAgentsCleanup = script("workmux-agents-cleanup", {
+  description: "remove retired workmux agent hooks and skills",
+  module: () => import("./.loadout/agents-cleanup.ts"),
+  canWait: "one-time cleanup of retired workmux agent hooks and skills",
 });

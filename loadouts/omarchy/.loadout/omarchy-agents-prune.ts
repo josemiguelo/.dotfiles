@@ -10,8 +10,7 @@
 // - the config folder it seeds into ~/.config from $OMARCHY_PATH/config
 //   (only opencode has one): removed only while the agent isn't installed
 //   (on PATH other than as that launcher) and every file in it is still
-//   Omarchy's copy, so a config of your own stays. Left there, it makes
-//   workmux setup take the agent as installed and fail on `<agent> --version`.
+//   Omarchy's copy, so a config of your own stays.
 //
 // Omarchy re-provisioning (or omarchy-reinstall-configs) writes them again, so
 // the check catches a return.

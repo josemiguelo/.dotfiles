@@ -1,7 +1,7 @@
 // claude-settings (../claude.loadout.ts): the keys of Claude Code's
 // ~/.claude/settings.json that every machine sets, each written on its own.
-// Claude writes to the same file (the theme, the model, workmux setup's
-// hooks), so chezmoi doesn't own it: every other key is left as it is.
+// Claude writes to the same file (the theme, the model, Herdr hooks), so
+// chezmoi doesn't own it: every other key is left as it is.
 //
 // cleanupPeriodDays: how long Claude keeps a conversation's transcript. The
 // loadout sessions that run claude (start-dotfiles-change -a claude) are found

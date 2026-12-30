@@ -15,8 +15,8 @@ export const codex = program("codex", {
 });
 
 // The keys of ~/.codex/config.toml every machine sets, the rest left to Codex:
-// features.hooks = true so project .codex/hooks.json (SessionStart) and
-// workmux's hooks run, and ~/.codex exists before workmux-setup runs.
+// features.hooks = true so global and project .codex/hooks.json (SessionStart)
+// hooks run.
 export const codexSettings = script("codex-settings", {
   description: "set Codex's shared settings (features.hooks = true) in ~/.codex/config.toml",
   module: () => import("./.loadout/codex-settings.ts"),

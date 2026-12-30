@@ -40,7 +40,7 @@ import { ngrok } from "#tool/ngrok/ngrok";
 import { raycast } from "#tool/raycast/raycast";
 import { tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
 import { rexTerminfo } from "#tool/rex/rex";
-import { workmux, workmuxSetup } from "#tool/workmux/workmux";
+import { workmux, workmuxAgentsCleanup, workmuxLink } from "#tool/workmux/workmux";
 import { downloadFonts } from "#tool/fonts/fonts";
 import { everydayCli, herdrCommonSettings, shellScripts } from "./shared.loadout.ts";
 
@@ -91,7 +91,8 @@ export const macos = profile<Data>("macos", {
     herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach", "ctrl-cmd-p": "mod.open:commands" } }),
     herdrOmarchyLayout,
     herdrSettings({ ...herdrCommonSettings, updates: "off" }),
-    workmuxSetup,
+    workmuxLink,
+    workmuxAgentsCleanup,
     nvimPlugins,
     masonKotlinLsp,
     downloadFonts,

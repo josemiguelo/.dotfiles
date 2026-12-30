@@ -3,8 +3,8 @@
 // Codex writes to the same file (model, approval policy, trusted projects), so
 // chezmoi doesn't own it: every other key and comment is left as it is.
 //
-// features.hooks = true: enables project .codex/hooks.json (loadout-hq and
-// omarchy-t2-hq SessionStart hooks) and workmux's status-tracking hooks.
+// features.hooks = true: enables global and project .codex/hooks.json
+// (Herdr startup context, loadout-hq and omarchy-t2-hq SessionStart hooks).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 

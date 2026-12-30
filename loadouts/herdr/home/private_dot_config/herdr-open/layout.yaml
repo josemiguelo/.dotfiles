@@ -1,0 +1,11 @@
+# The tabs of a worktree's Herdr space when its repo has no .workmux.yaml, and
+# the agent `<agent>` stands for when that file names none.
+agent: claude
+windows:
+  - name: agent
+    panes:
+      - command: <agent>
+        focus: true
+  - name: repo
+    panes:
+      - {}

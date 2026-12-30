@@ -51,7 +51,7 @@ import { mise, miseDefaultPackages, miseTools, miseToolsLater, omarchyDefaultAge
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
 import { omarchyTmuxTheme, removeBrewTmux, tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
-import { workmux, workmuxSetup } from "#tool/workmux/workmux";
+import { workmux, workmuxAgentsCleanup, workmuxLink } from "#tool/workmux/workmux";
 import { rex, rexArchRepos, rexRune, rexServer } from "#tool/rex/rex";
 import { defaultShell, zsh } from "#tool/zsh/zsh";
 import { flathubRemote, flatpakProgram } from "#tool/flatpak/flatpak";
@@ -122,7 +122,8 @@ export const omarchyProfile = profile<Data>("omarchy", {
     herdrOmarchyTheme,
     // Free in Herdr's Linux keys, Omarchy's keys.json and Hyprland's binds.
     herdrKeys({ global: { "ctrl-shift-a": "mod.open:attach", "ctrl-shift-m": "mod.open:commands" } }),
-    workmuxSetup,
+    workmuxLink,
+    workmuxAgentsCleanup,
     defaultShell,
     nvimPlugins,
     masonKotlinLsp,
