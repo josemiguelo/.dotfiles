@@ -4,8 +4,7 @@
 // fake `loadout` logs its own ("loadout …") to the same log, and the fixture
 // holds a tiny git repo as the source, a linked worktree of it and an
 // unrelated repo, all inside one mkdtemp dir. Never touches the real
-// dotfiles, chezmoi or $HOME. chztry's program is a fake `tmux` (logs its
-// args and $TMUX) or `sh`; the fake chezmoi's apply into a --destination
+// dotfiles, chezmoi or $HOME. The fake chezmoi's apply into a --destination
 // renders a command's shim naming the main source's copy, as a build does,
 // and a file that isn't a shim.
 // Run: loadout bun test tests/chz.test.ts
@@ -45,7 +44,6 @@ printf '%s\\n' '#!/bin/sh' "exec '${LOADOUT}' bun '/elsewhere/demo.ts' \\"\\$@\\
 chmod +x "$dest/.local/bin/demo" "$dest/.local/bin/plain"`,
 );
 fake("loadout", 'echo "loadout $*" >> "$CHEZMOI_LOG"');
-fake("tmux", 'echo "tmux $* TMUX=${TMUX-unset}"');
 
 // Without loadout's BUN_BE_BUN, set for this test run: the loadout that runs
 // a shortcut, and the ones it runs, would run as bun itself.
@@ -212,8 +210,6 @@ describe("chztry", () => {
     );
     expect(readFileSync(`${PREVIEW}/.local/bin/plain`, "utf8")).toContain("bun '/elsewhere/demo.ts'");
   });
-  test("tmux gets its own server, outside the current one", () =>
-    expect(chztry(WT, ["tmux", "new", "-s", "x"]).out).toBe("tmux -L chztry-wt new -s x TMUX=unset"));
   test("passes the program's failure on", () => expect(chztry(WT, ["sh", "-c", "exit 7"]).code).toBe(7));
   test("outside a worktree: exits 1, renders nothing, says why", () => {
     const r = chztry(OTHER, ["true"]);

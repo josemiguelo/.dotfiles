@@ -1,5 +1,5 @@
-// The attach picker, Herdr's counterpart of tmux's: the open spaces, then the focused terminal's repo's
-// worktrees with no space, then zoxide's folders, in one filtered list. `herdr-attach list` makes the
+// The attach picker lists open spaces, worktrees without a space in the focused terminal's repo,
+// and zoxide's folders in one filtered list. `herdr-attach list` makes the
 // entries and `herdr-attach open` does what picking one means (the logic and its tests live there);
 // this is only the dialog. Type to filter (every word must match), up/down to move, ctrl-j/ctrl-k to
 // jump a section, enter to open, esc to close. `mod.open:attach` again closes it.

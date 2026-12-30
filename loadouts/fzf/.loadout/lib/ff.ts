@@ -1,6 +1,6 @@
 // ff's picker, for ff and eff (loadouts/fzf/.loadout/bin): fzf over the files
 // below, with a preview — bat for text and, straight in kitty, the image
-// itself (kitty icat; through tmux it can't draw, so bat there). Ported from
+// itself (kitty icat). Ported from
 // Omarchy's bash aliases (default/bash/aliases). fzf's palette is the
 // shell's FZF_DEFAULT_OPTS, inherited: these run from the interactive shell.
 

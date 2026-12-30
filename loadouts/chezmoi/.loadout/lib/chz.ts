@@ -128,10 +128,8 @@ function pointCommandsAt(bin: string, wt: string) {
  * runs the program with its configs from there: ~/.config through
  * XDG_CONFIG_HOME, zsh through ZDOTDIR, starship through STARSHIP_CONFIG, the
  * worktree's ~/.local/bin first on PATH, its commands' shims running the
- * worktree's copies (pointCommandsAt). Everything started from it (a shell
- * in nvim, panes in tmux) inherits that. tmux gets its own server, so the
- * preview config isn't read by the server you're in. Data, state and caches
- * stay the real ones (nvim's plugins aren't reinstalled). Each call
+ * worktree's copies (pointCommandsAt). Child processes inherit that
+ * environment. Data, state and caches stay the real ones. Each call
  * re-renders from scratch, so files removed in the worktree are gone too.
  */
 export async function tryIn(args: string[]) {
@@ -166,9 +164,5 @@ export async function tryIn(args: string[]) {
     STARSHIP_CONFIG: `${preview}/.config/starship.toml`,
     PATH: `${preview}/.local/bin:${process.env.PATH}`,
   };
-  if (args[0] === "tmux") {
-    delete env.TMUX;
-    return run(["tmux", "-L", `chztry-${basename(wt)}`, ...args.slice(1)], { env });
-  }
   return run(args, { env });
 }

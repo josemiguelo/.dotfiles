@@ -1,5 +1,5 @@
 import { profile } from "loadout";
-import { brewCaskInstaller, brewInstaller, brewTap, brewTapCask } from "#installers/brew";
+import { brewCaskInstaller, brewInstaller, brewTap } from "#installers/brew";
 import type { Data } from "#data";
 import { setupGit } from "#tool/git/git";
 import { claude, claudeSettings, skillsRepo } from "#tool/claude/claude";
@@ -38,8 +38,6 @@ import { javaMacosIntegration, mise, miseDefaultPackages, miseTools, miseToolsLa
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
 import { raycast } from "#tool/raycast/raycast";
-import { tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
-import { rexTerminfo } from "#tool/rex/rex";
 import { workmux, workmuxAgentsCleanup, workmuxLink } from "#tool/workmux/workmux";
 import { downloadFonts } from "#tool/fonts/fonts";
 import { everydayCli, herdrCommonSettings, shellScripts } from "./shared.loadout.ts";
@@ -58,7 +56,6 @@ export const macos = profile<Data>("macos", {
       everydayCli,
       scrcpy,
       mise,
-      tmux,
       awscli,
       trashCli,
       yq,
@@ -78,7 +75,6 @@ export const macos = profile<Data>("macos", {
     ),
     brewTap(workmux, terraform),
     brewCaskInstaller(kitty, n1passwordCli, raycast, codex, jordanbairdIce, lunar, meetingbar, obs, superwhisper, herdrApp),
-    brewTapCask(tpack),
   ],
   run: [
     dotfilesAll,
@@ -105,7 +101,5 @@ export const macos = profile<Data>("macos", {
     miseDefaultPackages,
     javaMacosIntegration,
     androidSdk,
-    tmuxPlugins,
-    rexTerminfo,
   ],
 });

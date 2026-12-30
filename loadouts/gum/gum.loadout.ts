@@ -2,6 +2,6 @@ import { program } from "loadout";
 import { brewInstaller } from "#installers/brew";
 import { omarchyInstaller } from "#installers/omarchy";
 
-// charmbracelet's gum (the dotfiles' gclone and workmux wrappers use it); an
-// Omarchy base package.
+// Gum prompts in gclone and shows progress while workmux creates a worktree.
+// Omarchy includes it as a base package.
 export const gum = program("gum", { installWith: [brewInstaller, omarchyInstaller] });

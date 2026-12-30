@@ -81,4 +81,4 @@ if (child !== "") {
 }
 console.log(`  exec zsh                 # LOADOUT_REPO and the rest, as applied
   loadout script run --all # what wrote the old checkout's path into a hook writes the new one
-Shells, editors and tmux sessions opened in ${OLD} are in a deleted folder now.`);
+Shells, editors and Herdr tabs opened in ${OLD} are in a deleted folder now.`);

@@ -1,6 +1,5 @@
-// The Herdr counterpart of tmux-attach's picker: what the `attach` mod
-// (home/private_dot_config/herdr-app/mods/attach) lists, and what it does with
-// the entry picked. Herdr's window has to be open.
+// Lists spaces, worktrees and folders for Herdr's attach mod and opens the
+// selected entry. Herdr's window has to be open.
 //
 //   herdr-attach list [--cwd <dir>]
 //       JSON, in the picker's order: the open spaces (the sidebar's order), then

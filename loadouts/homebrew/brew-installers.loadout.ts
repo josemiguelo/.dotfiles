@@ -30,4 +30,3 @@ export const brewCaskInstaller = homebrew("brew-cask", { cask: true });
 
 // A program names its tap: brewTap({ tap: "hashicorp/tap" }).
 export const brewTap = homebrew("brew-tap", { params: ["tap"] });
-export const brewTapCask = homebrew("brew-tap-cask", { cask: true, params: ["tap"] });

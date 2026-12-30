@@ -50,9 +50,7 @@ import { kitty, omarchyDefaultTerminal, ttfFiracodeNerd } from "#tool/kitty/kitt
 import { mise, miseDefaultPackages, miseTools, miseToolsLater, omarchyDefaultAgent, openssl11 } from "#tool/mise/mise";
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
-import { omarchyTmuxTheme, removeBrewTmux, tmux, tmuxPlugins, tpack } from "#tool/tmux/tmux";
 import { workmux, workmuxAgentsCleanup, workmuxLink } from "#tool/workmux/workmux";
-import { rex, rexArchRepos, rexRune, rexServer } from "#tool/rex/rex";
 import { defaultShell, zsh } from "#tool/zsh/zsh";
 import { flathubRemote, flatpakProgram } from "#tool/flatpak/flatpak";
 import { jetbrainsToolbox, linkJetbrainsLaunchersLinux } from "#tool/jetbrains/jetbrains";
@@ -72,7 +70,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
       zsh,
       mise,
       kitty,
-      tmux,
       everydayCli,
       code,
       sublimeText,
@@ -92,7 +89,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
     omarchyPackageLists,
     setupBrew("linux"),
     jetbrainsToolbox("linux"),
-    tpack("linux"),
     ngrok,
     intentional,
     agy("omarchy-command"),
@@ -102,10 +98,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
     brewTap(workmux),
     brewCaskInstaller(googleCloudCli),
-    // Rex's server and rex-rune, from their own repos (docs/rex.md).
-    rexArchRepos,
-    rex,
-    rexRune,
   ],
   run: [
     // claude comes from mise here (Omarchy's /etc/mise/conf.d/omarchy-tools.toml).
@@ -136,10 +128,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
     miseDefaultPackages,
     omarchyDefaultAgent({ agent: "claude" }),
     omarchyDefaultTerminal,
-    tmuxPlugins,
-    removeBrewTmux,
-    rexServer,
-    omarchyTmuxTheme,
     linkJetbrainsLaunchersLinux,
     androidSdk,
     // Hyprland

@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Tests loadouts/hypr/.loadout/omarchy-hypr-config.ts's check, and the leaves
 # hypr-option.lua lists for it, against a throwaway $HOME whose hyprland.lua
-# loads Omarchy's bootstrap and helpers (the real ones: o.window comes from
-# them) and then ~/.config/hypr/looknfeel.lua, a copy of this repo's
-# hypr-config/looknfeel.lua with or without a piece. Omarchy's defaults stay
-# out, so only that file's settings count. Then Super+C, V and X
+# loads Omarchy's bootstrap and helpers, then this repo's looknfeel.lua with
+# or without the workspace animation. Omarchy's defaults stay out, so only
+# that file's settings count. Then Super+C, V and X
 # from hypr-config/bindings.lua, pressed in Herdr, a terminal and another app.
 # Needs Omarchy; elsewhere it skips.
 # Run: tests/test-omarchy-hypr-config.sh
@@ -39,17 +38,17 @@ eq() { [[ "$1" == "$2" ]] && ok "$3" || bad "$3 (expected [$2], got [$1])"; }
 contains() { [[ "$1" == *"$2"* ]] && ok "$3" || bad "$3 (expected to contain [$2], got [$1])"; }
 lacks() { [[ "$1" != *"$2"* ]] && ok "$3" || bad "$3 (expected not to contain [$2], got [$1])"; }
 
-RULE='o.window("dev\\.shuv\\.rex-rune", { tag = "+terminal" })'
-LEAF="$(printf 'rule:class=dev\\.shuv\\.rex-rune\ttag=+terminal')"
+ANIMATION='hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide" })'
+LEAF="$(printf 'animation:workspaces.style\tslide')"
 leaves() { lua "$HYPR/lib/hypr-option.lua" leaves "$@"; }
 check() { (cd "$REPO" && loadout bun tests/run-module.ts "$MODULE" check '{"files":["looknfeel"]}') > "$WORK/out" 2>&1; }
 # The personal looknfeel.lua: this repo's, piped through a filter.
 personal() { "$@" < "$SRC" > "$CONF/looknfeel.lua"; }
 
-grep -qxF "$RULE" "$SRC" || { echo "hypr-config/looknfeel.lua has no rex-rune rule: update this test"; exit 1; }
+grep -qxF "$ANIMATION" "$SRC" || { echo "hypr-config/looknfeel.lua has no workspace slide animation"; exit 1; }
 
-echo "the leaves of a window rule"
-contains "$(leaves "$SRC")" "$LEAF" "the repo file alone: the rule's match and property"
+echo "animation and window rule leaves"
+contains "$(leaves "$SRC")" "$LEAF" "the repo file alone: workspace animation style"
 printf 'hl.window_rule({ match = { tag = "x", class = "^a$" }, opacity = { 0.9, 0.8 }, float = true })\n' > "$WORK/two.lua"
 eq "$(leaves "$WORK/two.lua" | grep '^rule:')" "$(printf 'rule:class=^a$,tag=x\tfloat=true\nrule:class=^a$,tag=x\topacity=0.9 0.8')" \
   "each property a line of its own, the match's keys sorted, a list joined by spaces"
@@ -59,11 +58,11 @@ contains "$(leaves)" "$LEAF" "the whole config: the same line"
 echo "check"
 personal cat
 check; eq "$?" "0" "the file as it is: in effect"
-personal grep -vxF "$RULE"
-lacks "$(leaves)" "rule:" "without the rule: no rule in the config"
-check; eq "$?" "1" "without the rule: missing (settings, binds and animations alone used to pass)"
-personal sed 's/tag = "+terminal"/tag = "+other"/'
-check; eq "$?" "1" "the rule with another tag: missing"
+personal grep -vxF "$ANIMATION"
+lacks "$(leaves)" "animation:workspaces." "without the workspace animation: no workspace animation leaves"
+check; eq "$?" "1" "without the workspace animation: missing"
+personal sed 's/style = "slide"/style = "fade"/'
+check; eq "$?" "1" "the workspace animation with another style: missing"
 
 echo "Super+C, V and X"
 cat > "$WORK/press.lua" <<'F'

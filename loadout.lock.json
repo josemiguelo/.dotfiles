@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "b8d9cde3c5da7cbbbfcda2cdfa66a3cef6ad25c20a385985a9d1226a8e3800ad",
+  "sources": "46f5b16db84deea3ccc726c5816fd5e02ae9c9471fb38b0a6985db05d4082948",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -120,7 +120,6 @@
         "loadouts/raycast/raycast.loadout.ts",
         "loadouts/repos/.loadout/bare-repos.rules.ts",
         "loadouts/repos/repos.loadout.ts",
-        "loadouts/rex/rex.loadout.ts",
         "loadouts/ripgrep/ripgrep.loadout.ts",
         "loadouts/rtkit/rtkit.loadout.ts",
         "loadouts/scrcpy/scrcpy.loadout.ts",
@@ -142,7 +141,6 @@
         "loadouts/t2/t2.loadout.ts",
         "loadouts/teams-for-linux/teams-for-linux.loadout.ts",
         "loadouts/terraform/terraform.loadout.ts",
-        "loadouts/tmux/tmux.loadout.ts",
         "loadouts/trash-cli/trash-cli.loadout.ts",
         "loadouts/tree-sitter-cli/tree-sitter-cli.loadout.ts",
         "loadouts/tree/tree.loadout.ts",
@@ -200,21 +198,6 @@
         "regex": "([0-9]+\\.[0-9][0-9.]*)",
         "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --verbose | awk '{n=$1; sub(/.*\\//, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
         "upgrade": "brew upgrade",
-        "requires": [
-          "setup-brew"
-        ],
-        "origin": "loadouts/homebrew"
-      },
-      "brew-tap-cask": {
-        "probe": "brew",
-        "params": [
-          "tap"
-        ],
-        "install": "file:.loadout/brew-taps.ts install {tap} {tap}/{packageName} --cask",
-        "check": "brew list --cask --versions {packageName}",
-        "regex": "([0-9]+\\.[0-9][0-9.]*)",
-        "outdated-all": "HOMEBREW_NO_AUTO_UPDATE=1 brew outdated --cask --verbose | awk '{n=$1; sub(/.*\\//, \"\", n); v=$NF; gsub(/[()]/, \"\", v); print n, v}'",
-        "upgrade": "brew upgrade --cask",
         "requires": [
           "setup-brew"
         ],
@@ -893,43 +876,6 @@
         },
         "origin": "loadouts/raycast"
       },
-      "rex": {
-        "description": "Rex's server and CLI",
-        "depends-on": [
-          "rex-arch-repos"
-        ],
-        "install": {
-          "omarchy": {}
-        },
-        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
-        "origin": "loadouts/rex"
-      },
-      "rex-arch-repos": {
-        "description": "the signed pacman repos of Rex's server and of rex-rune",
-        "install": {
-          "omarchy": {
-            "command": "module:.loadout/arch-repos.ts install",
-            "check": "module:.loadout/arch-repos.ts check",
-            "present": true,
-            "sudo": true
-          }
-        },
-        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
-        "origin": "loadouts/rex"
-      },
-      "rex-rune": {
-        "description": "rex-rune, an unofficial Linux client for Rex",
-        "depends-on": [
-          "rex-arch-repos"
-        ],
-        "install": {
-          "omarchy": {
-            "pkg": "rex-rune-bin"
-          }
-        },
-        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
-        "origin": "loadouts/rex"
-      },
       "ripgrep": {
         "install": {
           "brew": {},
@@ -1092,29 +1038,6 @@
           }
         },
         "origin": "loadouts/terraform"
-      },
-      "tmux": {
-        "install": {
-          "brew": {},
-          "omarchy": {}
-        },
-        "origin": "loadouts/tmux"
-      },
-      "tpack": {
-        "description": "tmux package manager",
-        "install": {
-          "brew-tap-cask": {
-            "with": {
-              "tap": "tmuxpack/tpack"
-            }
-          },
-          "linux": {
-            "command": "module:.loadout/install-tpack.ts install",
-            "check": "$HOME/.local/bin/tpack --version",
-            "regex": "([0-9]+\\.[0-9][0-9.]*)"
-          }
-        },
-        "origin": "loadouts/tmux"
       },
       "trash-cli": {
         "install": {
@@ -1746,14 +1669,6 @@
         "rules": ".loadout/omarchy-theme-mode.rules.ts",
         "origin": "loadouts/hypr"
       },
-      "omarchy-tmux-theme": {
-        "description": "tmux keeps kitty's palette across omarchy theme switches",
-        "module": ".loadout/omarchy-theme.ts",
-        "after": [
-          "programs.tmux"
-        ],
-        "origin": "loadouts/tmux"
-      },
       "omarchy-vscode": {
         "description": "VS Code, set up by Omarchy's installer",
         "module": ".loadout/omarchy-vscode.ts",
@@ -1799,30 +1714,6 @@
           "programs.1password-cli"
         ],
         "origin": "loadouts/1password"
-      },
-      "remove-brew-tmux": {
-        "description": "no tpack, tmux or git from brew (Linux has its own)",
-        "module": ".loadout/remove-brew-tmux.ts",
-        "after": [
-          "programs.tpack"
-        ],
-        "origin": "loadouts/tmux"
-      },
-      "rex-server": {
-        "description": "Rex's server for this account, started by its socket",
-        "run": "rex server install",
-        "check": "systemctl --user is-enabled --quiet rex.socket && [ \"$(loginctl show-user \"$USER\" -p Linger --value)\" = yes ]",
-        "after": [
-          "programs.rex"
-        ],
-        "later": "Rex is on trial beside kitty and tmux, and nothing else needs it",
-        "origin": "loadouts/rex"
-      },
-      "rex-terminfo": {
-        "description": "Rex's terminal type and its ssh guard",
-        "module": ".loadout/terminfo.ts",
-        "later": "Rex is installed by hand, and nothing else needs it",
-        "origin": "loadouts/rex"
       },
       "setup-git": {
         "description": "git identity and delta configuration",
@@ -1929,15 +1820,6 @@
         "sudo": true,
         "origin": "loadouts/t2"
       },
-      "tmux-plugins": {
-        "description": "tmux plugins tmux.conf declares",
-        "module": ".loadout/plugins.ts",
-        "after": [
-          "programs.tmux",
-          "programs.tpack"
-        ],
-        "origin": "loadouts/tmux"
-      },
       "ufw-libvirt": {
         "description": "ufw allows libvirt's default NAT network (virbr0)",
         "module": ".loadout/ufw-libvirt.ts",
@@ -2024,9 +1906,6 @@
           "omarchy-package-lists": "custom",
           "openssl-1.1": "omarchy-aur",
           "procps-ng": "omarchy",
-          "rex": "omarchy",
-          "rex-arch-repos": "omarchy",
-          "rex-rune": "omarchy",
           "ripgrep": "omarchy",
           "rtkit": "omarchy",
           "scrcpy": "brew",
@@ -2037,8 +1916,6 @@
           "stremio": "flatpak",
           "sublime-text": "omarchy",
           "teams-for-linux": "omarchy-aur",
-          "tmux": "omarchy",
-          "tpack": "linux",
           "trash-cli": "brew",
           "tree-sitter-cli": "omarchy",
           "ttf-firacode-nerd": "omarchy",
@@ -2133,10 +2010,6 @@
             }
           },
           "omarchy-default-terminal",
-          "tmux-plugins",
-          "remove-brew-tmux",
-          "rex-server",
-          "omarchy-tmux-theme",
           "link-jetbrains-launchers-linux",
           "android-sdk",
           {
@@ -2389,9 +2262,6 @@
           "procps-ng": "omarchy",
           "qemu-desktop": "omarchy",
           "qemu-full": "omarchy",
-          "rex": "omarchy",
-          "rex-arch-repos": "omarchy",
-          "rex-rune": "omarchy",
           "ripgrep": "omarchy",
           "rocm-smi-lib": "omarchy",
           "rtkit": "omarchy",
@@ -2406,8 +2276,6 @@
           "swtpm": "omarchy",
           "t2-arch-packages-repo": "omarchy",
           "teams-for-linux": "omarchy-aur",
-          "tmux": "omarchy",
-          "tpack": "linux",
           "trash-cli": "brew",
           "tree-sitter-cli": "omarchy",
           "ttf-firacode-nerd": "omarchy",
@@ -2505,10 +2373,6 @@
             }
           },
           "omarchy-default-terminal",
-          "tmux-plugins",
-          "remove-brew-tmux",
-          "rex-server",
-          "omarchy-tmux-theme",
           "link-jetbrains-launchers-linux",
           "android-sdk",
           {
@@ -2907,11 +2771,6 @@
         "command": "module:.loadout/outdated-plugins.ts listOutdated",
         "upgrade": "module:.loadout/outdated-plugins.ts update {item}",
         "origin": "loadouts/omarchy"
-      },
-      "tmux-plugins": {
-        "command": "module:.loadout/outdated-plugins.ts listOutdated",
-        "upgrade": "module:.loadout/outdated-plugins.ts update {item}",
-        "origin": "loadouts/tmux"
       }
     },
     "data": {

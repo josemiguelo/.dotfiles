@@ -1,4 +1,0 @@
-#!/bin/sh
-# Omarchy's pre-refresh-pacman hook: rex-pacman-hook
-# (loadouts/rex/.loadout/bin/rex-pacman-hook.ts) puts back Rex's repos.
-exec "$HOME/.local/bin/rex-pacman-hook" "$@"

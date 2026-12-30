@@ -47,40 +47,40 @@ run check; eq $? 0 "check still passes"
 reset
 mkdir -p "$(dirname "$AGY")" "$(dirname "$CLAUDE")" "$(dirname "$CODEX")" "$(dirname "$GEMINI")"
 cat > "$AGY" <<'EOF'
-{"herdr":{"PreInvocation":[{"type":"command","command":"herdr-agent-state.sh"}]},"workmux-status":{"Stop":[{"type":"command","command":"workmux set-window-status done"}]}}
+{"herdr":{"PreInvocation":[{"type":"command","command":"herdr-agent-state.sh"}]},"third-party":{"Stop":[{"type":"command","command":"third-party-stop.sh"}]}}
 EOF
 cat > "$CLAUDE" <<'EOF'
-{"theme":"auto","cleanupPeriodDays":180,"hooks":{"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"workmux register-agent"}]}],"Stop":[{"hooks":[{"type":"command","command":"workmux set-window-status done"}]}]}}
+{"theme":"auto","cleanupPeriodDays":180,"hooks":{"SessionStart":[{"matcher":"startup|resume","hooks":[{"type":"command","command":"third-party-start.sh"}]}],"Stop":[{"hooks":[{"type":"command","command":"third-party-stop.sh"}]}]}}
 EOF
 cat > "$CODEX" <<'EOF'
-{"hooks":{"SessionStart":[{"matcher":"startup|resume|clear","hooks":[{"type":"command","command":"workmux register-agent"}]}]}}
+{"hooks":{"SessionStart":[{"matcher":"startup|resume|clear","hooks":[{"type":"command","command":"third-party-start.sh"}]}]}}
 EOF
 cat > "$GEMINI" <<'EOF'
-{"context":{"fileName":["AGENTS.md"]},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"workmux register-agent"}]}]}}
+{"context":{"fileName":["AGENTS.md"]},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"third-party-start.sh"}]}]}}
 EOF
 
 run check; eq $? 1 "existing hooks without ours: check says no"
 run install; eq $? 0 "install merges into populated configs"
 run check; eq $? 0 "after merge: check says yes"
 eq "$(jq -r '.herdr.PreInvocation[0].command' "$AGY")" "herdr-agent-state.sh" "agy preserves herdr group"
-eq "$(jq -r '."workmux-status".Stop[0].command' "$AGY")" "workmux set-window-status done" "agy preserves workmux-status group"
+eq "$(jq -r '."third-party".Stop[0].command' "$AGY")" "third-party-stop.sh" "agy preserves third-party group"
 eq "$(jq -r '.theme' "$CLAUDE")" "auto" "claude preserves unrelated keys"
-eq "$(jq -r '.hooks.SessionStart | length' "$CLAUDE")" "2" "claude keeps workmux SessionStart alongside ours"
-eq "$(jq -r '.hooks.SessionStart[0].hooks[0].command' "$CLAUDE")" "workmux register-agent" "claude keeps workmux entry first"
-eq "$(jq -r '.hooks.Stop[0].hooks[0].command' "$CLAUDE")" "workmux set-window-status done" "claude preserves other hook events"
-eq "$(jq -r '.hooks.SessionStart | length' "$CODEX")" "2" "codex keeps workmux SessionStart alongside ours"
+eq "$(jq -r '.hooks.SessionStart | length' "$CLAUDE")" "2" "claude keeps third-party SessionStart alongside ours"
+eq "$(jq -r '.hooks.SessionStart[0].hooks[0].command' "$CLAUDE")" "third-party-start.sh" "claude keeps third-party entry first"
+eq "$(jq -r '.hooks.Stop[0].hooks[0].command' "$CLAUDE")" "third-party-stop.sh" "claude preserves other hook events"
+eq "$(jq -r '.hooks.SessionStart | length' "$CODEX")" "2" "codex keeps third-party SessionStart alongside ours"
 eq "$(jq -r '.context.fileName[0]' "$GEMINI")" "AGENTS.md" "gemini preserves unrelated keys"
-eq "$(jq -r '.hooks.SessionStart | length' "$GEMINI")" "2" "gemini keeps workmux SessionStart alongside ours"
+eq "$(jq -r '.hooks.SessionStart | length' "$GEMINI")" "2" "gemini keeps third-party SessionStart alongside ours"
 
-# Outdated and duplicated entries are replaced cleanly without touching workmux.
+# Outdated and duplicated entries are replaced cleanly and preserve unrelated hooks.
 cat > "$CODEX" <<'EOF'
-{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"\"$HOME/.local/bin/herdr-agent-context\" codex","timeout":5}]},{"matcher":"startup","hooks":[{"type":"command","command":"workmux register-agent"}]},{"hooks":[{"type":"command","command":"\"$HOME/.local/bin/herdr-agent-context\" codex"}]}]}}
+{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"\"$HOME/.local/bin/herdr-agent-context\" codex","timeout":5}]},{"matcher":"startup","hooks":[{"type":"command","command":"third-party-start.sh"}]},{"hooks":[{"type":"command","command":"\"$HOME/.local/bin/herdr-agent-context\" codex"}]}]}}
 EOF
 run check; eq $? 1 "outdated/duplicate codex entry: check says no"
 run install; eq $? 0 "install repairs outdated/duplicate codex entry"
 run check; eq $? 0 "after repair: check says yes"
 eq "$(jq -r '.hooks.SessionStart | length' "$CODEX")" "2" "duplicates collapsed to one"
-eq "$(jq -r '[.hooks.SessionStart[].hooks[].command] | map(select(. == "workmux register-agent")) | length' "$CODEX")" "1" "workmux kept during repair"
+eq "$(jq -r '[.hooks.SessionStart[].hooks[].command] | map(select(. == "third-party-start.sh")) | length' "$CODEX")" "1" "third-party hook kept during repair"
 
 # CLAUDE_CONFIG_DIR override.
 reset; export CLAUDE_CONFIG_DIR="$WORK/custom-claude"

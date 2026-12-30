@@ -1,7 +1,7 @@
 // Homebrew: brew itself, and third-party taps. brew.ts, setup-brew.ts and
 // brew-taps.ts are in .loadout/. The brew installers are brew-installers.loadout.ts.
 import { custom, program, runFile } from "loadout";
-import { brewCaskInstaller, brewInstaller, brewTap, brewTapCask } from "./brew-installers.loadout.ts";
+import { brewCaskInstaller, brewInstaller, brewTap } from "./brew-installers.loadout.ts";
 import { git } from "#tool/git/git";
 import { curl } from "#tool/curl/curl";
 import { gcc } from "#tool/gcc/gcc";
@@ -43,5 +43,3 @@ brewInstaller.needs(setupBrew);
 brewCaskInstaller.needs(setupBrew);
 
 brewTap.needs(setupBrew);
-
-brewTapCask.needs(setupBrew);

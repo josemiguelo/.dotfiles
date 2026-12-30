@@ -16,9 +16,8 @@ fzf-theme() {
   local dark=1 appearance
 
   # Follow the terminal's light or dark theme (appearance-is-dark, in
-  # ~/.local/bin, says how it's read); without it, the storm palette. PATH
-  # usually has ~/.local/bin, but not in a process started from kitty or tmux
-  # (kitty-tmux-attach and tmux run-shell), so fall back to the full path.
+  # ~/.local/bin, says how it's read); without it, the storm palette. Use the
+  # full path when a process starts without ~/.local/bin on PATH.
   appearance=$(command -v appearance-is-dark 2>/dev/null)
   [ -n "$appearance" ] || appearance="$HOME/.local/bin/appearance-is-dark"
   if [ -x "$appearance" ] && ! "$appearance"; then

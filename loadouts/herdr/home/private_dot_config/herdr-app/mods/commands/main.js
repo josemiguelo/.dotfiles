@@ -1,7 +1,7 @@
-// The command palette's registry (~/.config/command-palette/commands and commands.local, the ones
-// kitty's ctrl+cmd+p and Rex's palette read) as a filtered list. Picking one asks what it needs, as
-// Rex does (one titled question each for a line that lists them, one line of arguments otherwise,
-// none for `no-args`), then runs it in a new tab of this space (or a new space when none is open),
+// Filters the command palette's registry (~/.config/command-palette/commands and commands.local),
+// shared with kitty's ctrl+cmd+p. Picking a command asks its titled questions or takes a line of
+// arguments when there are no questions. A `no-args` command runs directly. The command runs in a
+// new tab of this space (or a new space when none is open),
 // in the focused terminal's folder (or home).
 // `herdr-commands` reads the registry fresh each time the dialog opens and builds the tab (its
 // logic and tests live there); this is only the dialog. esc closes it, or goes back from a question.

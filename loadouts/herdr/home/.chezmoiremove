@@ -1,0 +1,22 @@
+.local/bin/kitty-tmux-attach
+.local/bin/tmux-attach
+.local/bin/tmux-ensure-server
+.local/bin/tmux-goto
+.local/bin/tmux-server-cwd
+.local/bin/tmux-session-cycle
+.local/bin/tmux-workmux-open
+.local/bin/tpack
+.local/bin/rex-open
+.local/bin/rex-pacman-hook
+.config/tmuxinator/chezmoi.yml
+.config/tmuxinator/loadout.yml
+.config/rex/init.lua
+.config/rex/keys.lua
+.config/rex/palette.lua
+.config/rex/project.lua
+.config/rex/find_tab.lua
+.config/omarchy/hooks/pre-refresh-pacman.d/rex
+.config/omarchy/hooks/theme-set.d/tmux-follows-kitty
+{{ if not (includeTemplate "loadout/machine" . | fromJson).omarchy }}
+.config/tmux/tmux.conf
+{{ end }}
