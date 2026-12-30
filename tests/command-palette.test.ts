@@ -3,7 +3,7 @@
 // arguments, a line's questions are asked one by one, TMUX is unset before
 // zsh runs it, and a failure is held on screen. fzf, gum and zsh are fakes on
 // a throwaway $HOME's ~/.local/bin, which the palette puts first on PATH, so
-// no real picker or tmux session opens. It starts from a bare environment,
+// no real picker or session opens. It starts from a bare environment,
 // as kitty's overlay does.
 // Run: loadout bun test tests/command-palette.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
@@ -182,7 +182,7 @@ describe("command-palette", () => {
 
   // A fifth field: each question is asked on its own, titled, before any
   // Yes/No; the answers are the arguments, one word each (quoted), in that
-  // order. It wins over a no-args fourth field, as in Rex's palette.
+  // order. It wins over a no-args fourth field.
   describe("questions", () => {
     const asks = `${FIX}/asks`;
     writeFileSync(asks, "Boot\tmake one\tbootstrap\t\tWorktree name|Branch name\nNamed\tasks\tsdc\tno-args\tSession name\n");

@@ -4,3 +4,4 @@
 .plugin-versions
 .config/asdf
 .config/mise/conf.d/omarchy.toml
+.default-gems

@@ -1,6 +1,5 @@
-# Only a zsh started without ZDOTDIR reads this file; one that inherits it (a
-# tmux pane, anything launched from a shell) goes straight to $ZDOTDIR's
-# .zshenv, so everything every zsh needs is set there.
+# Only a zsh started without ZDOTDIR reads this file; one that inherits it
+# (anything launched from a shell) goes straight to $ZDOTDIR's .zshenv, so everything every zsh needs is set there.
 export ZDOTDIR=~/.config/zsh
 [[ -f $ZDOTDIR/.zshenv ]] && . $ZDOTDIR/.zshenv
 {{- if (includeTemplate "loadout/machine" . | fromJson).miyo }}

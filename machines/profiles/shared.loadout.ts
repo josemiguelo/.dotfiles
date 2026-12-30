@@ -13,7 +13,7 @@ import { zoxide } from "#tool/zoxide/zoxide";
 import { btop } from "#tool/btop/btop";
 import { fzf } from "#tool/fzf/fzf";
 import { yazi } from "#tool/yazi/yazi";
-import { setupCompletions, zshPlugins } from "#tool/zsh/zsh";
+import { zshPlugins } from "#tool/zsh/zsh";
 
 // What several profiles share. Plain lists, not templates: each profile
 // still says which installer moves them. Adding a shell tool is one line
@@ -37,7 +37,7 @@ export const everydayCli = [
   zoxide,
 ];
 
-export const shellScripts = [zshPlugins, setupCompletions];
+export const shellScripts = [zshPlugins];
 
 // Herdr settings shared across Omarchy and macOS profiles. Platform-specific
 // keys (such as updates: "off" on macOS for Homebrew cask installs) are added

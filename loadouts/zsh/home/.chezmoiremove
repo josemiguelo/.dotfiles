@@ -12,3 +12,5 @@
 .config/zsh/conf.d/open.zsh
 .config/zsh/plugins/gum/gum.plugin.zsh
 .config/zsh/plugins/gum
+.config/zsh/plugins/tmux
+.config/zsh/completions/_tmuxinator

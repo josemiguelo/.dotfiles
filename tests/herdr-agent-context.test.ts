@@ -67,7 +67,8 @@ describe("herdr-agent-context", () => {
   test.each([
     ["no mux", {}],
     ["tmux", { TMUX: "/tmp/tmux-1000/default,1,0" }],
-    ["rex", { REX_BLOCK: "b1" }],
+    ["kitty", { KITTY_WINDOW_ID: "2" }],
+    ["Herdr and kitty markers", { HC_TERMINAL_ID: "t1", KITTY_WINDOW_ID: "2" }],
     ["nested tmux inside Herdr", { HC_TERMINAL_ID: "t1", TMUX: "/tmp/tmux-1000/default,1,0" }],
   ])("outside Herdr (%s): empty valid replies without reading binaries", (_name, muxEnv) => {
     const { home } = makeFixture({ skill: null, hcText: null, appText: null });

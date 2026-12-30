@@ -1,7 +1,7 @@
 // Emits Herdr's startup context (the herdr-core skill, `hc --skill` and
 // `herdr-app --skill`) for a coding agent's SessionStart hook, only when the
 // terminal is inside Herdr (`#mux` resolves to `herdr`). Outside Herdr (tmux,
-// Rex, nested tmux-in-Herdr, plain shell) it emits an empty valid hook answer.
+// nested tmux-in-Herdr, kitty, plain shell) it emits an empty valid hook answer.
 //
 //   herdr-agent-context agy
 //   herdr-agent-context claude <index> [slots]

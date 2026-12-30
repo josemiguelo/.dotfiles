@@ -1,5 +1,5 @@
-// Tests loadouts/herdr/.loadout/bin/mux-which.ts: what the shell and Neovim
-// callers read the terminal's multiplexer from (the rule itself: mux.test.ts).
+// Tests loadouts/herdr/.loadout/bin/mux-which.ts: what shell scripts and agents
+// ask whether the terminal is Herdr's (the rule itself: mux.test.ts).
 // Run: loadout bun test tests/mux-which.test.ts
 import { describe, expect, test } from "bun:test";
 import { command } from "./command-fixture.ts";
@@ -11,24 +11,20 @@ function run(env: Record<string, string>) {
 }
 
 describe("mux-which", () => {
-  test.each([
-    [{ TMUX: "x" }, "tmux"],
-    [{ HC_TERMINAL_ID: "t5" }, "herdr"],
-    [{ REX_BLOCK: "block:1" }, "rex"],
-    [{ KITTY_WINDOW_ID: "2" }, "tmux"],
-    [{ LOADOUT_MUX: "herdr", TMUX: "x" }, "herdr"],
-  ])("%j prints %s", (env, want) => {
-    expect(run(env)).toEqual({ code: 0, out: `${want}\n`, err: "" });
+  test.each([[{ HC_TERMINAL_ID: "t5" }], [{ LOADOUT_MUX: "herdr", TMUX: "x" }]] as [Record<string, string>][])("%j prints herdr", (env) => {
+    expect(run(env)).toEqual({ code: 0, out: "herdr\n", err: "" });
   });
-  test("no marker: nothing on stdout, the fix on stderr, exit 1", () => {
-    const r = run({});
+  test.each([
+    [{}, "this is not a Herdr terminal: set LOADOUT_MUX to herdr"],
+    [{ KITTY_WINDOW_ID: "2" }, "this is not a Herdr terminal: set LOADOUT_MUX to herdr"],
+    [{ TMUX: "x", HC_TERMINAL_ID: "t5" }, "this terminal is tmux, not a Herdr terminal: set LOADOUT_MUX to herdr"],
+    [{ HC_TERMINAL_ID: "t5", KITTY_WINDOW_ID: "2" }, "a Herdr terminal ($HC_TERMINAL_ID) and a kitty window ($KITTY_WINDOW_ID)"],
+    [{ LOADOUT_MUX: "tmux" }, "LOADOUT_MUX=tmux isn't one of herdr"],
+  ] as [Record<string, string>, string][])("%j: nothing on stdout, why on stderr, exit 1", (env, why) => {
+    const r = run(env);
     expect(r.code).toBe(1);
     expect(r.out).toBe("");
-    expect(r.err).toContain("mux-which: this terminal isn't tmux, Rex, Herdr or a kitty window: set LOADOUT_MUX to tmux, rex, herdr");
-  });
-  test("two markers", () => {
-    const r = run({ REX_BLOCK: "b", HC_TERMINAL_ID: "t1" });
-    expect(r.code).toBe(1);
-    expect(r.err).toContain("Herdr terminal");
+    expect(r.err).toStartWith("mux-which: ");
+    expect(r.err).toContain(why);
   });
 });

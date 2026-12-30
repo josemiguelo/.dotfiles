@@ -1,4 +1,4 @@
-// zsh: the shell, its plugins and completions, and the login shell. Its
+// zsh: the shell, its plugins, and the login shell. Its
 // dotfiles are home/: ~/.config/zsh, and ~/.zshenv, which points ZDOTDIR there.
 import { program, script } from "loadout";
 import { omarchyInstaller } from "#installers/omarchy";
@@ -17,8 +17,6 @@ export const zshPlugins = script("zsh-plugins", {
     "antidote-plugins": () => import("./.loadout/outdated-antidote-plugins.ts"),
   },
 });
-
-export const setupCompletions = script("setup-completions", { description: "shell completions", module: () => import("./.loadout/completions.ts") });
 
 // Flips only once zsh and ~/.zshenv are in place, so the first zsh login is
 // never a bare one. Next login.

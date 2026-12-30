@@ -1,6 +1,6 @@
 // A program run on this terminal, as a shell runs a command: the commands in
-// ~/.local/bin that hand the terminal to another program (an editor, tmux,
-// workmux, chezmoi) run it through this, and wait for it (run) or, when it's
+// ~/.local/bin that hand the terminal to another program (an editor, workmux,
+// chezmoi) run it through this, and wait for it (run) or, when it's
 // their last act, become it (exec).
 import { dlopen, FFIType, ptr, read } from "bun:ffi";
 import { constants } from "node:os";
@@ -94,7 +94,7 @@ const flush = (stream: NodeJS.WriteStream) => new Promise<void>((resolve) => str
 
 /**
  * Replaces this process with argv, as a shell's exec does: for a command
- * whose last act is handing the terminal to a program (tmux attach), so no
+ * whose last act is handing the terminal to a program, so no
  * Bun process waits under it. Doesn't return, except with 127 when argv[0]
  * isn't on env's PATH, saying so (as run); throws errno's message if the exec
  * fails. argv[0] is looked up on env's PATH, and env is the program's whole

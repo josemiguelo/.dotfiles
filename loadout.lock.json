@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "9646e912ffddb4b5766ec85c4ed898f7b387bb6363c5b18156336d1db3b23326",
+  "sources": "b8d9cde3c5da7cbbbfcda2cdfa66a3cef6ad25c20a385985a9d1226a8e3800ad",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -1824,11 +1824,6 @@
         "later": "Rex is installed by hand, and nothing else needs it",
         "origin": "loadouts/rex"
       },
-      "setup-completions": {
-        "description": "shell completions",
-        "module": ".loadout/completions.ts",
-        "origin": "loadouts/zsh"
-      },
       "setup-git": {
         "description": "git identity and delta configuration",
         "module": ".loadout/setup-git.ts",
@@ -2118,7 +2113,6 @@
           "unlink-brew-glib",
           "keychron-launcher-access",
           "zsh-plugins",
-          "setup-completions",
           {
             "name": "mise-tools",
             "options": {
@@ -2491,7 +2485,6 @@
           "unlink-brew-glib",
           "keychron-launcher-access",
           "zsh-plugins",
-          "setup-completions",
           {
             "name": "mise-tools",
             "options": {

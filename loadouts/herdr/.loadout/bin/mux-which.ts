@@ -1,6 +1,6 @@
-// The multiplexer this terminal is in (`tmux`, `rex` or `herdr`), for the shell
-// scripts and Neovim code that can't import #mux; the rule is in lib/mux.ts.
-// Exits 1, saying what to set, when the terminal is none of them or two.
+// Prints `herdr` in a Herdr terminal, for what can't import #mux (shell
+// scripts, agents); the rule is in lib/mux.ts. Exits 1, saying what to set,
+// when the terminal isn't Herdr's or it's unclear.
 //
 //   mux-which
 import { resolveMux } from "#mux";

@@ -2,7 +2,7 @@
 // herdr-core-skill.md beside this file. It stands in for the one in Herdr's
 // repo, by the same name, which tells agents to prefer hc everywhere and to ask
 // when they aren't in Herdr: this one says hc inside Herdr, the agent's own
-// sub-agents in tmux, Rex and anywhere else. Both leave the manual to
+// sub-agents in tmux and anywhere else. Both leave the manual to
 // `hc --skill`, always the installed version's.
 //
 // One copy, in ~/.agents/skills (Codex, Gemini CLI and Antigravity read it),

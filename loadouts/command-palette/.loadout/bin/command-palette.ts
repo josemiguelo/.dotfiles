@@ -1,8 +1,7 @@
 // Command palette: fuzzy-find a command in the registry, type its arguments,
 // and run it. Opened from kitty's overlay (kitty.conf's ctrl+cmd+p, ctrl+alt+p
-// on Linux), so it works the same inside tmux or outside it. Like
-// kitty-tmux-attach, it runs without a login shell's environment, so it sets
-// PATH (brew) and fzf's theme itself.
+// on Linux), it runs without a login shell's environment, so it sets PATH
+// (brew) and fzf's theme itself.
 //
 // A command is anything an interactive zsh runs: a program on the login
 // PATH (start-dotfiles-change and the rest of ~/.local/bin), or a function or
@@ -15,10 +14,10 @@
 // An optional fourth field, `<TAB>no-args`, runs the command at once, without
 // asking for arguments (leave the third field empty to keep the name:
 // `name<TAB>description<TAB><TAB>no-args`). A fifth field, `Question|Question`,
-// asks each question on its own (`Question: `), as Rex's palette does with one
-// titled input each, and passes the answers as the arguments, one word each, in
-// that order; it comes before the fourth field. Every answer is needed: an empty
-// one or Ctrl-C closes the palette without running.
+// asks each question on its own (`Question: `) and passes the answers as the
+// arguments, one word each, in that order; it comes before the fourth field.
+// Every answer is needed: an empty one or Ctrl-C closes the palette without
+// running.
 // COMMAND_PALETTE_COMMANDS points at another file. `<registry>.local`, in no
 // repo, adds one machine's own commands (the work laptop's child repo deploys
 // its there).
@@ -136,9 +135,8 @@ async function vared(script: string, prompt: string) {
 /**
  * Runs the command line with its arguments, then exits with its status: a
  * failing command leaves its message on screen until a key closes the
- * overlay. TMUX is unset: with it set, tmux-goto would switch the most
- * recently used client, which can be another kitty tab (see
- * kitty-tmux-attach). Unset here, a session it attaches to is attached.
+ * overlay. TMUX is unset: a kitty started from tmux inherits it, but its
+ * overlay isn't a pane of that tmux, so nothing run here should take it for one.
  */
 async function finish(name: string, commandLine: string, args: string): Promise<never> {
   delete process.env.TMUX;

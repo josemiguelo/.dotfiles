@@ -1,6 +1,6 @@
 ---
 name: herdr-core
-description: "Inside Herdr only (`mux-which` prints herdr): run sub-agents, other agents, background tasks, servers and long commands with herdr-core's CLI, hc, instead of your own sub-agent tool, shell '&', nohup or tmux; read and control terminals; arrange the Herdr window. In tmux, Rex or any other terminal, use your own sub-agents and background commands, not hc. Also when the user asks for hc, herdr-core or the Herdr app by name, or to build Herdr mods and layouts."
+description: "Inside Herdr only (`mux-which` prints herdr): run sub-agents, other agents, background tasks, servers and long commands with herdr-core's CLI, hc, instead of your own sub-agent tool, shell '&', nohup or tmux; read and control terminals; arrange the Herdr window. In tmux or any other terminal, use your own sub-agents and background commands, not hc. Also when the user asks for hc, herdr-core or the Herdr app by name, or to build Herdr mods and layouts."
 ---
 
 When a `SessionStart` hook already loaded `hc --skill` and `herdr-app --skill`

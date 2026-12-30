@@ -20,14 +20,14 @@
 // branch if only the branch is left), never fetched again. The branch tracks
 // nothing: a push names it. When the session changes the home repo, that
 // worktree is the feature's.
-// One window (a Rex or Herdr tab), `agent`, running the agent: a Herdr space in
-// a Herdr terminal (#mux's rule), a Rex session in a Rex terminal that isn't
-// running tmux, a tmux one anywhere else. The agent gets <prefix>_SESSION (the
-// name) and <prefix>_MUX (tmux, rex or herdr), which the home's AGENTS.md
-// reads. A Herdr session is a space named <name> in the worktree's folder; one
-// of that name in another folder is refused, as for tmux. Run again with the same name, it goes back to that session.
+// The session is a Herdr space named <name> in the worktree's folder, whatever
+// terminal the launcher runs in (kitty too), with one tab, `agent`, running the
+// agent. It needs Herdr's window open, and makes no worktree without it. The
+// agent gets <prefix>_SESSION (the name), which the home's AGENTS.md reads. A
+// space of that name in another folder is refused. Run again with the same name,
+// it goes back to that session.
 // -p is the agent's first message; for a session already open, it's pasted into
-// the agent window, only while its agent is what runs there.
+// the agent tab, only while its agent is what runs there.
 // -a (--agent) is a new session's agent: agy (Antigravity CLI) without it, or
 // claude or codex. Re-entry keeps the active agent; switching is explicit.
 //
@@ -36,11 +36,11 @@
 // script), no name is the usage error.
 //
 // Once its conversation was started, a new session of the same name (the old
-// one closed, the server restarted) goes back to it. claude's is named: started
-// with --name <name>, resumed with --resume <name>, wherever its worktree is
-// (claude resolves a name across a repo's worktrees). agy and codex can't
-// name one: agy --continue and codex resume --last take the latest conversation
-// of the folder, the session's own worktree.
+// one closed) goes back to it. claude's is named: started with --name <name>,
+// resumed with --resume <name>, wherever its worktree is (claude resolves a name
+// across a repo's worktrees). agy and codex can't name one: agy --continue and
+// codex resume --last take the latest conversation of the folder, the session's
+// own worktree.
 //
 // agy and codex don't read .claude/settings.json: what they may do without
 // asking, and never, is in the home too, and given to that session alone.
@@ -65,20 +65,25 @@
 // --finish <name>: ends a finished session from inside or outside it. Refused
 // while its worktree has uncommitted changes or commits origin lacks (never
 // takes --force). Leaves the worktree first, removes the worktree, its branch
-// and its state files, then closes only that session's tmux session, Rex
-// session or Herdr space.
+// and its state files, then closes only that session's Herdr space.
+// --swap <agent>: runs another agent in this terminal, in the session's worktree
+// and its own conversation. In a Herdr terminal (#mux's rule) that terminal is
+// the session's until the agent ends; in any other it runs in place.
 //
 // What a session keeps lives in ~/.local/state/<home>, never in the home repo
-// itself: <name>.session.json records the active agent and started conversations; <name>.rex-session, a Rex session's id (Rex's labels aren't
-// unique); <name>.agy-settings.json or .codex-permissions,
-// the agent's permissions, written each time it starts; and <name>.prompt, the first message. A tmux session's name is shared by every home: a session of that
-// name in another folder is refused, so names stay unique across homes.
+// itself: <name>.session.json records the active agent and started
+// conversations; <name>.agy-settings.json or .codex-permissions, the agent's
+// permissions, written each time it starts; and <name>.prompt, the first
+// message. A session from before Herdr was the only multiplexer says tmux or rex
+// in session.json, read as herdr, and may have a <name>.rex-session, which
+// --drop and --finish remove with the rest. Every home's spaces share one
+// window: one of that name in another folder is refused, so names stay unique
+// across homes.
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { gum } from "#gum";
 import { closeSpace, newSpace, select, spaceNamed, spaces } from "#herdr";
-import { resolveMux } from "#mux";
-import { ensureServer, goto } from "#tmux/session";
+import { type Mux, MuxError, resolveMux } from "#mux";
 
 /** Where a stream goes: 2 sends stdout to stderr. */
 type Stream = "pipe" | "inherit" | "ignore" | 2;
@@ -94,15 +99,6 @@ const quiet = (argv: string[]) => run(argv, { stdout: "ignore", stderr: "ignore"
 /** A word as sh reads it back: bare when it's safe, else single-quoted. */
 const shellQuote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`);
 
-/** Whether this terminal is a Herdr one by #mux's rule; one it can't classify isn't, and keeps the tmux and Rex paths. */
-function inHerdr() {
-  try {
-    return resolveMux() === "herdr";
-  } catch {
-    return false;
-  }
-}
-
 /** The agents a session can run, by the name of their command and process. */
 const AGENTS = ["agy", "claude", "codex"] as const;
 type Agent = (typeof AGENTS)[number];
@@ -111,7 +107,8 @@ const DEFAULT_AGENT: Agent = "agy";
 const CODEX_PROFILE = "home-session";
 const isAgent = (name: string): name is Agent => (AGENTS as readonly string[]).includes(name);
 
-type Mux = "tmux" | "rex" | "herdr";
+/** The multiplexers a state file may name: Herdr, and those sessions ran in before it. */
+const STATE_MUXES = ["herdr", "tmux", "rex"];
 interface SessionState {
   version: 1; home: string; command: string; prefix: string; name: string;
   worktree: string; activeAgent: Agent; startedAgents: Agent[]; mux: Mux;
@@ -218,8 +215,9 @@ class Home {
     return head.ok ? head.out : undefined;
   }
 
-  // The name names a tmux session, a file and a git branch: nothing tmux refuses
-  // ('.', ':'), nothing a path splits on ('/'), no space, nothing git refuses.
+  // The name names a Herdr space, a folder, state files (<name>.<what>, so no
+  // '.') and a git branch: nothing a path splits on ('/', ':'), no space,
+  // nothing git refuses.
   check(name: string) {
     if (!name) {
       this.warn(`usage: ${this.cmd} [-a ${AGENTS.join("|")}] [-p prompt] <name>`);
@@ -264,6 +262,8 @@ class Home {
     return this.git("worktree", "add", "--quiet", "--no-track", "-b", name, this.hq, `origin/${branch}`).ok;
   }
 
+  // The session's state. A file that says tmux or rex is read as Herdr's, without
+  // its target: a pane or block that's no Herdr terminal.
   readState(name: string): SessionState | undefined {
     const file = `${this.state}/${name}.session.json`;
     if (existsSync(file)) {
@@ -271,14 +271,15 @@ class Home {
       if (state.version !== 1 || state.name !== name || state.home !== this.home || state.command !== this.cmd ||
           state.prefix !== this.prefix || state.worktree !== canonical(this.hq) || !isAgent(state.activeAgent) ||
           !Array.isArray(state.startedAgents) || state.startedAgents.some(a => !isAgent(a)) ||
-          !["tmux", "rex", "herdr"].includes(state.mux)) throw new Error(`invalid session state: ${file}`);
-      return state;
+          !STATE_MUXES.includes(state.mux)) throw new Error(`invalid session state: ${file}`);
+      if (state.target?.mux !== "herdr") delete state.target;
+      return { ...state, mux: "herdr" };
     }
     const markers = AGENTS.filter(agent => existsSync(`${this.state}/${name}.${agent}`));
     if (markers.length > 1) throw new Error(`conflicting legacy agent markers for '${name}'`);
     if (!markers.length) return undefined;
     return { version: 1, home: this.home, command: this.cmd, prefix: this.prefix, name,
-      worktree: canonical(this.hq), activeAgent: markers[0]!, startedAgents: [markers[0]!], mux: "tmux" };
+      worktree: canonical(this.hq), activeAgent: markers[0]!, startedAgents: [markers[0]!], mux: "herdr" };
   }
 
   saveState(state: SessionState) { atomicJson(`${this.state}/${state.name}.session.json`, state); }
@@ -303,17 +304,17 @@ class Home {
     return true;
   }
 
-  // What the agent window runs: the agent, told its session and multiplexer, in
-  // the session's conversation (a new one the first time), with <prompt> as
-  // its next message. The prompt goes through a file: no quoting survives two
-  // shells intact. The window outlives the agent: quitting it leaves a shell in
-  // its worktree of the home repo.
-  agent(name: string, mux: string, prompt: string) {
+  // What the agent tab runs: the agent, told its session, in the session's
+  // conversation (a new one the first time), with <prompt> as its next message.
+  // The prompt goes through a file: no quoting survives two shells intact. The
+  // tab outlives the agent: quitting it leaves a shell in its worktree of the
+  // home repo.
+  agent(name: string, prompt: string) {
     const previous = this.readState(name);
     const resumes = previous?.startedAgents.includes(this.runs) ?? false;
     const state: SessionState = { version: 1, home: this.home, command: this.cmd, prefix: this.prefix, name,
       worktree: canonical(this.hq), activeAgent: this.runs,
-      startedAgents: [...new Set([...(previous?.startedAgents ?? []), this.runs])], mux: mux as Mux };
+      startedAgents: [...new Set([...(previous?.startedAgents ?? []), this.runs])], mux: "herdr" };
     this.saveState(state);
     this.register(state);
     let agent: string;
@@ -321,7 +322,7 @@ class Home {
     else if (this.runs === "agy") agent = `agy --settings ${shellQuote(this.permissionsFile(name))}${resumes ? " --continue" : ""}`;
     else
       agent =
-        `codex${mux === "herdr" ? " --no-daemon" : ""}${resumes ? " resume --last" : ""} -c default_permissions=${CODEX_PROFILE}` +
+        `codex --no-daemon${resumes ? " resume --last" : ""} -c default_permissions=${CODEX_PROFILE}` +
         ` -c "$(cat ${shellQuote(this.permissionsFile(name))})"`;
     if (prompt) {
       const file = `${this.state}/${name}.prompt`;
@@ -329,11 +330,11 @@ class Home {
       // agy's own -p prints an answer and exits; -i stays in the conversation.
       agent = `${agent}${this.runs === "agy" ? " -i" : ""} "$(cat ${shellQuote(file)})"`;
     }
-    return `export ${this.prefix}_SESSION=${shellQuote(name)} ${this.prefix}_MUX=${shellQuote(mux)}; ${agent}; exec ${shellQuote(process.env.SHELL || "zsh")}`;
+    return `export ${this.prefix}_SESSION=${shellQuote(name)}; ${agent}; exec ${shellQuote(process.env.SHELL || "zsh")}`;
   }
 
   // The session's worktree, and what its agent needs from it: all there is to
-  // have before its window opens.
+  // have before its space opens.
   ready(name: string) {
     return this.worktree(name) && this.permissions(name);
   }
@@ -376,27 +377,7 @@ class Home {
     return `${this.state}/${name}.${this.runs === "agy" ? "agy-settings.json" : "codex-permissions"}`;
   }
 
-  tmuxHas(name: string) {
-    return quiet(["tmux", "has-session", "-t", `=${name}`]);
-  }
-
-  // A tmux session of that name is another one's: it doesn't run in its worktree.
-  taken(name: string) {
-    return this.tmuxHas(name) && run(["tmux", "display-message", "-p", "-t", `=${name}:`, "#{session_path}"]).out !== this.hq;
-  }
-
-  // The session, its one window running the agent in its worktree of the home repo.
-  async open(name: string, prompt: string) {
-    // A server started from a folder keeps it as its own cwd for life: start it
-    // from $HOME, as tmux-ensure-server does.
-    await ensureServer();
-    const opened = run(["tmux", "new-session", "-d", "-s", name, "-n", "agent", "-c", this.hq, this.agent(name, "tmux", prompt)], {
-      stdout: "inherit",
-    }).ok;
-    return opened && run(["tmux", "set-environment", "-t", `=${name}`, `${this.prefix}_SESSION`, name]).ok &&
-      run(["tmux", "set-environment", "-t", `=${name}`, `${this.prefix}_MUX`, "tmux"]).ok;
-  }
-
+  /** Whether a process called `commName` runs under `rootPid`. */
   hasDescendant(rootPid: number, commName: string) {
     if (!Number.isInteger(rootPid) || rootPid <= 0) return false;
     const ps = run(["ps", "-A", "-o", "pid=,ppid=,comm="], { stderr: "ignore" }).out.split("\n");
@@ -411,110 +392,8 @@ class Home {
     return false;
   }
 
-  // Pastes the prompt into an open session's agent window and submits it.
-  // Pasted, not typed: a typed newline would submit each line on its own. Into a
-  // shell it would run as a command, so only while the agent runs there -- asked of
-  // the pane's processes, not #{pane_current_command}: the session starts it
-  // from `sh -c`, which has no job control, so tmux names the shell.
-  send(name: string, prompt: string) {
-    const target = this.readState(name)?.target;
-    const window = target?.mux === "tmux" ? target.id : `=${name}:agent`;
-    const pane = run(["tmux", "display-message", "-p", "-t", window, "#{pane_pid}"]).out;
-    if (pane && (quiet(["pgrep", "-x", "-P", pane, this.runs]) || this.hasDescendant(Number(pane), this.runs))) {
-      run(["tmux", "set-buffer", "-b", "start-home-session", "--", prompt]);
-      run(["tmux", "paste-buffer", "-p", "-d", "-b", "start-home-session", "-t", window]);
-      run(["tmux", "send-keys", "-t", window, "Enter"]);
-    } else {
-      this.warn(`${this.runs} isn't running in ${name}:agent -- prompt not sent`);
-    }
-  }
-
-  // This terminal onto the session, as tmux-goto does, in-process: attach
-  // outside tmux, switch inside it, and from a floating scratchpad switch the
-  // client that opened it and close the popup, so the session never lands
-  // inside the popup. The launcher's last act: the attach replaces this
-  // process, so no Bun process waits under the client.
-  go(name: string) {
-    return goto(`=${name}`);
-  }
-
-  // The same for Rex.
-
-  /** rex's JSON answer, undefined when it fails. */
-  rexJson(...args: string[]): any {
-    const out = run(["rex", ...args], { stderr: "ignore" });
-    if (!out.ok) return undefined;
-    try {
-      return JSON.parse(out.out);
-    } catch {
-      return undefined;
-    }
-  }
-
-  // The Rex session of that name, while it's open.
-  rexSession(name: string) {
-    const file = `${this.state}/${name}.rex-session`;
-    let id: string;
-    try {
-      id = readFileSync(file, "utf8").replace(/\n+$/, "");
-    } catch {
-      return undefined;
-    }
-    return id && quiet(["rex", "api", "call", "-s", id, "session.view"]) ? id : undefined;
-  }
-
-  // Any open Rex session of that label is another one's: this one's is known by id.
-  rexTaken(name: string) {
-    const sessions: { label?: string }[] = this.rexJson("ls", "--json")?.sessions ?? [];
-    return sessions.some((s) => s.label === name);
-  }
-
-  // --interactive: the agent gets what a shell has (PATH, workmux's backend), from zshrc.
-  rexOpen(name: string, prompt: string) {
-    const created = run(["rex", "new", name, "-c", this.hq, "--window", "agent", "--interactive", "--json", "--env", `${this.prefix}_SESSION=${name}`, "--env", `${this.prefix}_MUX=rex`, "--",
-      "zsh", "-c", this.agent(name, "rex", prompt)]);
-    if (!created.ok) return undefined;
-    let id: unknown;
-    try {
-      id = JSON.parse(created.out).session_id;
-    } catch {
-      // Not JSON: no id.
-    }
-    if (typeof id !== "string" || !id) {
-      this.warn(`rex new gave no session id: ${created.out}`);
-      return undefined;
-    }
-    writeFileSync(`${this.state}/${name}.rex-session`, `${id}\n`);
-    return id;
-  }
-
-  // Sent between the bracketed-paste markers, so a newline doesn't submit; the
-  // Enter follows on its own. Every call names the session with -s: run from a
-  // Rex terminal, rex looks for a block in that terminal's session only.
-  rexSend(name: string, session: string, prompt: string) {
-    const windows: { label?: string; focused_block_id?: string }[] = this.rexJson("api", "call", "-s", session, "session.view")?.windows ?? [];
-    const target = this.readState(name)?.target;
-    const block = target?.mux === "rex" ? target.id : windows.find((w) => w.label === "agent")?.focused_block_id;
-    const pid = block ? this.rexJson("block", "call", "-s", session, "-b", block, "process")?.child?.pid : undefined;
-    if (block && pid && (quiet(["pgrep", "-x", "-P", String(pid), this.runs]) || this.hasDescendant(Number(pid), this.runs))) {
-      if (run(["rex", "send", "-s", session, "-b", block, "--", `\x1b[200~${prompt}\x1b[201~`]).ok)
-        run(["rex", "send", "-s", session, "-b", block, "--", "\r"]);
-    } else {
-      this.warn(`${this.runs} isn't running in the session's agent window -- prompt not sent`);
-    }
-  }
-
-  // Switching what the app shows needs Rex's Remote Control. The session switcher
-  // is cmd+k in the Mac app, ctrl+k in rex-rune on Linux.
-  rexGo(session: string) {
-    const key = process.platform === "darwin" ? "cmd+k" : "ctrl+k";
-    if (!quiet(["rex", "do", "session.select", `session_id=${session}`]))
-      this.warn(`the session is open: switch to it with ${key} (switching from here needs Remote Control, in Rex's settings)`);
-    return 0;
-  }
-
-  // The same for Herdr: its space's id, while Herdr's window is open and has one
-  // of that name; two of a name is an error (names aren't unique there).
+  // The session's space, undefined when there's none; Herdr's window closed, or
+  // two spaces of that name (names aren't unique there), is an error.
   herdrSpace(name: string) {
     const id = spaceNamed(name);
     return id ? spaces().find((s) => s.id === id)! : undefined;
@@ -524,7 +403,7 @@ class Home {
   herdrRunsAgent(name: string) {
     const terminals: { address?: string; where?: string }[] = this.herdrJson("ls", "--json")?.terminals ?? [];
     const target = this.readState(name)?.target;
-    const address = target?.mux === "herdr" ? target.id : terminals.find((t) => t.where === `${name} / agent`)?.address;
+    const address = target ? target.id : terminals.find((t) => t.where === `${name} / agent`)?.address;
     const pid = address ? this.herdrJson("get", address)?.pid : undefined;
     return typeof pid === "number" && this.hasDescendant(pid, this.runs) ? address : undefined;
   }
@@ -542,8 +421,9 @@ class Home {
 
   // The session as a Herdr space, its one tab `agent` running the agent in the
   // worktree; an open one is shown again, with the prompt pasted when the agent
-  // runs there.
-  startHerdr(name: string, prompt: string) {
+  // runs there. Its space is looked for first: with Herdr's window closed that
+  // fails, before there's a worktree.
+  open(name: string, prompt: string) {
     let found;
     try {
       found = this.herdrSpace(name);
@@ -562,7 +442,7 @@ class Home {
         else this.warn(`${this.runs} isn't running in ${name}'s agent tab -- prompt not sent`);
       }
       const target = this.readState(name)?.target;
-      const live = target?.mux === "herdr" ? this.herdrRunsAgent(name) : undefined;
+      const live = target ? this.herdrRunsAgent(name) : undefined;
       if (live) run(["herdr-app", "do", "agent.focus", "--terminal", live], { stdout: "ignore" });
       else {
         const tab = found.tabs.find((t) => t.name === "agent") ?? found.tabs[0];
@@ -572,7 +452,7 @@ class Home {
     }
     if (!this.ready(name)) return 1;
     try {
-      const made = newSpace(name, this.hq, [{ name: "agent", command: this.agent(name, "herdr", prompt), focus: true }], true);
+      const made = newSpace(name, this.hq, [{ name: "agent", command: this.agent(name, prompt), focus: true }], true);
       select(made.space, made.focused);
     } catch (error) {
       this.warn(error instanceof Error ? error.message : String(error));
@@ -581,16 +461,14 @@ class Home {
     return 0;
   }
 
-  // Its tmux session, its Rex session as its state file names it, or its Herdr
-  // space (when Herdr's window is open) is open.
+  // Its Herdr space is open (when Herdr's window is).
   isOpen(name: string) {
-    let herdr = false;
     try {
-      herdr = this.herdrSpace(name) !== undefined;
+      return this.herdrSpace(name) !== undefined;
     } catch {
       // No Herdr window, or two spaces of that name: nothing says it's open.
+      return false;
     }
-    return this.tmuxHas(name) || this.rexSession(name) !== undefined || herdr;
   }
 
   // What --list and --drop report of a session: its commits origin lacks
@@ -668,7 +546,7 @@ class Home {
   // Ends a finished session: refuses uncommitted work or commits origin/<default>
   // lacks (never takes --force), moves out of the worktree before removing it so
   // nothing runs on a deleted cwd, removes the worktree, branch and state files,
-  // then closes only this session's multiplexer session or space.
+  // then closes only this session's space.
   finish(name: string) {
     const branch = this.defaultBranch();
     if (branch === undefined) {
@@ -694,8 +572,6 @@ class Home {
       return 1;
     }
     this.hq = wt;
-    const tmux = this.tmuxHas(name) && !this.taken(name);
-    const rex = this.rexSession(name);
     let herdr: string | undefined;
     try {
       const space = this.herdrSpace(name);
@@ -709,8 +585,6 @@ class Home {
     if (existsSync(this.state))
       for (const file of readdirSync(this.state)) if (file.startsWith(`${name}.`)) rmSync(`${this.state}/${file}`, { force: true });
     this.unregister(name);
-    if (tmux) run(["tmux", "kill-session", "-t", `=${name}`]);
-    if (rex) run(["rex", "kill", rex]);
     if (herdr) closeSpace(herdr);
     console.log(`finished '${name}': its ${this.home} worktree, branch and state.`);
     return 0;
@@ -744,8 +618,9 @@ class Home {
     }
     const previous = this.validateSession(name);
     if (!previous) return 1;
-    let mux: Mux;
-    try { mux = resolveMux() as Mux; } catch { mux = previous.mux; }
+    // This terminal is the session's target only when it's a Herdr one.
+    let herdr = false;
+    try { herdr = resolveMux() === "herdr"; } catch (error) { if (!(error instanceof MuxError)) throw error; }
     this.runs = agent;
     if (!this.permissions(name)) return 1;
     const resumes = !fresh && previous.startedAgents.includes(agent);
@@ -755,17 +630,17 @@ class Home {
     let argv: string[];
     if (agent === "claude") argv = ["claude", resumes ? "--resume" : "--name", name, ...extra, ...(prompt ? [prompt] : [])];
     else if (agent === "agy") argv = ["agy", "--settings", this.permissionsFile(name), ...(resumes ? ["--continue"] : []), ...extra, ...(prompt ? ["-i", prompt] : [])];
-    else argv = ["codex", ...(mux === "herdr" ? ["--no-daemon"] : []), ...(resumes ? ["resume", "--last"] : []),
+    else argv = ["codex", ...(herdr ? ["--no-daemon"] : []), ...(resumes ? ["resume", "--last"] : []),
       "-c", `default_permissions=${CODEX_PROFILE}`, "-c", readFileSync(this.permissionsFile(name), "utf8").trim(), ...extra, ...(prompt ? [prompt] : [])];
-    const id = mux === "herdr" ? process.env.HC_TERMINAL_ID : mux === "tmux" ? process.env.TMUX_PANE : process.env.REX_BLOCK;
+    const id = herdr ? process.env.HC_TERMINAL_ID : undefined;
     const next: SessionState = { ...previous, worktree: canonical(this.hq), activeAgent: agent,
-      startedAgents: [...new Set([...previous.startedAgents, agent])], mux };
-    if (id) next.target = { mux, id }; else delete next.target;
+      startedAgents: [...new Set([...previous.startedAgents, agent])] };
+    if (id) next.target = { mux: "herdr", id }; else delete next.target;
     this.saveState(next); this.register(next);
     let code = 127, failed = false;
     try {
       const child = Bun.spawnSync(argv, { cwd: this.hq, stdin: "inherit", stdout: "inherit", stderr: "inherit",
-        env: { ...process.env, [`${this.prefix}_SESSION`]: name, [`${this.prefix}_MUX`]: mux } });
+        env: { ...process.env, [`${this.prefix}_SESSION`]: name } });
       code = child.exitCode ?? 1;
     } catch (error) { failed = true; this.warn(`can't start ${agent}: ${error instanceof Error ? error.message : String(error)}`); }
     const current = this.readState(name);
@@ -789,32 +664,7 @@ class Home {
     }
     this.hq = `${this.bare}/all_worktrees/${name}`;
     if (!this.check(name) || !this.pickAgent(name, asked)) return 1;
-    if (inHerdr()) return this.startHerdr(name, prompt);
-    if (!process.env.TMUX && process.env.REX_BLOCK) {
-      let session = this.rexSession(name);
-      if (session === undefined) {
-        if (this.rexTaken(name)) {
-          this.warn(`a Rex session named '${name}' is open, not this one's -- pick another name`);
-          return 1;
-        }
-        if (!this.ready(name)) return 1;
-        session = this.rexOpen(name, prompt);
-        if (session === undefined) return 1;
-      } else if (prompt) {
-        this.rexSend(name, session, prompt);
-      }
-      return this.rexGo(session);
-    }
-    if (this.taken(name)) {
-      this.warn(`a tmux session named '${name}' is open, not in its ${this.home} worktree -- pick another name`);
-      return 1;
-    }
-    if (!this.tmuxHas(name)) {
-      if (!this.ready(name) || !(await this.open(name, prompt))) return 1;
-    } else if (prompt) {
-      this.send(name, prompt);
-    }
-    return this.go(name);
+    return this.open(name, prompt);
   }
 }
 
@@ -829,17 +679,17 @@ function usage(cmd: string, home: string, prefix: string) {
     `  ${cmd} --drop [--force] <name>`,
     `  ${cmd} -h | --help`,
     "",
-    `Manage agent sessions in ~/Repos/gh/josemiguelo/${home} (${prefix}_SESSION, ${prefix}_MUX).`,
+    `Manage agent sessions in ~/Repos/gh/josemiguelo/${home} (${prefix}_SESSION).`,
     "",
     "Options:",
     `  -a, --agent <agent>  Agent for a new session (${AGENTS.join(", ")}; default: ${DEFAULT_AGENT})`,
-    "  -p <prompt>          Initial prompt (or pasted into an open session's agent window)",
+    "  -p <prompt>          Initial prompt (or pasted into an open session's agent tab)",
     `  --swap <agent>       Run another agent in the foreground (${AGENTS.join(", ")})`,
     "  --fresh              With --swap, start a new conversation instead of resuming",
     "  --no-handoff         With --swap, skip the private handoff checkpoint prompt",
     "  --handoff [--clear]  Print (or remove) the session's private handoff file path",
     "  --list               List every session's worktree, status, unpushed commits and changes",
-    "  --finish <name>      Remove a pushed, clean session's worktree, branch, state and window",
+    "  --finish <name>      Remove a pushed, clean session's worktree, branch, state and Herdr space",
     "  --drop <name>        Drop a closed session's worktree, branch and state (--force drops unpushed/dirty)",
     "  -h, --help           Show this help",
   ].join("\n");
@@ -906,8 +756,8 @@ function parse(cmd: string, args: string[]) {
 }
 
 /**
- * Runs <command>'s arguments for <home>, whose agent reads <prefix>_SESSION
- * and <prefix>_MUX; returns the exit status.
+ * Runs <command>'s arguments for <home>, whose agent reads <prefix>_SESSION;
+ * returns the exit status.
  */
 export async function startHomeSession(home: string, cmd: string, prefix: string, args: string[]): Promise<number> {
   // The prefix names environment variables: a capital letter, then capitals,

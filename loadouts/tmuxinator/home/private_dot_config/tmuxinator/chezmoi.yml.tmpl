@@ -1,6 +1,0 @@
-name: chezmoi
-root: ~/Repos/gh/josemiguelo/dotfiles/all_worktrees/master
-
-windows:
-  - repo: nvim
-  - agent: {{ if (includeTemplate "loadout/machine" . | fromJson).work }}cursor-agent --continue{{ else }}claude --continue{{ end }}
