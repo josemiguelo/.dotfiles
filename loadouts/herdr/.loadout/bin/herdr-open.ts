@@ -17,8 +17,9 @@
 //
 //   herdr-open tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]
 //       one more tab in the space called <label>, running <command> in <dir>
-//       (a shell without one), and prints its id. A space that isn't open, or a
-//       tab of that name already there, is an error.
+//       (a shell without one), and prints its id: the user's window on a worktree,
+//       so its terminal gets the label herdr-open.worktree=<dir>. A space that
+//       isn't open, or a tab of that name already there, is an error.
 //
 // Each tab is one terminal: a window with several panes is an error.
 import { closeSpace, newTab, openWorktree, spaceLabel, spaceNamed } from "#herdr";
@@ -50,7 +51,7 @@ function tab(args: string[]) {
   const { space, name, folder, command, show } = parseTab(args);
   const id = spaceNamed(space);
   if (!id) throw new Error(`'${space}' isn't open`);
-  console.log(newTab(id, name, folder, command, show));
+  console.log(newTab(id, name, folder, command, show, true));
   return 0;
 }
 

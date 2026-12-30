@@ -100,6 +100,17 @@ function herdrApp(): string {
   return path;
 }
 
+/** The label a worktree's tab has on its terminal, its folder: the omarchy layout's switcher lists these. */
+export const WORKTREE_LABEL = "herdr-open.worktree";
+
+/** Sets one label on a terminal, with hc. */
+function labelTerminal(terminal: string, key: string, value: string) {
+  const hc = Bun.which("hc", { PATH: process.env.PATH });
+  if (!hc) throw new Error("hc isn't on PATH: install it with the herdr loadout (loadout program install herdr-core)");
+  const proc = Bun.spawnSync([hc, "label", terminal, `${key}=${value}`], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+  if (proc.exitCode !== 0) throw new Error(`hc label ${terminal}: ${proc.stderr.toString().trim() || `exit ${proc.exitCode}`}`);
+}
+
 /** `herdr-app <args>` and its JSON answer; throws with what it printed when it fails (the window not open, an unknown id). */
 function call(args: string[]): any {
   const proc = Bun.spawnSync([herdrApp(), ...args], { env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
@@ -164,15 +175,25 @@ export function newSpace(name: string, folder: string, tabs: Tab[], select: bool
 /**
  * One more tab in the space, last, shown only when `show`: a terminal in
  * `folder` running `command` (a shell without one). A tab already called
- * `name` there is an error, not a second one. Returns the tab's id.
+ * `name` there is an error, not a second one. With `worktree`, its terminal gets
+ * WORKTREE_LABEL. Returns the tab's id.
  */
-export function newTab(space: string, name: string, folder: string, command: string | undefined, show: boolean): string {
+export function newTab(space: string, name: string, folder: string, command: string | undefined, show: boolean, worktree = false): string {
   const found = spaces().find((s) => s.id === space);
   if (!found) throw new Error(`no Herdr space ${space}`);
   if (found.tabs.some((t) => t.name === name)) throw new Error(`'${found.name}' already has a tab named '${name}'`);
-  const id = run("tab.new", { space, name, folder, argv: argvOf(command), focus: show })?.tab;
+  const made = run("tab.new", { space, name, folder, argv: argvOf(command), focus: show });
+  const id = made?.tab;
   if (typeof id !== "string") throw new Error("herdr-app do tab.new gave no tab id");
   if (show) select(space, id);
+  if (worktree) {
+    try {
+      if (typeof made.terminal !== "string") throw new Error("herdr-app do tab.new gave no terminal");
+      labelTerminal(made.terminal, WORKTREE_LABEL, folder);
+    } catch (error) {
+      throw new Error(`tab '${name}' (${id}) is open but isn't marked as a worktree: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   return id;
 }
 

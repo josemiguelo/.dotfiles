@@ -73,7 +73,7 @@ The mod is only the dialog. `herdr-attach list [--cwd <dir>]` makes the entries 
 
 `start-dotfiles-change` (`#home-session`) opens a Herdr space named after the session. Its `agent` tab runs the session's agent (agy, or `-a claude` or `-a codex`) in the loadout-hq session worktree. Run the command again with the same name to show the space. `-p` sends a prompt through `hc send` while the agent runs in that tab. The command refuses a space of the same name in another folder. `--list` shows open sessions and `--drop` refuses to drop them.
 
-`herdr-open tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]` adds a tab to a space: the user's window on a feature worktree (`docs/worktrees.md` in loadout-hq). It refuses a taken name. Finishing a session closes the space with `herdr-open close --label <session>`.
+`herdr-open tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]` adds a tab to a space: the user's window on a feature worktree (`docs/worktrees.md` in loadout-hq). Its terminal gets the label `herdr-open.worktree=<dir>`, which is how the `omarchy` layout's switcher knows it: a tab opened by hand has none and isn't in it. It refuses a taken name. Finishing a session closes the space with `herdr-open close --label <session>`.
 
 ## Opening a worktree
 

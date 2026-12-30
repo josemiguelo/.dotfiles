@@ -42,6 +42,15 @@ esac
 `,
   );
   chmodSync(`${H}/.local/bin/herdr-app`, 0o755);
+  // hc: logs its arguments; fails when $WORK/hc-fails is there.
+  writeFileSync(
+    `${H}/.local/bin/hc`,
+    `#!/usr/bin/env bash
+printf 'hc' >> "${LOG}"; printf ' [%s]' "$@" >> "${LOG}"; echo >> "${LOG}"
+if [[ -e "${WORK}/hc-fails" ]]; then echo 'no such terminal' >&2; exit 3; fi
+`,
+  );
+  chmodSync(`${H}/.local/bin/hc`, 0o755);
   git("init", "--bare", "-q", `${WORK}/proj`);
   git("init", "-q", "-b", "main", `${WORK}/seed`);
   git("-C", `${WORK}/seed`, "commit", "-q", "--allow-empty", "-m", "seed");
@@ -50,7 +59,7 @@ esac
 });
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 beforeEach(() => {
-  for (const f of ["log", "n", "ls.json", "no-window"]) rmSync(`${WORK}/${f}`, { force: true });
+  for (const f of ["log", "n", "ls.json", "no-window", "hc-fails"]) rmSync(`${WORK}/${f}`, { force: true });
   rmSync(`${WT}/.workmux.yaml`, { force: true });
   writeFileSync(LOG, "");
 });
@@ -198,9 +207,16 @@ describe("herdr-open tab", () => {
     writeFileSync(`${WORK}/ls.json`, space("my-change", "sp7"));
     expect(tab("--command", "nvim -c G; exec zsh")).toBe(0);
     expect(out).toBe("tb1\n");
-    expect(log().split("\n").pop()).toBe(
+    expect(log().split("\n").slice(-2)).toEqual([
       `herdr-app [do] [tab.new] [--space] [sp7] [--name] [hq feat] [--folder] [${WT}] [--argv] [["zsh","-c","nvim -c G; exec zsh"]] [--focus] [false]`,
-    );
+      `hc [label] [t1] [herdr-open.worktree=${WT}]`,
+    ]);
+  });
+  test("a label that can't be set is an error saying the tab is open", () => {
+    writeFileSync(`${WORK}/ls.json`, space("my-change", "sp7"));
+    writeFileSync(`${WORK}/hc-fails`, "");
+    expect(tab()).toBe(1);
+    expect(err).toContain("tab 'hq feat' (tb1) is open but isn't marked as a worktree: hc label t1: no such terminal");
   });
   test("without a command: a shell; --select shows it", () => {
     writeFileSync(`${WORK}/ls.json`, space("my-change", "sp7"));
