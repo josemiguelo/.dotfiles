@@ -47,6 +47,11 @@ export default class Commands extends View {
     this.input.on("blur", (_e, cx) => { this.inputFocused = false; cx.notify(); });
     this.handle = cx.focus_handle();
     this.handle.focus();
+    // Escape is the app's (it closes the overlay before on_key_down sees it):
+    // a binding in our own key context, deeper in, comes first.
+    try {
+      cx.bind_keys([{ keystroke: "escape", action: "commands_escape", context: "Commands" }]);
+    } catch {}
     if (checking()) { this.entries = []; return; }
     cx.spawn(async (cx) => {
       try {
@@ -335,6 +340,8 @@ export default class Commands extends View {
     const status = this.running ? "running…" : this.busy ? "checking…" : !asking && this.entries ? `${this.shown().length}/${this.entries.length}` : "";
     return framed(v_flex(), t, omarchy)
       .id("commands")
+      .key_context("Commands")
+      .on_action("commands_escape", (_e, cx) => this.back(cx))
       .track_focus(this.handle)
       .on_key_down((e, cx) => this.key(e, cx))
       .size_full()
