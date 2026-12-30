@@ -19,9 +19,9 @@ export const herdrCore = program("herdr-core", {
 });
 
 // The agent skill for herdr-core, this repo's in place of Herdr's own: hc for
-// sub-agents and background work inside Herdr, the agent's own anywhere else.
+// sub-agents and background work in Herdr, plus Antigravity and Codex notes.
 export const herdrCoreSkill = script("herdr-core-skill", {
-  description: "the herdr-core agent skill (hc inside Herdr only), for Claude Code, Codex, Gemini CLI and Antigravity",
+  description: "the herdr-core agent skill, for Claude Code, Codex, Gemini CLI and Antigravity",
   module: () => import("./.loadout/herdr-core-skill.ts"),
   runAfter: [herdrCore],
   canWait: "a skill for coding agents; nothing in setup needs it",

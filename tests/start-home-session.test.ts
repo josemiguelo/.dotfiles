@@ -857,10 +857,7 @@ describe("session state, swapping and handoff", () => {
   });
   test.each([
     ["kitty", { KITTY_WINDOW_ID: "2" }],
-    ["a kitty started from Herdr", { ...HERDR, KITTY_WINDOW_ID: "2" }],
-    ["tmux", { TMUX: "fake", TMUX_PANE: "%3" }],
-    ["tmux inside Herdr", { ...HERDR, TMUX: "fake", TMUX_PANE: "%3" }],
-    ["a Rex terminal", { REX_BLOCK: "block:1" }],
+    ["a terminal with empty HC_TERMINAL_ID", { HC_TERMINAL_ID: "" }],
     ["a terminal with no marker", {}],
   ] as [string, Env][])("swap in %s: in place, no target, codex with its daemon", (_name, env) => {
     reset(); run("my-change");

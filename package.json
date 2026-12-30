@@ -15,7 +15,6 @@
     "#gum": "./lib/gum.ts",
     "#terminal": "./lib/terminal.ts",
     "#cwd": "./lib/cwd.ts",
-    "#mux": "./lib/mux.ts",
     "#herdr": "./loadouts/herdr/.loadout/lib/herdr.ts",
     "#fzf": "./lib/fzf.ts",
     "#bare-repo": "./lib/bare-repo.ts",

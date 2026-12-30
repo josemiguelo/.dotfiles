@@ -65,11 +65,9 @@ afterEach(() => {
 
 describe("herdr-agent-context", () => {
   test.each([
-    ["no mux", {}],
-    ["tmux", { TMUX: "/tmp/tmux-1000/default,1,0" }],
+    ["no HC_TERMINAL_ID", {}],
+    ["empty HC_TERMINAL_ID", { HC_TERMINAL_ID: "" }],
     ["kitty", { KITTY_WINDOW_ID: "2" }],
-    ["Herdr and kitty markers", { HC_TERMINAL_ID: "t1", KITTY_WINDOW_ID: "2" }],
-    ["nested tmux inside Herdr", { HC_TERMINAL_ID: "t1", TMUX: "/tmp/tmux-1000/default,1,0" }],
   ])("outside Herdr (%s): empty valid replies without reading binaries", (_name, muxEnv) => {
     const { home } = makeFixture({ skill: null, hcText: null, appText: null });
     for (const harness of ["agy", "codex", "gemini"]) {
@@ -95,7 +93,7 @@ describe("herdr-agent-context", () => {
 
   test.each(["codex", "gemini"])("inside Herdr: %s emits SessionStart additionalContext with all three", (harness) => {
     const { home } = makeFixture();
-    const r = run(home, [harness], { LOADOUT_MUX: "herdr", TMUX: "nested" });
+    const r = run(home, [harness], { HC_TERMINAL_ID: "t1" });
     expect(r.code).toBe(0);
     expect(r.err).toBe("");
     const json = JSON.parse(r.out);

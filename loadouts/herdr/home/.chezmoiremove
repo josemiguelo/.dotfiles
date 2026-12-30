@@ -1,4 +1,5 @@
 .local/bin/kitty-tmux-attach
+.local/bin/mux-which
 .local/bin/tmux-attach
 .local/bin/tmux-ensure-server
 .local/bin/tmux-goto

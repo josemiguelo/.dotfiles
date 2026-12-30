@@ -67,8 +67,8 @@
 // takes --force). Leaves the worktree first, removes the worktree, its branch
 // and its state files, then closes only that session's Herdr space.
 // --swap <agent>: runs another agent in this terminal, in the session's worktree
-// and its own conversation. In a Herdr terminal (#mux's rule) that terminal is
-// the session's until the agent ends; in any other it runs in place.
+// and its own conversation. In a Herdr terminal ($HC_TERMINAL_ID) that
+// terminal is the session's until the agent ends; outside Herdr it runs in place.
 //
 // What a session keeps lives in ~/.local/state/<home>, never in the home repo
 // itself: <name>.session.json records the active agent and started
@@ -83,7 +83,6 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import { basename, dirname, join } from "node:path";
 import { gum } from "#gum";
 import { closeSpace, newSpace, select, spaceNamed, spaces } from "#herdr";
-import { type Mux, MuxError, resolveMux } from "#mux";
 
 /** Where a stream goes: 2 sends stdout to stderr. */
 type Stream = "pipe" | "inherit" | "ignore" | 2;
@@ -111,8 +110,8 @@ const isAgent = (name: string): name is Agent => (AGENTS as readonly string[]).i
 const STATE_MUXES = ["herdr", "tmux", "rex"];
 interface SessionState {
   version: 1; home: string; command: string; prefix: string; name: string;
-  worktree: string; activeAgent: Agent; startedAgents: Agent[]; mux: Mux;
-  target?: { mux: Mux; id: string };
+  worktree: string; activeAgent: Agent; startedAgents: Agent[]; mux: "herdr";
+  target?: { mux: "herdr"; id: string };
 }
 type Binding = Pick<SessionState, "home" | "command" | "prefix" | "name">;
 const indexFile = () => `${process.env.HOME}/.local/state/home-sessions/worktrees.json`;
@@ -619,8 +618,8 @@ class Home {
     const previous = this.validateSession(name);
     if (!previous) return 1;
     // This terminal is the session's target only when it's a Herdr one.
-    let herdr = false;
-    try { herdr = resolveMux() === "herdr"; } catch (error) { if (!(error instanceof MuxError)) throw error; }
+    const id = process.env.HC_TERMINAL_ID || undefined;
+    const herdr = Boolean(id);
     this.runs = agent;
     if (!this.permissions(name)) return 1;
     const resumes = !fresh && previous.startedAgents.includes(agent);
@@ -632,7 +631,6 @@ class Home {
     else if (agent === "agy") argv = ["agy", "--settings", this.permissionsFile(name), ...(resumes ? ["--continue"] : []), ...extra, ...(prompt ? ["-i", prompt] : [])];
     else argv = ["codex", ...(herdr ? ["--no-daemon"] : []), ...(resumes ? ["resume", "--last"] : []),
       "-c", `default_permissions=${CODEX_PROFILE}`, "-c", readFileSync(this.permissionsFile(name), "utf8").trim(), ...extra, ...(prompt ? [prompt] : [])];
-    const id = herdr ? process.env.HC_TERMINAL_ID : undefined;
     const next: SessionState = { ...previous, worktree: canonical(this.hq), activeAgent: agent,
       startedAgents: [...new Set([...previous.startedAgents, agent])] };
     if (id) next.target = { mux: "herdr", id }; else delete next.target;

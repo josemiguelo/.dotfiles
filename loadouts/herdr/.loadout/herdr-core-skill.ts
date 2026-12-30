@@ -1,9 +1,8 @@
 // herdr-core-skill (../herdr.loadout.ts): the agent skill for herdr-core,
 // herdr-core-skill.md beside this file. It stands in for the one in Herdr's
-// repo, by the same name, which tells agents to prefer hc everywhere and to ask
-// when they aren't in Herdr: this one says hc inside Herdr, the agent's own
-// sub-agents in tmux and anywhere else. Both leave the manual to
-// `hc --skill`, always the installed version's.
+// repo, by the same name, adding Antigravity sandbox rules, split placement
+// and Codex sub-agent flags. Both leave the manual to `hc --skill`, always the
+// installed version's.
 //
 // One copy, in ~/.agents/skills (Codex, Gemini CLI and Antigravity read it),
 // and a link to it in ~/.claude/skills (Claude Code reads only that one).

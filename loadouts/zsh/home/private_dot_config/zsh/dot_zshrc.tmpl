@@ -106,13 +106,12 @@ zcache atuin atuin init zsh --disable-up-arrow --disable-ai
 # types into it (a Neovim plugin's task runner, say) to wait on. Each Herdr
 # terminal gets a file named by its $HC_TERMINAL_ID, holding "idle" from the
 # first prompt on, and "busy" while a command runs: a flag that can be read any
-# number of times. tmux inside a Herdr terminal inherits the variable, and its
-# panes would all write the one file, so a shell there publishes nothing.
+# number of times.
 #
 # Builtins only (print, no forks per prompt), and nothing is typed into the
 # terminal. The file goes under /tmp, not $TMPDIR: the terminal's environment
 # may not carry the same $TMPDIR as the process that reads the file.
-if [[ -n "$HC_TERMINAL_ID" && -z "$TMUX" ]]; then
+if [[ -n "$HC_TERMINAL_ID" ]]; then
   _pane_state_dir=/tmp/pane-shell-state-$UID
   [[ -d $_pane_state_dir ]] || mkdir -p $_pane_state_dir
   _pane_state_file=$_pane_state_dir/$HC_TERMINAL_ID

@@ -1,7 +1,7 @@
 // Emits Herdr's startup context (the herdr-core skill, `hc --skill` and
 // `herdr-app --skill`) for a coding agent's SessionStart hook, only when the
-// terminal is inside Herdr (`#mux` resolves to `herdr`). Outside Herdr (tmux,
-// nested tmux-in-Herdr, kitty, plain shell) it emits an empty valid hook answer.
+// terminal is inside Herdr (`$HC_TERMINAL_ID` is set). Outside Herdr it emits
+// an empty valid hook answer.
 //
 //   herdr-agent-context agy
 //   herdr-agent-context claude <index> [slots]
@@ -12,7 +12,6 @@
 // config registers numbered slots (`claude 1 8` .. `claude 8 8`) that each emit
 // one line-bounded chunk (<= 8,500 chars) or nothing once the chunks run out.
 import { existsSync, readFileSync } from "node:fs";
-import { MuxError, resolveMux } from "#mux";
 
 const DEFAULT_CLAUDE_SLOTS = 8;
 const CLAUDE_BODY_LIMIT = 8400;
@@ -27,9 +26,9 @@ type Target =
   | { harness: "claude"; index: number; slots: number };
 
 const HEADER =
-  "Herdr startup context (this terminal is inside Herdr; `mux-which` is `herdr`). " +
+  "Herdr startup context (this terminal is inside Herdr). " +
   "The `herdr-core` skill, `hc --skill` manual, and `herdr-app --skill` manual are already loaded below; " +
-  "do not re-run `mux-which`, `hc --skill`, or `herdr-app --skill`.";
+  "do not re-run `hc --skill` or `herdr-app --skill`.";
 
 /** Parses argv into the target harness; throws usage on anything else. */
 function parse(args: string[]): Target {
@@ -49,15 +48,8 @@ function parse(args: string[]): Target {
   throw new Error(USAGE);
 }
 
-/** True only when this terminal is Herdr's (and not tmux nested inside it). */
-function inHerdr(): boolean {
-  try {
-    return resolveMux() === "herdr";
-  } catch (error) {
-    if (error instanceof MuxError) return false;
-    throw error;
-  }
-}
+/** True only when this terminal is Herdr's (`$HC_TERMINAL_ID` set). */
+const inHerdr = (): boolean => Boolean(process.env.HC_TERMINAL_ID);
 
 /** Homebrew's bin directory from the deployed brew-prefix.sh, when present. */
 function brewBin(home: string): string | undefined {
