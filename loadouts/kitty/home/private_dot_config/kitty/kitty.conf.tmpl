@@ -88,16 +88,6 @@ tab_title_template " {index}: {title} "
 # --- Keybindings ---
 map ctrl+alt+e set_tab_title
 
-# The command palette: fuzzy-find a command from its registry
-# (~/.config/command-palette/commands), type its arguments, and run it. One key
-# for every command, so none needs a binding of its own. The modifier differs
-# per OS so the physical key matches: Linux's Alt sits where macOS puts Command.
-{{ if (eq .chezmoi.os "darwin") -}}
-map ctrl+cmd+p launch --type=overlay --cwd=current ~/.local/bin/command-palette
-{{ else if (eq .chezmoi.os "linux") -}}
-map ctrl+alt+p launch --type=overlay --cwd=current ~/.local/bin/command-palette
-{{ end -}}
-
 {{ if (eq .chezmoi.os "darwin") -}}
 map cmd+t new_tab_with_cwd
 {{ else if (eq .chezmoi.os "linux") -}}

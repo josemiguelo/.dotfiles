@@ -8,7 +8,7 @@ export const workmux = program("workmux", {
 });
 
 export const workmuxLink = script("workmux-link", {
-  description: "link brew's workmux into ~/.local/bin for Herdr agents",
+  description: "link brew's workmux into ~/.local/bin and suppress its agent setup prompts",
   module: () => import("./.loadout/link.ts"),
   runAfter: [workmux],
 });
