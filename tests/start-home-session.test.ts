@@ -4,8 +4,9 @@
 // the Herdr space it opens the session as, from any terminal, in loadout-hq,
 // with what it tells the agent (agy, or claude or codex with -a), the
 // conversation it starts or resumes, the names it refuses, the name it asks for
-// on a terminal, a prompt for a session already open, and the state files of
-// sessions from before Herdr was the only multiplexer.
+// on a terminal, a prompt for a session already open, what --agent-of says of a
+// name, and the state files of sessions from before Herdr was the only
+// multiplexer.
 // `herdr-app`, `hc` and `ps` are fakes (so are `tmux` and `rex`, which nothing
 // may call) that log their arguments, in a throwaway $HOME, so no real session
 // is touched; git is the real one, with a throwaway origin and bare clone of
@@ -407,6 +408,104 @@ describe("the agent: its conversation, prompt and permissions", () => {
     expect(run("my-change", "-a")).toBe(1);
     expect(out).toContain("-a takes agy, claude, codex");
     expect(log()).toBe("");
+  });
+});
+
+/** -a <agent> -- <name>, what the command palette runs for a new session, and -- <name> for one there is. */
+describe("the command palette's arguments", () => {
+  for (const agent of ["agy", "claude", "codex"])
+    test(`-a ${agent} -- <name>: a new session of its; -- <name> goes back to it`, () => {
+      reset();
+      expect(run("-a", agent, "--", "my-change")).toBe(0);
+      expect(agentTab()).toContain(`my-change; ${agent} `);
+      clearLog();
+      expect(run("--", "my-change")).toBe(0);
+      expect(agentTab()).toContain(`my-change; ${agent} `);
+      expect(agentTab()).toMatch(/--resume my-change|--continue|resume --last/);
+    });
+  test("a name that looks like an option: refused as a name, not taken as one", () => {
+    reset();
+    expect(run("-a", "agy", "--", "--list")).toBe(1);
+    expect(out).toContain("'--list': not a name git takes");
+    expect(log()).toBe("");
+  });
+  test("a name the shell would read: claude gets it as one word, new and resumed", () => {
+    reset();
+    const name = "it's;$(x)";
+    for (const flag of ["--name", "--resume"]) {
+      clearLog();
+      expect(run("-a", "claude", "--", name)).toBe(0);
+      const line = agentTab().match(/; (claude .*); exec \/bin\/zsh$/)![1]!;
+      expect(sh(["sh", "-c", `printf '[%s]' ${line}`]).out).toBe(`[claude][${flag}][${name}]`);
+    }
+  });
+});
+
+describe("--agent-of", () => {
+  const stateFile = `${STATE}/my-change.session.json`;
+  test("a session, closed or open: its active agent, exit 0", () => {
+    reset();
+    run("-a", "codex", "my-change");
+    clearLog();
+    expect(run("--agent-of", "my-change")).toBe(0);
+    expect(out).toBe("codex\n");
+    openSpace(HQ);
+    expect(run("--agent-of", "my-change")).toBe(0);
+    expect(out).toBe("codex\n");
+    expect(log()).toBe("");
+  });
+  test("a swapped session: the agent it was swapped to", () => {
+    reset();
+    run("my-change");
+    expect(run("--swap", "claude", "my-change")).toBe(0);
+    expect(run("--agent-of", "my-change")).toBe(0);
+    expect(out).toBe("claude\n");
+  });
+  test("a session from before session.json: its marker's agent, nothing migrated", () => {
+    reset();
+    mkdirSync(STATE, { recursive: true });
+    touch(`${STATE}/my-change.claude`);
+    expect(run("--agent-of", "my-change")).toBe(0);
+    expect(out).toBe("claude\n");
+    expect(existsSync(stateFile)).toBe(false);
+  });
+  test("no such session, or a name none can have: nothing printed, exit 1, nothing made", () => {
+    reset();
+    for (const name of ["my-change", "main", "--list", "a.b", "a:b", "../x", "a b"]) {
+      expect(run("--agent-of", name)).toBe(1);
+      expect(out).toBe("");
+    }
+    expect(existsSync(STATE)).toBe(false);
+    expect(existsSync(HQ)).toBe(false);
+    expect(log()).toBe("");
+  });
+  test("a state it can't read, or conflicting markers: the error, exit 2", () => {
+    reset();
+    mkdirSync(STATE, { recursive: true });
+    for (const bad of ["{", "null", '{"version":1}']) {
+      put(stateFile, bad);
+      expect(run("--agent-of", "my-change")).toBe(2);
+      expect(out).toContain("start-dotfiles-change: ");
+    }
+    rmSync(stateFile);
+    touch(`${STATE}/my-change.claude`);
+    touch(`${STATE}/my-change.agy`);
+    expect(run("--agent-of", "my-change")).toBe(2);
+    expect(out).toContain("conflicting legacy");
+  });
+  test("no name, or anything else with it: the usage, exit 2", () => {
+    reset();
+    for (const args of [["--agent-of"], ["--agent-of", ""], ["--agent-of", "x", "--list"], ["--drop", "--agent-of", "x"], ["--finish", "--agent-of", "x"], ["--swap", "agy", "--agent-of", "x"],
+      ["--handoff", "--agent-of", "x"], ["--agent-of", "x", "-a", "agy"], ["--agent-of", "x", "y"], ["--agent-of", "x", "--bogus"]]) {
+      expect(run(...args)).toBe(2);
+      expect(out).toMatch(/usage: start-dotfiles-change --agent-of <name>|bad option: --bogus/);
+    }
+  });
+  test("each launcher answers for its own home", () => {
+    reset();
+    run("my-change");
+    expect(runT2("--agent-of", "my-change")).toBe(1);
+    expect(run("--agent-of", "my-change")).toBe(0);
   });
 });
 

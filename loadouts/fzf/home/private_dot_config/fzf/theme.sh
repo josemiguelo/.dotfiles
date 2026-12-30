@@ -6,8 +6,7 @@
 # dark mode; a blank gutter glyph avoids it. fg+ is set explicitly because
 # fzf's fallback (256-color 254) is near-white, unreadable on the light bg+.
 #
-# Sourced by zsh (conf.d/fzf.zsh) and, under bash, by the commands' #fzf
-# (lib/fzf.ts), so keep this to syntax both shells share.
+# zsh sources this from conf.d/fzf.zsh. The theme tests source it in Bash.
 
 fzf-theme() {
   # bg is -1 so the picker has no fill of its own; the border is what separates

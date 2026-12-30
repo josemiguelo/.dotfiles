@@ -3,6 +3,7 @@
 //   <command> --list
 //   <command> --drop [--force] <name>
 //   <command> --finish <name>
+//   <command> --agent-of <name>
 //   <command> -h | --help
 //
 // The mechanics of a home repo's sessions, shared by its launchers and knowing
@@ -66,6 +67,11 @@
 // while its worktree has uncommitted changes or commits origin lacks (never
 // takes --force). Leaves the worktree first, removes the worktree, its branch
 // and its state files, then closes only that session's Herdr space.
+// --agent-of <name>: whether <name> is a session, for a caller that asks for a
+// new one's agent (the command palette's registry): prints its active agent and
+// exits 0, or prints nothing and exits 1 when there's no such session. Exit 2 is
+// an error: no name, another argument with it, or a state it can't read. It
+// changes nothing.
 // --swap <agent>: runs another agent in this terminal, in the session's worktree
 // and its own conversation. In a Herdr terminal ($HC_TERMINAL_ID) that
 // terminal is the session's until the agent ends; outside Herdr it runs in place.
@@ -99,7 +105,7 @@ const quiet = (argv: string[]) => run(argv, { stdout: "ignore", stderr: "ignore"
 const shellQuote = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`);
 
 /** The agents a session can run, by the name of their command and process. */
-const AGENTS = ["agy", "claude", "codex"] as const;
+export const AGENTS = ["agy", "claude", "codex"] as const;
 type Agent = (typeof AGENTS)[number];
 const DEFAULT_AGENT: Agent = "agy";
 /** The name codex's permissions have in a session. */
@@ -317,7 +323,7 @@ class Home {
     this.saveState(state);
     this.register(state);
     let agent: string;
-    if (this.runs === "claude") agent = `claude ${resumes ? "--resume" : "--name"} ${name}`;
+    if (this.runs === "claude") agent = `claude ${resumes ? "--resume" : "--name"} ${shellQuote(name)}`;
     else if (this.runs === "agy") agent = `agy --settings ${shellQuote(this.permissionsFile(name))}${resumes ? " --continue" : ""}`;
     else
       agent =
@@ -589,6 +595,23 @@ class Home {
     return 0;
   }
 
+  // Exit 1 is only "no such session": the caller goes on to make one, so what it
+  // can't tell is 2. A name no session can have is 1: opening it says why.
+  agentOf(name: string) {
+    if (/[.:/\s]/.test(name)) return 1;
+    this.hq = `${this.bare}/all_worktrees/${name}`;
+    let state: SessionState | undefined;
+    try {
+      state = this.readState(name);
+    } catch (error) {
+      this.warn(error instanceof Error ? error.message : String(error));
+      return 2;
+    }
+    if (!state) return 1;
+    console.log(state.activeAgent);
+    return 0;
+  }
+
   validateSession(name: string) {
     if (!this.check(name)) return undefined;
     this.hq = `${this.bare}/all_worktrees/${name}`;
@@ -675,6 +698,7 @@ function usage(cmd: string, home: string, prefix: string) {
     `  ${cmd} --list`,
     `  ${cmd} --finish <name>`,
     `  ${cmd} --drop [--force] <name>`,
+    `  ${cmd} --agent-of <name>`,
     `  ${cmd} -h | --help`,
     "",
     `Manage agent sessions in ~/Repos/gh/josemiguelo/${home} (${prefix}_SESSION).`,
@@ -689,13 +713,14 @@ function usage(cmd: string, home: string, prefix: string) {
     "  --list               List every session's worktree, status, unpushed commits and changes",
     "  --finish <name>      Remove a pushed, clean session's worktree, branch, state and Herdr space",
     "  --drop <name>        Drop a closed session's worktree, branch and state (--force drops unpushed/dirty)",
+    "  --agent-of <name>    Print a session's active agent; exit 1 when there's no such session, 2 on an error",
     "  -h, --help           Show this help",
   ].join("\n");
 }
 
 /**
  * The launcher's arguments (`[-a agent] [-p prompt] [name]`, `--list`, `--drop [--force]
- * <name>`, `--finish <name>`, `-h | --help`), options anywhere, the last of each winning;
+ * <name>`, `--finish <name>`, `--agent-of <name>`, `-h | --help`), options anywhere, the last of each winning;
  * undefined after saying what's wrong.
  */
 function parse(cmd: string, args: string[]) {
@@ -706,6 +731,7 @@ function parse(cmd: string, args: string[]) {
     list: false,
     drop: false,
     finish: false,
+    agentOf: undefined as string | undefined,
     force: false,
     help: false,
     swap: undefined as Agent | undefined, handoff: false, clear: false, fresh: false, noHandoff: false, extra: [] as string[],
@@ -730,6 +756,11 @@ function parse(cmd: string, args: string[]) {
     else if (arg === "--drop") opts.drop = true;
     else if (arg === "--finish") opts.finish = true;
     else if (arg === "--force") opts.force = true;
+    else if (arg === "--agent-of") {
+      const name = args[++i];
+      if (!name) { process.stderr.write(`usage: ${cmd} --agent-of <name>\n`); return undefined; }
+      opts.agentOf = name;
+    }
     else if (arg === "-a" || arg === "--agent") {
       const agent = args[++i];
       if (agent === undefined || !isAgent(agent)) {
@@ -765,12 +796,19 @@ export async function startHomeSession(home: string, cmd: string, prefix: string
     return 1;
   }
   const opts = parse(cmd, args);
-  if (!opts) return 1;
+  // --agent-of's exit 1 says "no such session", so its own errors are 2.
+  const own = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
+  if (!opts) return own.includes("--agent-of") ? 2 : 1;
   if (opts.help) {
     console.log(usage(cmd, home, prefix));
     return 0;
   }
   const session = new Home(home, cmd, prefix);
+  if (opts.agentOf !== undefined) {
+    if (args.length === 2) return session.agentOf(opts.agentOf);
+    session.warn(`usage: ${cmd} --agent-of <name>, and nothing else with it`);
+    return 2;
+  }
   try {
   if (opts.swap || opts.handoff) {
     let name = opts.rest[0] ?? (process.env[`${prefix}_SESSION`] || "");

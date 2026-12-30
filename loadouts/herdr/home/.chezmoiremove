@@ -1,3 +1,4 @@
+.local/bin/command-palette
 .local/bin/kitty-tmux-attach
 .local/bin/mux-which
 .local/bin/tmux-attach

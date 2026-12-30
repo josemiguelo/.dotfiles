@@ -1,0 +1,18 @@
+# The command palette's registry (Herdr's "My commands" mod): one command per
+# line, its name, a tab, then what it does. It
+# runs in `zsh -ic`, so a name is anything an interactive zsh runs: a command
+# on PATH, or a function or alias .zshrc defines. The text typed after it in
+# the palette is its arguments, as on a command line. A line may carry a third
+# tab-separated field, the command line to run instead of the name, for an
+# entry whose name is only a label. A fourth field, `no-args`, runs it without
+# asking for arguments. A fifth, `Worktree name|Branch name`, asks one question
+# per name, each on its own (`Worktree name: `), and passes the answers as the
+# arguments; every answer is needed, and it wins over `no-args`.
+# With `steps` as the fourth field it asks in steps: the fifth is then JSON, its
+# `prompts` typed (`ask`) or picked (`choose` one of `from`), its `args` what the
+# command gets (`$id` is an answer, a flag goes with its answer or not at all).
+# `skipIf` runs the command with those arguments: exit 0 skips the prompt, 1
+# asks it. A session launcher asks its name, then a new session's agent.
+{{- $hqSteps := `{"prompts":[{"id":"name","ask":"Session name"},{"id":"agent","choose":"Agent","from":["agy","claude","codex"],"skipIf":["--agent-of","$name"]}],"args":[{"flag":"-a","value":"$agent"},"--","$name"]}` }}
+New dotfiles change	A loadout session in loadout-hq, named by its topic	start-dotfiles-change	steps	{{ $hqSteps }}
+New T2 change	A T2 Macs on Omarchy session in omarchy-t2-hq, named by its topic	start-t2-change	steps	{{ $hqSteps }}

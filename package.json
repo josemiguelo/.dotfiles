@@ -16,7 +16,7 @@
     "#terminal": "./lib/terminal.ts",
     "#cwd": "./lib/cwd.ts",
     "#herdr": "./loadouts/herdr/.loadout/lib/herdr.ts",
-    "#fzf": "./lib/fzf.ts",
+    "#command-registry": "./loadouts/herdr/.loadout/lib/registry.ts",
     "#bare-repo": "./lib/bare-repo.ts",
     "#gclone": "./loadouts/repos/.loadout/lib/gclone.ts",
     "#chz": "./loadouts/chezmoi/.loadout/lib/chz.ts",
