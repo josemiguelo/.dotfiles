@@ -73,9 +73,6 @@ dynamic_background_opacity yes
 # migrations comment out the unrestricted form, so don't use it here.
 allow_remote_control socket-only
 listen_on unix:${XDG_RUNTIME_DIR}/omarchy-kitty-{kitty_pid}
-{{ else -}}
-allow_remote_control yes
-listen_on unix:/tmp/kitty
 {{ end -}}
 
 # --- Tab Bar ---
@@ -91,43 +88,16 @@ tab_title_template " {index}: {title} "
 # --- Keybindings ---
 map ctrl+alt+e set_tab_title
 
-# Open the tmux-attach picker as an overlay over the current window, which then
-# attaches to the session you pick. Use it from outside tmux; inside tmux, use
-# prefix + A (tmux.conf). The script sets PATH (see its header). The modifier
-# differs per OS so the physical key matches: Linux's Alt sits where macOS puts
-# Command. Over ssh kitty isn't there to open it, so tmux's prefix + A is the
-# picker there too, as a popup.
-{{ if (eq .chezmoi.os "darwin") -}}
-map ctrl+cmd+a launch --type=overlay --cwd=current ~/.local/bin/kitty-tmux-attach
-{{ else if (eq .chezmoi.os "linux") -}}
-map ctrl+alt+a launch --type=overlay --cwd=current ~/.local/bin/kitty-tmux-attach
-{{ end -}}
-
-# Open the workmux dashboard as an overlay over the current window. It runs
-# outside tmux: it reads agent status from the tmux server, and picking an
-# agent switches tmux's client to that session. The script sets PATH and the
-# tmux backend (see its header). Same modifier split as above. Over ssh, tmux's
-# prefix + W opens it as a popup instead (tmux.conf).
-{{ if (eq .chezmoi.os "darwin") -}}
-map ctrl+cmd+w launch --type=overlay --cwd=current ~/.local/bin/workmux-dashboard
-{{ else if (eq .chezmoi.os "linux") -}}
-map ctrl+alt+w launch --type=overlay --cwd=current ~/.local/bin/workmux-dashboard
-{{ end -}}
-
 # The command palette: fuzzy-find a command from its registry
 # (~/.config/command-palette/commands), type its arguments, and run it. One key
-# for every command, so none needs a binding of its own. Same modifier split as
-# above. It runs outside tmux, like the pickers, so it works from either.
+# for every command, so none needs a binding of its own. The modifier differs
+# per OS so the physical key matches: Linux's Alt sits where macOS puts Command.
 {{ if (eq .chezmoi.os "darwin") -}}
 map ctrl+cmd+p launch --type=overlay --cwd=current ~/.local/bin/command-palette
 {{ else if (eq .chezmoi.os "linux") -}}
 map ctrl+alt+p launch --type=overlay --cwd=current ~/.local/bin/command-palette
 {{ end -}}
 
-# kitty grabs ctrl+shift+left/right for next_tab/previous_tab by default.
-# no_op releases them so tmux receives them for swapping windows.
-map ctrl+shift+left no_op
-map ctrl+shift+right no_op
 {{ if (eq .chezmoi.os "darwin") -}}
 map cmd+t new_tab_with_cwd
 {{ else if (eq .chezmoi.os "linux") -}}
@@ -141,6 +111,3 @@ map ctrl+shift+t new_tab_with_cwd
 
 # Send Shift+Enter as CSI-u so TUIs can distinguish it from Enter.
 map shift+enter send_text all \e[13;2u
-
-# Kitty legacy encoding sends Alt+Shift+Enter the same as Alt+Enter; send CSI-u so tmux can match M-S-Enter.
-map alt+shift+enter send_text all \e[13;4u

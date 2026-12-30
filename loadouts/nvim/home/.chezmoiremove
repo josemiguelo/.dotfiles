@@ -1,3 +1,5 @@
 # What nvim no longer has, removed from machines.
 .config/nvim/lua/features/langs/lisp.lua
 .config/nvim/lua/features/langs/loadout.lua
+.config/nvim/lua/features/tmux.lua
+.config/nvim/lua/util/tmux.lua
