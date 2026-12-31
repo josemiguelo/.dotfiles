@@ -5,6 +5,7 @@ import { omarchyAurInstaller, omarchyInstaller } from "#installers/omarchy";
 import type { Data } from "#data";
 import { keychronLauncherAccess } from "#tool/keychron/keychron";
 import { git, setupGit } from "#tool/git/git";
+import { benchAgentHooks, benchInstall } from "#tool/bench/bench";
 import { claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { codex, codexSettings } from "#tool/codex/codex";
 import { agy, agySettings } from "#tool/antigravity/antigravity";
@@ -116,6 +117,8 @@ export const omarchyProfile = profile<Data>("omarchy", {
     herdrKeys({ global: { "ctrl-shift-a": "mod.open:attach", "ctrl-shift-m": "mod.open:commands" } }),
     workmuxLink,
     workmuxAgentsCleanup,
+    benchInstall,
+    benchAgentHooks,
     defaultShell,
     nvimPlugins,
     masonKotlinLsp,

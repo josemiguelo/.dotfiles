@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "d569119f59633e7fc000d84c1eff5ec9ca7cadcb89c53bc310f2353de2f73631",
+  "sources": "edf7620c1b0cbab8fcbe8b79a5d420e437e9afdaac56e583c5190a50c634116f",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -30,6 +30,7 @@
         "loadouts/awscli/awscli.loadout.ts",
         "loadouts/azure-cli/azure-cli.loadout.ts",
         "loadouts/bat/bat.loadout.ts",
+        "loadouts/bench/bench.loadout.ts",
         "loadouts/brave/brave.loadout.ts",
         "loadouts/btop/btop.loadout.ts",
         "loadouts/chezmoi/chezmoi.loadout.ts",
@@ -1189,6 +1190,21 @@
         ],
         "origin": "loadouts/repos"
       },
+      "bench-agent-hooks": {
+        "description": "global SessionStart hooks recording bench agent conversation IDs",
+        "module": ".loadout/bench-agent-hooks.ts",
+        "after": [
+          "scripts.bench-install"
+        ],
+        "later": "startup hooks for bench-managed coding agents; nothing in setup needs them",
+        "origin": "loadouts/bench"
+      },
+      "bench-install": {
+        "description": "build and link the bench CLI from ~/Repos/gh/josemiguelo/bench into ~/.local/bin/bench",
+        "module": ".loadout/bench-install.ts",
+        "later": "builds bench from source; nothing in core setup needs it",
+        "origin": "loadouts/bench"
+      },
       "claude-settings": {
         "description": "set Claude Code's shared settings (transcripts kept 180 days) in ~/.claude/settings.json",
         "module": ".loadout/claude-settings.ts",
@@ -1984,6 +2000,8 @@
           },
           "workmux-link",
           "workmux-agents-cleanup",
+          "bench-install",
+          "bench-agent-hooks",
           "default-shell",
           "nvim-plugins",
           "mason-kotlin-lsp",
@@ -2347,6 +2365,8 @@
           },
           "workmux-link",
           "workmux-agents-cleanup",
+          "bench-install",
+          "bench-agent-hooks",
           "default-shell",
           "nvim-plugins",
           "mason-kotlin-lsp",
@@ -2746,6 +2766,11 @@
         "command": "module:.loadout/outdated-antidote-plugins.ts listOutdated",
         "upgrade": "module:.loadout/outdated-antidote-plugins.ts update {item}",
         "origin": "loadouts/zsh"
+      },
+      "bench-install": {
+        "command": "module:.loadout/outdated-bench.ts listOutdated",
+        "upgrade": "module:.loadout/outdated-bench.ts update {item}",
+        "origin": "loadouts/bench"
       },
       "herdr-omarchy-layout": {
         "command": "module:.loadout/outdated-herdr-omarchy-layout.ts listOutdated",

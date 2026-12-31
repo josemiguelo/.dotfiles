@@ -2,6 +2,7 @@ import { profile } from "loadout";
 import { brewCaskInstaller, brewInstaller, brewTap } from "#installers/brew";
 import type { Data } from "#data";
 import { setupGit } from "#tool/git/git";
+import { benchAgentHooks, benchInstall } from "#tool/bench/bench";
 import { claude, claudeSettings, skillsRepo } from "#tool/claude/claude";
 import { codex, codexSettings } from "#tool/codex/codex";
 import { agy, agySettings } from "#tool/antigravity/antigravity";
@@ -89,6 +90,8 @@ export const macos = profile<Data>("macos", {
     herdrSettings({ ...herdrCommonSettings, updates: "off" }),
     workmuxLink,
     workmuxAgentsCleanup,
+    benchInstall,
+    benchAgentHooks,
     nvimPlugins,
     masonKotlinLsp,
     downloadFonts,

@@ -1,0 +1,27 @@
+mux = "herdr"
+worktree_dir = "all_worktrees"
+merge_strategy = "rebase"
+default_agent = "agy"
+
+trusted_roots = [
+  "~/Repos/gh/josemiguelo/dotfiles",
+  "~/Repos/gh/josemiguelo/loadout",
+  "~/Repos/gh/josemiguelo/loadout.wiki",
+  "~/Repos/gh/josemiguelo/skills",
+  "~/Repos/gh/josemiguelo/bench",
+  "~/Repos/gh/josemiguelo/loadout-hq",
+  "~/Repos/gh/josemiguelo/omarchy-t2-hq",
+  "~/Repos/gh/josemiguelo/herdr-omarchy",
+]
+
+[homes]
+loadout-hq = "~/Repos/gh/josemiguelo/loadout-hq"
+
+[layouts.dev]
+[[layouts.dev.tabs]]
+name = "agent"
+role = "agent"
+focus = true
+
+[[layouts.dev.tabs]]
+name = "repo"
