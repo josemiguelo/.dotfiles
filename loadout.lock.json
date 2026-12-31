@@ -1,7 +1,7 @@
 {
   "format": 2,
   "toolVersion": "1.3.4",
-  "sources": "279cd5972636af388e544c6694a6a944c6ea2deddd257145ac51c774bbdb9c79",
+  "sources": "762af85dc03c90bedae38180376d7281bad3a99dd5cc8506e444bd15a968e11c",
   "manifest": {
     "meta": {
       "name": "jm's machines",
@@ -2188,6 +2188,7 @@
           "omarchy": true,
           "work": false,
           "miyo": false,
+          "t2Sessions": false,
           "kitty": {
             "opacity": 0.85
           }
@@ -2713,6 +2714,7 @@
           "omarchy": true,
           "work": false,
           "miyo": true,
+          "t2Sessions": true,
           "kitty": {
             "opacity": 0.85
           }
@@ -2770,6 +2772,7 @@
       "omarchy": false,
       "work": false,
       "miyo": false,
+      "t2Sessions": false,
       "kitty": {
         "opacity": 0.85
       }

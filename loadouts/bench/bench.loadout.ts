@@ -1,6 +1,6 @@
 // bench, the CLI for worktrees, terminal sessions and coding agents
 // (josemiguelo/bench). It has no releases: it's built from source here. Its
-// config is home/private_dot_config/bench/config.toml.
+// config is home/private_dot_config/bench/config.toml.tmpl.
 import { script } from "loadout";
 
 // New commits in its repo are updates to pick.

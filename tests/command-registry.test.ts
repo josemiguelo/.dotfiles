@@ -130,8 +130,10 @@ describe("probeStep", () => {
   });
 });
 
-/** The dotfiles' registry, rendered. */
-function dotfilesRegistry() {
+/** The dotfiles' registry, rendered for a machine that has the T2 sessions or not. */
+function dotfilesRegistry(t2Sessions = true) {
+  mkdirSync(join(WORK, ".chezmoitemplates/loadout"), { recursive: true });
+  writeFileSync(join(WORK, ".chezmoitemplates/loadout/machine"), JSON.stringify({ t2Sessions }));
   const p = Bun.spawnSync(["chezmoi", "execute-template", "--source", WORK], {
     env: { HOME: WORK, PATH: process.env.PATH },
     stdin: readFileSync(join(REPO, "loadouts/herdr/home/private_dot_config/command-palette/commands.tmpl")),
@@ -160,6 +162,11 @@ test("the dotfiles' registry: both session launchers ask a name, then a new sess
     expect(expandStepsArgs(entry as unknown as StepsSpec, { name: "my-fix", agent: "codex" })).toBe(`${home} my-fix --agent codex`);
     expect(expandStepsArgs(entry as unknown as StepsSpec, { name: "my-fix" })).toBe(`${home} my-fix`);
   }
+});
+
+test("the dotfiles' registry: 'New T2 change' is only where data sets t2Sessions, and nothing else changes", () => {
+  expect(dotfilesRegistry(false)).toEqual(dotfilesRegistry(true).filter((e) => e.name !== "New T2 change"));
+  expect(dotfilesRegistry(false).map((e) => e.name)).toEqual(["New dotfiles change", "Save session layout"]);
 });
 
 test("the dotfiles' registry: 'Save session layout' runs at once", () => {

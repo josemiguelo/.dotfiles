@@ -10,6 +10,7 @@ import { t2Macbook } from "#profile/t2-macbook";
 // MacBookPro16,1 (T2) running Omarchy.
 machine<Data>("t2-macbook-omarchy", {
   extends: [t2Macbook],
+  data: { t2Sessions: true },
   install: [
     // Omarchy ISO testing, also on fake hardware (omarchy-iso-test --fake-pci).
     omarchyInstaller(omarchyIsoTestDeps),
@@ -25,7 +26,7 @@ machine<Data>("t2-macbook-omarchy", {
     intentionalSync({ device: "t2-macbook" }),
     // The KaiT2en -> Omarchy work: its repos, then the rest (docs/t2-macbook.md);
     // loadout-hq, where the loadout sessions start (sdc); and
-    // omarchy-t2-hq, where the T2 ones do (stc).
+    // omarchy-t2-hq, where the T2 ones do (stc, with data's t2Sessions).
     bareRepos({ repos: ["t2-arch-packages", "omarchy", "omarchy-iso", "loadout-hq", "omarchy-t2-hq"] }),
     kait2enDev,
   ],

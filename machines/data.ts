@@ -11,6 +11,10 @@ export const schema = {
   // Miyo runs here (docs/local-llm.md): its CLI's folder goes on zsh's PATH.
   miyo: false,
 
+  // The T2 Macs on Omarchy sessions start here: the machine has their home,
+  // omarchy-t2-hq (its bareRepos clones it), so bench, stc and the palette offer it.
+  t2Sessions: false,
+
   kitty: {
     // background_opacity; Omarchy's scratchpad repaints its own windows on top.
     opacity: 0.85,

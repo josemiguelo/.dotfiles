@@ -10,13 +10,17 @@ trusted_roots = [
   "~/Repos/gh/josemiguelo/skills",
   "~/Repos/gh/josemiguelo/bench",
   "~/Repos/gh/josemiguelo/loadout-hq",
+{{- if (includeTemplate "loadout/machine" . | fromJson).t2Sessions }}
   "~/Repos/gh/josemiguelo/omarchy-t2-hq",
+{{- end }}
   "~/Repos/gh/josemiguelo/herdr-omarchy",
 ]
 
 [homes]
 loadout-hq = "~/Repos/gh/josemiguelo/loadout-hq"
+{{- if (includeTemplate "loadout/machine" . | fromJson).t2Sessions }}
 omarchy-t2-hq = "~/Repos/gh/josemiguelo/omarchy-t2-hq"
+{{- end }}
 
 [layouts.dev]
 [[layouts.dev.tabs]]

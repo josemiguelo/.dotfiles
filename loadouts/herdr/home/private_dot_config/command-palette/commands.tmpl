@@ -14,5 +14,7 @@
 # `skipIf` runs the command with those arguments: exit 0 skips the prompt, 1
 # asks it. A session launcher asks its name, then a new session's agent.
 New dotfiles change	A loadout session in loadout-hq, named by its topic	bench-session-open	steps	{"prompts":[{"id":"name","ask":"Session name"},{"id":"agent","choose":"Agent","from":["agy","claude","codex"],"skipIf":["--probe","loadout-hq","$name"]}],"args":["loadout-hq","$name",{"flag":"--agent","value":"$agent"}]}
+{{- if (includeTemplate "loadout/machine" . | fromJson).t2Sessions }}
 New T2 change	A T2 Macs on Omarchy session in omarchy-t2-hq, named by its topic	bench-session-open	steps	{"prompts":[{"id":"name","ask":"Session name"},{"id":"agent","choose":"Agent","from":["agy","claude","codex"],"skipIf":["--probe","omarchy-t2-hq","$name"]}],"args":["omarchy-t2-hq","$name",{"flag":"--agent","value":"$agent"}]}
+{{- end }}
 Save session layout	Save this space's open tabs to .bench.toml in its root folder	bench-save-layout	no-args
