@@ -1,4 +1,0 @@
-# Stop `workmux remove` while files only the worktree manages exist in
-# $HOME (they'd be left behind); DOTFILES_CHECK_SKIP=1 overrides.
-pre_remove:
-  - dotfiles-worktree-check

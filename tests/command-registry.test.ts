@@ -1,14 +1,13 @@
 // Tests #command-registry (loadouts/herdr/.loadout/lib/registry.ts) for
 // herdr-commands. It parses the registry, validates steps, expands answers into
 // arguments, and checks whether a prompt is skipped. The registry (commands.tmpl,
-// rendered by the real chezmoi) has to offer the agents #home-session runs.
+// rendered by the real chezmoi) has to open the sessions with bench.
 // Run: loadout bun test tests/command-registry.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expandStepsArgs, parseRegistryFile, probeStep, quote, resolveSkipArgs, validateAnswers, validateStepsSpec, type StepsSpec } from "#command-registry";
-import { AGENTS } from "#home-session";
 import { REPO } from "./command-fixture.ts";
 
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "command-registry-test-")));
@@ -131,7 +130,7 @@ describe("probeStep", () => {
 });
 
 // A launcher's agents are written in the template, apart from the code that runs them.
-test("the dotfiles' registry: both session launchers ask a name, then a new session's agent, one of #home-session's", () => {
+test("the dotfiles' registry: both session launchers ask a name, then a new session's agent, one of bench's", () => {
   const p = Bun.spawnSync(["chezmoi", "execute-template", "--source", WORK], {
     env: { HOME: WORK, PATH: process.env.PATH },
     stdin: readFileSync(join(REPO, "loadouts/herdr/home/private_dot_config/command-palette/commands.tmpl")),
@@ -148,7 +147,7 @@ test("the dotfiles' registry: both session launchers ask a name, then a new sess
       mode: "steps",
       prompts: [
         { id: "name", ask: "Session name" },
-        { id: "agent", choose: "Agent", from: [...AGENTS], skipIf: ["--probe", home, "$name"] },
+        { id: "agent", choose: "Agent", from: ["agy", "claude", "codex"], skipIf: ["--probe", home, "$name"] },
       ],
       args: [home, "$name", { flag: "--agent", value: "$agent" }],
     });

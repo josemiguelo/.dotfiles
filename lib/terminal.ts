@@ -1,6 +1,6 @@
 // A program run on this terminal, as a shell runs a command: the commands in
-// ~/.local/bin that hand the terminal to another program (an editor, workmux,
-// chezmoi) run it through this, and wait for it (run) or, when it's
+// ~/.local/bin that hand the terminal to another program (an editor, chezmoi,
+// docker compose) run it through this, and wait for it (run) or, when it's
 // their last act, become it (exec).
 import { dlopen, FFIType, ptr, read } from "bun:ffi";
 import { constants } from "node:os";

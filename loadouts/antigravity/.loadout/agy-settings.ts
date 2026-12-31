@@ -11,7 +11,7 @@
 // - ~/.config/herdr-app and ~/.config/herdr-core (read_file) for Herdr config.
 // - Homebrew's prefix (read_file), on Linux ~/.local/share/herdr-app (read_file),
 //   and ~/.local/share/loadout/bin (write_file) so sandboxed shells see Homebrew
-//   tools (workmux, jq, yq), herdr-app's symlink target, and loadout's bun wrapper
+//   tools (gum, jq, yq), herdr-app's symlink target, and loadout's bun wrapper
 //   instead of failing with `command not found` or `read-only file system`.
 // - command(hc) and command(herdr-app) so unsandboxed Herdr calls work across
 //   any repo without repeated prompts.

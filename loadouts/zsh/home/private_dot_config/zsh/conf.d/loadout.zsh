@@ -1,7 +1,8 @@
 # This repo, unless .zshenv named a child repo of it (~/.config/loadout/repo).
 export LOADOUT_REPO=${LOADOUT_REPO:-~/Repos/gh/josemiguelo/dotfiles/all_worktrees/master}
-alias sdc='start-dotfiles-change'
-alias stc='start-t2-change'
+# A session of a bench home, named by its topic: sdc <topic> [--agent <agent>].
+sdc() { bench session open --home loadout-hq "$@"; }
+stc() { bench session open --home omarchy-t2-hq "$@"; }
 
 # loadout's commands: ldt is loadout; machine's verbs are one letter
 # (ldts machine status, ldtsy machine sync), the rest the noun's initial and

@@ -1,6 +1,6 @@
 import { profile } from "loadout";
 import { flatpakInstaller } from "#installers/flatpak";
-import { brewCaskInstaller, brewInstaller, brewTap } from "#installers/brew";
+import { brewCaskInstaller, brewInstaller } from "#installers/brew";
 import { omarchyAurInstaller, omarchyInstaller } from "#installers/omarchy";
 import type { Data } from "#data";
 import { keychronLauncherAccess } from "#tool/keychron/keychron";
@@ -51,7 +51,6 @@ import { kitty, omarchyDefaultTerminal, ttfFiracodeNerd } from "#tool/kitty/kitt
 import { mise, miseDefaultPackages, miseTools, miseToolsLater, omarchyDefaultAgent, openssl11 } from "#tool/mise/mise";
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
-import { workmux, workmuxAgentsCleanup, workmuxLink } from "#tool/workmux/workmux";
 import { defaultShell, zsh } from "#tool/zsh/zsh";
 import { flathubRemote, flatpakProgram } from "#tool/flatpak/flatpak";
 import { jetbrainsToolbox, linkJetbrainsLaunchersLinux } from "#tool/jetbrains/jetbrains";
@@ -97,7 +96,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
     herdrCore,
     herdrApp("omarchy-command"),
     brewInstaller(just, vim, scrcpy, awscli, trashCli, yq),
-    brewTap(workmux),
     brewCaskInstaller(googleCloudCli),
   ],
   run: [
@@ -115,8 +113,6 @@ export const omarchyProfile = profile<Data>("omarchy", {
     herdrOmarchyTheme,
     // Free in Herdr's Linux keys, Omarchy's keys.json and Hyprland's binds.
     herdrKeys({ global: { "ctrl-shift-a": "mod.open:attach", "ctrl-shift-m": "mod.open:commands" } }),
-    workmuxLink,
-    workmuxAgentsCleanup,
     benchInstall,
     benchAgentHooks,
     defaultShell,

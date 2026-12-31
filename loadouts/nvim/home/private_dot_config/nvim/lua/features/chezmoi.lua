@@ -1,7 +1,7 @@
 -- LazyVim's chezmoi extra (lazyvim.json) knows one source, the main checkout:
 -- its auto-apply only fires under chezmoi's sourceDir (chezmoi.toml), and its
 -- picker always lists and opens that checkout's files. This layers on feature
--- worktrees (workmux, at ~/Repos/gh/josemiguelo/dotfiles/all_worktrees/<feature>,
+-- worktrees (bench's, at ~/Repos/gh/josemiguelo/dotfiles/all_worktrees/<feature>,
 -- beside master's, the main checkout):
 -- opening a file there says that saving doesn't apply it, and when nvim's cwd
 -- is inside one, <leader>sz and the dashboard's `c` list and open the

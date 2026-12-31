@@ -2,4 +2,4 @@
 # $HOME (they'd be left behind); DOTFILES_CHECK_SKIP=1 overrides.
 [[hooks.pre_remove]]
 name = "dotfiles-worktree-check"
-argv = ["dotfiles-worktree-check"]
+argv = ["dotfiles-worktree-check", "{{worktree}}"]

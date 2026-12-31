@@ -1,0 +1,4 @@
+# The home sessions' launchers, before bench opened them.
+.local/bin/start-dotfiles-change
+.local/bin/start-t2-change
+.local/bin/hq-agent

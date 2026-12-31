@@ -8,13 +8,13 @@
 // brings it up to date first and puts what chezmoi writes (add) back in the
 // tool folders, where plain chezmoi would write into the build and lose it.
 // chezmoi always reads the main checkout, whatever the current directory, so
-// inside a feature worktree of it (workmux, all_worktrees/<feature>) the
+// inside a feature worktree of it (all_worktrees/<feature>) the
 // read-only ones (chzdi, chzapnv) follow the worktree (loadout --repo), and
 // the ones that change things (chzap, chzad, chzup) refuse: a full apply from
 // a worktree leaves its new files in $HOME if the feature is abandoned.
 // chztry runs a program on the worktree's configs, without applying anything
 // to $HOME. loadout, chezmoi and git are the PATH's: these run from the
-// interactive shell (and the hook from workmux, started there).
+// interactive shell (and the hook from bench, started there).
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { run } from "#terminal";

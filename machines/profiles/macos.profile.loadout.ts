@@ -39,7 +39,6 @@ import { javaMacosIntegration, mise, miseDefaultPackages, miseTools, miseToolsLa
 import { masonKotlinLsp, nvimPlugins } from "#tool/nvim/nvim";
 import { ngrok } from "#tool/ngrok/ngrok";
 import { raycast } from "#tool/raycast/raycast";
-import { workmux, workmuxAgentsCleanup, workmuxLink } from "#tool/workmux/workmux";
 import { downloadFonts } from "#tool/fonts/fonts";
 import { everydayCli, herdrCommonSettings, shellScripts } from "./shared.loadout.ts";
 
@@ -74,7 +73,7 @@ export const macos = profile<Data>("macos", {
       wget,
       tryProgram,
     ),
-    brewTap(workmux, terraform),
+    brewTap(terraform),
     brewCaskInstaller(kitty, n1passwordCli, raycast, codex, jordanbairdIce, lunar, meetingbar, obs, superwhisper, herdrApp),
   ],
   run: [
@@ -88,8 +87,6 @@ export const macos = profile<Data>("macos", {
     herdrKeys({ global: { "ctrl-cmd-a": "mod.open:attach", "ctrl-cmd-p": "mod.open:commands" } }),
     herdrOmarchyLayout,
     herdrSettings({ ...herdrCommonSettings, updates: "off" }),
-    workmuxLink,
-    workmuxAgentsCleanup,
     benchInstall,
     benchAgentHooks,
     nvimPlugins,

@@ -17,7 +17,7 @@
 // honoured as git honours it, and everything below applies to it instead.
 //
 // --bare also adds a worktree for the default branch under
-// all_worktrees/<branch> (the layout workmux expects, #bare-repo's
+// all_worktrees/<branch> (bench's worktree_dir, #bare-repo's
 // addWorktree), cd'ing into the worktree rather than the bare root, and sets
 // the fetch refspec (remote.<name>.fetch), which `git clone --bare` leaves
 // unconfigured so that a later `git fetch` silently fetches nothing; with
@@ -95,7 +95,7 @@ async function help() {
     "",
     bold("What it adds to git clone"),
     "  --bare      Also adds a worktree for the default branch under",
-    "              all_worktrees/<branch> (workmux's layout), cds into",
+    "              all_worktrees/<branch> (where bench adds them), cds into",
     "              it, and sets the fetch refspec bare clones lack.",
     "  no --bare   gum asks whether to clone bare; yes means --bare.",
     "  --mirror    Nothing: no question, no worktree, no refspec.",

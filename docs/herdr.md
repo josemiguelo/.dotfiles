@@ -4,10 +4,7 @@ The Herdr desktop app (`herdrdev/herdr-app`, not its TUI: brew's `herdr` formula
 
 ## The multiplexer
 
-Herdr owns spaces and tabs. workmux creates worktrees headless and handles their merges and removal.
-
-- **Herdr terminals**: `$HC_TERMINAL_ID` identifies a Herdr terminal. `herdr-agent-context` and `herdr-agent-status` guard on it, `home-session --swap` records it as the session's target, and the shell publishes its idle flag in a file named by `$HC_TERMINAL_ID`.
-- **`herdr-open`** (`loadouts/herdr/.loadout/bin/herdr-open.ts`): `herdr-open worktree <path> [--config <file>] [--agent <command>] [--select]` creates a space named `<project> <worktree>` and prints its id. It reuses an open space. Each window in the layout gets a tab, and a window with several panes is an error. Herdr's window has to be open to create spaces and tabs. `herdr-open close <path>` closes a worktree's space.
+Herdr owns spaces and tabs. [bench](https://github.com/josemiguelo/bench) opens and closes them for worktrees, folders and home sessions, and makes, merges and removes the worktrees with git (below). `$HC_TERMINAL_ID` identifies a Herdr terminal: `herdr-agent-context` and `herdr-agent-status` guard on it, and bench finds the session a terminal is in by it.
 
 ## What a script drives
 
@@ -55,11 +52,11 @@ The `commands` mod uses `herdr-commands` to read `~/.config/command-palette/comm
 **Steps** use JSON in the fifth field when the fourth field is `steps`. The `#command-registry` module (`loadouts/herdr/.loadout/lib/registry.ts`) checks the object `{"prompts": […], "args": […]}` for `herdr-commands`.
 
 - A prompt is typed (`{"id": "name", "ask": "Session name"}`) or picked (`{"id": "agent", "choose": "Agent", "from": ["agy", "claude", "codex"]}`).
-- `"skipIf": ["--agent-of", "$name"]` runs the command itself with those arguments, no shell: exit 0 skips the prompt, 1 asks it, anything else is shown as an error and the dialog stays on the step before. The command has to be one program's name.
-- `args` is what the command gets, in order: a literal word, `"$name"` (an answer, one quoted word) or `{"flag": "-a", "value": "$agent"}`, left out when that prompt was skipped.
+- `"skipIf": ["--probe", "loadout-hq", "$name"]` runs the command itself with those arguments, no shell: exit 0 skips the prompt, 1 asks it, anything else is shown as an error and the dialog stays on the step before. The command has to be one program's name.
+- `args` is what the command gets, in order: a literal word, `"$name"` (an answer, one quoted word) or `{"flag": "--agent", "value": "$agent"}`, left out when that prompt was skipped.
 - A malformed line is an error naming its file and line.
 
-"New dotfiles change" and "New T2 change" share one such spec (`$hqSteps` in `commands.tmpl`): **Session name**, then **Agent**. A new session's agent is always picked: nothing starts highlighted and enter does nothing until up or down highlights one; a click picks at once. A session there already is skips it and opens with its active agent, which `<launcher> --agent-of <name>` prints (`#home-session`: exit 1 when there's no such session, 2 on an error). esc goes from Agent back to the name as typed, then to the list with its filter and selection. Another launcher built on `startHomeSession` is one more line with `{{ $hqSteps }}`. Run directly, a launcher still defaults to agy.
+"New dotfiles change" and "New T2 change" open a bench session of loadout-hq and omarchy-t2-hq: **Session name**, then **Agent**. They run `bench-session-open <home> <topic> [--agent <agent>]` (`loadouts/bench/.loadout/bin/bench-session-open.ts`), which is `bench session open <topic> --home <home>` on the tab's terminal. A new session's agent is always picked: nothing starts highlighted and enter does nothing until up or down highlights one; a click picks at once. A saved session skips it and opens with its own agent: `bench-session-open --probe <home> <topic>` prints that agent (`saved` when it has none) and exits 0, 1 when there's no such session, 2 on an error. esc goes from Agent back to the name as typed, then to the list with its filter and selection. Another home is one more line with its name in `skipIf` and `args`. In the shell, `sdc <topic>` and `stc <topic>` open the same sessions; without `--agent`, a new one gets the home's `default_agent` (agy).
 
 `herdr-commands list`, `herdr-commands probe --command <name> --steps <json> --step <index> --answers <json>` (whether a prompt is skipped) and `herdr-commands run (--space <id> | --new-space) --folder <dir> --name <name> --command <line> (--args <text> | --answer <text>... | --steps <json> --answers <json>)` hold the logic (the parsing, the quoting, the tab's script); the mod is only the dialog. The tab's script waits for the tab's id before it runs, so a success can close its own tab. Set `COMMAND_PALETTE_COMMANDS` to use another registry. The default respects `XDG_CONFIG_HOME`.
 
@@ -69,34 +66,17 @@ Open the `attach` mod from the palette ("Attach: spaces, worktrees, folders") or
 
 The mod is only the dialog. `herdr-attach list [--cwd <dir>]` makes the entries as JSON and `herdr-attach open (space|session|worktree|dir) <value>` does what picking one means: shows a space, or runs `bench session open`, which shows the entry's space or makes it: a session by its home and topic, a worktree with its repo's `.bench.toml` layout, a folder by its name. `BENCH_BIN` names another bench. Without bench there are no sessions, and only spaces open. Worktree spaces are labelled `<project> <worktree>`, and a folder counts as open when a space is in it, whatever it's called.
 
-## loadout-hq sessions
+## bench
 
-`start-dotfiles-change` (`#home-session`) opens a Herdr space named after the session. Its `agent` tab runs the session's agent (agy, or `-a claude` or `-a codex`) in the loadout-hq session worktree. Run the command again with the same name to show the space. `-p` sends a prompt through `hc send` while the agent runs in that tab. The command refuses a space of the same name in another folder. `--list` shows open sessions and `--drop` refuses to drop them.
+`bench-install` (`loadouts/bench/.loadout/bench-install.ts`) builds bench from its repo and links it into `~/.local/bin`. Its config, `~/.config/bench/config.toml` (`loadouts/bench/home/`), names Herdr as the multiplexer, `all_worktrees` as each repo's worktree folder, `rebase` as the merge strategy, agy as the default agent, the trusted repos and the two homes. A repo's `.bench.toml` has its layout and hooks. Its docs are in the repo; `bench <group> <command> --help` has the flags, and every command that changes something takes `--plan`.
 
-`herdr-open tab --space <label> --name <tab> --folder <dir> [--command <command>] [--select]` adds a tab to a space: the user's window on a feature worktree (`docs/worktrees.md` in loadout-hq). Its terminal gets the label `herdr-open.worktree=<dir>`, which is how the `omarchy` layout's switcher knows it: a tab opened by hand has none and isn't in it. It refuses a taken name. Finishing a session closes the space with `herdr-open close --label <session>`.
-
-## Opening a worktree
-
-The shell's `workmux()` sends `add` and `open` to `workmux-run`, which shows the worktree as a space through `herdr-open worktree`.
-
-- `workmux add <branch> …` runs `workmux add --headless --json` for the worktree, file operations and hooks. Herdr creates and shows the space. `-a/--agent <command>` sets the command that replaces `<agent>` in the layout. `-b/--background` opens the space without selecting it. Pass `--headless` to create just the worktree.
-- `workmux open <name> [--config <file>] [-b]` gets the folder from `workmux path <name>` and shows its space, creating it if needed. Extra flags and a second name are errors.
-- The default layout is `~/.config/herdr-open/layout.yaml` (`$XDG_CONFIG_HOME/herdr-open/layout.yaml` when set). A worktree's `.workmux.yaml` supplies its layout when present, and `--config <file>` selects a layout explicitly. A layout's `<agent>` uses `--agent`, the selected layout's `agent`, or the default layout's `agent`, in that order. A layout that needs an agent and finds none is an error.
-
-## Removing a worktree
-
-The shell's `workmux()` sends `remove`, `rm` and `merge` to `workmux-run`. It lists the project's worktrees before running workmux and closes each removed worktree's space with `herdr-open close --label "<project> <worktree>" --if-open`. The label identifies the space after its folder is gone. A worktree kept by `merge_keep` keeps its space. `--if-open` lets the command succeed when the space or Herdr's window is already closed. Calling workmux directly only changes the worktrees.
+- **A worktree**: `bench wt add <name>`, then `bench session open <name>` shows it as a space named `<repo> <name>`, with a tab per tab of its repo's layout (a shell without one; `--layout dev` adds an agent). A space that's open is shown, not rebuilt. `bench session open --cwd <dir>` does it for a folder.
+- **Merging and removing**: `bench wt merge <name>` lands the branch and keeps the worktree; `bench session close <name>` closes its space, and `bench wt remove <name> --delete-branch` removes it. `bench wt` never touches Herdr, so close the space first.
+- **A home session**: one topic in loadout-hq or omarchy-t2-hq, saved until it's finished or dropped. Its space is `<home>/<topic>`, and its agent starts in the home's main checkout, which it only reads. `bench session add-repo <member>` gives it a worktree. Their `docs/worktrees.md` has the workflow.
+- **A tab**: `bench session open-tab --space <space> --name <tab> --cwd <dir> [--ensure] [-- <command>…]` adds one without showing it (`--select` does): the user's window on a feature worktree. A taken name is an error, or with `--ensure` that tab is used.
+- **Another agent**: `bench agent swap <agy|claude|codex>` in a session's space, or Antigravity (HQ), Claude (HQ) and Codex (HQ) in the `+` menu (`programs.json`), which run it. The agent resumes its own conversation; `--fresh` starts a new one and `--no-handoff` skips the handoff prompt.
+- **Resuming**: `bench-agent-hooks` (`loadouts/bench/.loadout/bench-agent-hooks.ts`) adds a global `SessionStart` hook to Antigravity, Claude Code and Codex that reports the conversation's id with `bench agent record-run`. It does nothing in an agent bench didn't launch in a home session.
 
 ## Tests
 
-`tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`), `tests/herdr-agent-status.test.ts` (on a pty of its own) and `tests/herdr-agent-context.test.ts` (`herdr-agent-context` across all four harnesses, Herdr gating and Claude chunking): `loadout bun test tests/herdr-open.test.ts tests/herdr-agent-status.test.ts tests/herdr-agent-context.test.ts`; `tests/command-registry.test.ts` (`#command-registry`: the registry, `steps` and their errors, and that `commands.tmpl` offers the agents `#home-session` runs) `tests/bench-session-open.test.ts` (what they run) and `tests/herdr-commands.test.ts` (`list`, `probe`, `run` and the tab's script); `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh`, `tests/test-herdr-agent-hooks.sh`, `tests/test-herdr-omarchy-layout.sh` and `tests/test-herdr-omarchy-theme.sh` cover the scripts of those names.
-
-Herdr's `programs.json` adds Antigravity (HQ), Claude (HQ) and Codex (HQ)
-to the `+` menu: `bench agent swap <agent>`, in the space of a bench session.
-The palette's New dotfiles change and New T2 change run `bench-session-open
-<home> <topic> [--agent <agent>]` (`loadouts/bench/.loadout/bin/`), which opens
-the home's bench session; its `--probe` skips the agent prompt when the session
-exists. In a registered HQ worktree, `hq-agent <agy|claude|codex>` starts that
-agent with the session's permissions. `start-dotfiles-change --swap
-<agent>` does the same; `--fresh` starts a new conversation and `--no-handoff`
-skips the private handoff prompt.
+`tests/herdr-agent-status.test.ts` (on a pty of its own) and `tests/herdr-agent-context.test.ts` (`herdr-agent-context` across all four harnesses, Herdr gating and Claude chunking): `loadout bun test tests/herdr-agent-status.test.ts tests/herdr-agent-context.test.ts`; `tests/herdr-attach.test.ts` (the picker's entries, and what opening one runs, with a fake bench); `tests/command-registry.test.ts` (`#command-registry`: the registry, `steps` and their errors, and that `commands.tmpl` opens the sessions with bench), `tests/bench-session-open.test.ts` (what they run) and `tests/herdr-commands.test.ts` (`list`, `probe`, `run` and the tab's script); `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh`, `tests/test-herdr-agent-hooks.sh`, `tests/test-herdr-omarchy-layout.sh`, `tests/test-herdr-omarchy-theme.sh`, `tests/test-bench-install.sh` and `tests/test-bench-agent-hooks.sh` cover the scripts of those names.

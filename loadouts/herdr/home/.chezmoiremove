@@ -1,4 +1,7 @@
 .local/bin/command-palette
+.local/bin/herdr-open
+.config/herdr-open/layout.yaml
+.config/herdr-open
 .local/bin/kitty-tmux-attach
 .local/bin/mux-which
 .local/bin/tmux-attach

@@ -1,4 +1,0 @@
-.local/bin/workmux-dashboard
-.config/workmux/.claude
-.copilot/hooks/workmux-status.json
-.pi/agent/extensions/workmux-status.ts

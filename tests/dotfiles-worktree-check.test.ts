@@ -8,10 +8,10 @@
 // the real chezmoi as --source <checkout>.
 // Run: loadout bun test tests/dotfiles-worktree-check.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { command } from "./command-fixture.ts";
+import { command, REPO } from "./command-fixture.ts";
 
 // Real paths (macOS's /tmp and /var are symlinks into /private), so $HOME
 // matches what chezmoi and the script (realpath) use.
@@ -21,7 +21,7 @@ const SRC = `${WORK}/src`;
 const WT = `${WORK}/wt`;
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 
-const { BUN_BE_BUN: _, LOADOUT_BUN: __, WM_WORKTREE_PATH: ___, WM_PROJECT_ROOT: ____, ...outer } = process.env;
+const { BUN_BE_BUN: _, LOADOUT_BUN: __, ...outer } = process.env;
 const ENV = {
   ...outer,
   HOME: H,
@@ -77,7 +77,7 @@ describe("dotfiles-worktree-check", () => {
     writeFileSync(`${WT}/dot_unapplied`, "never\n");
     sh(["chezmoi", "--source", WT, "apply", `${H}/.new`]);
     const r = check([WT, SRC]);
-    expect(r.code).toBe(1); // which stops workmux remove
+    expect(r.code).toBe(1); // which stops bench wt remove
     expect(r.out).toContain(`${H}/.new`); // lists the applied file
     expect(r.out).not.toContain(`${H}/.unapplied`); // skips a target that doesn't exist on disk
     expect(r.out).not.toContain(`${H}/.a`); // skips a target the main source manages too
@@ -117,11 +117,17 @@ describe("dotfiles-worktree-check", () => {
     expect(check([], { cwd: WT }).out).toContain(`differ from ${SRC}`);
   });
 
-  test("as workmux's hook, in the bare-clone layout: WM_PROJECT_ROOT is the bare repo, never read", () => {
-    g("init", "-q", "--bare", `${WORK}/bare.git`);
-    const r = check([], { cwd: WT, env: { WM_WORKTREE_PATH: WT, WM_PROJECT_ROOT: `${WORK}/bare.git` } });
-    expect(r.out).toContain(`differ from ${SRC}`);
-    expect(r.out).not.toContain("bare.git");
+  test("as bench's hook (.bench.toml): the worktree it names, whatever the folder it runs in", () => {
+    const { hooks } = Bun.TOML.parse(readFileSync(`${REPO}/.bench.toml`, "utf8")) as { hooks: { pre_remove: { argv: string[] }[] } };
+    const [name, ...args] = hooks.pre_remove[0]!.argv.map((word) => word.replace("{{worktree}}", WT));
+    expect(name).toBe("dotfiles-worktree-check");
+    expect(args).toEqual([WT]);
+    for (const cwd of [WT, WORK]) {
+      const r = check(args, { cwd });
+      expect(r.code).toBe(1);
+      expect(r.out).toContain(`${H}/.new`);
+      expect(r.out).toContain("DOTFILES_CHECK_SKIP=1 bench wt remove keeps them");
+    }
   });
 
   test("no arguments, with chezmoi's source in a .chezmoiroot folder (as the dotfiles' .chezmoi-home)", () => {

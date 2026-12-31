@@ -98,7 +98,7 @@ describe("herdr-attach list", () => {
       { kind: "space", label: "web", detail: "/x/web", value: "sp2", current: true },
     ]);
   });
-  test("then the repo's worktrees with no space (git's order), labelled like workmux's session; the bare repo is left out", () => {
+  test("then the repo's worktrees with no space (git's order), labelled as bench names their spaces; the bare repo is left out", () => {
     spaces({ id: "sp1", name: "proj feat", folder: WT("feat") });
     expect(summary()).toEqual(["space:proj feat", "worktree:proj main", "worktree:proj wip"]);
     expect(listed().find((e) => e.label === "proj wip")).toMatchObject({ detail: WT("wip"), value: WT("wip") });

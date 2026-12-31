@@ -1,0 +1,9 @@
+# What workmux left, retired when bench replaced it.
+.local/bin/workmux
+.local/bin/workmux-run
+.local/bin/workmux-dashboard
+.config/workmux/config.yaml
+.config/workmux/.claude
+.config/workmux
+.copilot/hooks/workmux-status.json
+.pi/agent/extensions/workmux-status.ts

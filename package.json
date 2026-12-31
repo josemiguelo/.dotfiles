@@ -31,8 +31,7 @@
     "#onepassword": "./loadouts/1password/.loadout/lib/onepassword.ts",
     "#llama-cpp": "./loadouts/llama-cpp/.loadout/lib/llama-cpp.ts",
     "#brave": "./loadouts/brave/.loadout/lib/brave.ts",
-    "#obsidian": "./loadouts/obsidian/.loadout/lib/obsidian.ts",
-    "#home-session": "./loadouts/claude/.loadout/lib/home-session.ts"
+    "#obsidian": "./loadouts/obsidian/.loadout/lib/obsidian.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

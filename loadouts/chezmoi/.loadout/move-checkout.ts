@@ -39,7 +39,7 @@ const others = lines(await $`git -C ${OLD} worktree list --porcelain`.text())
   .map((l) => l.slice("worktree ".length))
   .filter((p) => p !== OLD);
 if (others.length > 0) {
-  fail(`${OLD} has feature worktrees: finish or remove them first (workmux merge / workmux remove):\n  ${others.join("\n  ")}`);
+  fail(`${OLD} has feature worktrees: merge them or remove them (git worktree remove) first:\n  ${others.join("\n  ")}`);
 }
 
 // Commits origin lacks would be lost; the new clone has what origin has.

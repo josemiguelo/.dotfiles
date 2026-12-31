@@ -223,10 +223,10 @@ describe("herdr-commands run", () => {
   });
   test("--new-space opens a space for the command when none is open", () => {
     writeFileSync(`${WORK}/ls.json`, JSON.stringify({ spaces: [] }));
-    expect(run("run", "--new-space", "--folder", "/w/home", "--name", "New dotfiles change", "--command", "start-dotfiles-change", "--answer", "my-fix")).toBe(0);
+    expect(run("run", "--new-space", "--folder", "/w/home", "--name", "New dotfiles change", "--command", "bench-session-open", "--answer", "loadout-hq", "--answer", "my-fix")).toBe(0);
     expect(script("space.new")).toContain("[do] [space.new] [--name] [New dotfiles change] [--folder] [/w/home] [--tab] [New dotfiles change] [--argv]");
     expect(script("space.new")).toContain("[--focus] [true]");
-    expect(body("space.new")).toContain("\nstart-dotfiles-change my-fix\ncode=$?");
+    expect(body("space.new")).toContain("\nbench-session-open loadout-hq my-fix\ncode=$?");
     expect(log()).not.toContain("[tab.new]");
   });
   test("a space that's gone: an error, no id file left behind", () => {

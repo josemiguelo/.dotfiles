@@ -3,10 +3,9 @@
 // Claude writes to the same file (the theme, the model, Herdr hooks), so
 // chezmoi doesn't own it: every other key is left as it is.
 //
-// cleanupPeriodDays: how long Claude keeps a conversation's transcript. The
-// loadout sessions that run claude (start-dotfiles-change -a claude) are found
-// again by name (its --name and --resume), so their history is kept
-// for 180 days, not the default 30.
+// cleanupPeriodDays: how long Claude keeps a conversation's transcript. A
+// bench session goes back to its conversation by id, which fails once the
+// transcript is gone, so history is kept for 180 days, not the default 30.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 

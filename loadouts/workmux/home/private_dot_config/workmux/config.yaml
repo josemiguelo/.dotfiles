@@ -1,7 +1,0 @@
-# workmux only makes, merges and removes worktrees here (always --headless).
-# What a worktree's space shows is Herdr's: ~/.config/herdr-open/layout.yaml.
-worktree_dir: all_worktrees   # beside the default branch's: repos are bare clones
-merge_strategy: rebase
-merge_keep: true              # merge keeps the worktree; --cleanup removes it
-worktree_naming: full
-nerdfont: true                # unset, workmux asks about it on a terminal

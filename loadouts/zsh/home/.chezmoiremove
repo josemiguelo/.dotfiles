@@ -13,4 +13,6 @@
 .config/zsh/plugins/gum/gum.plugin.zsh
 .config/zsh/plugins/gum
 .config/zsh/plugins/tmux
+.config/zsh/plugins/workmux/workmux.plugin.zsh
+.config/zsh/plugins/workmux
 .config/zsh/completions/_tmuxinator

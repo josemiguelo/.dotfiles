@@ -2,17 +2,17 @@
 // machine: targets its configs manage but the main checkout's don't ($HOME's
 // and the / ones alike), that exist on disk. Once the worktree is gone
 // nothing manages them, and `chezmoi verify` from the main checkout never
-// mentions them. Exits 1 when there are any, so as workmux's pre_remove hook
-// (.workmux.yaml) it stops `workmux remove` until they're dealt with;
+// mentions them. Exits 1 when there are any, so as bench's pre_remove hook
+// (.bench.toml) it stops `bench wt remove` until they're dealt with;
 // DOTFILES_CHECK_SKIP=1 lets it through. It also says when managed targets
 // differ from the main checkout's state (an abandoned feature's edits), which
 // `loadout config apply` from the main checkout restores. It asks chezmoi
 // through `loadout --repo <checkout> chezmoi`, which brings each checkout's
 // build (.chezmoi-home/, .chezmoi-root/) up to date first. Deletes nothing.
-// Usage: dotfiles-worktree-check [worktree] [main-checkout]; the hook gets the
-// worktree from WM_WORKTREE_PATH. The main checkout is chezmoi's source (its
-// top, #chz), never WM_PROJECT_ROOT: in the bare-clone layout that's the bare
-// repo, which has no checkout (2026-12-09: every cleanup failed on it).
+// Usage: dotfiles-worktree-check [worktree] [main-checkout]; the hook passes
+// the worktree; without one it's the current checkout. The main checkout is
+// chezmoi's source (its top, #chz), never the repo's root: in the bare-clone
+// layout that has no checkout (2026-12-09: every cleanup failed on it).
 import { lstatSync, realpathSync } from "node:fs";
 import { mainCheckout } from "#chz";
 
@@ -54,7 +54,7 @@ const real = (path: string) => {
 };
 
 function main([wtArg, mainArg]: string[]) {
-  const wt = real(wtArg || process.env.WM_WORKTREE_PATH || toplevel());
+  const wt = real(wtArg || toplevel());
   const main = real(mainArg || mainCheckout() || fail("can't find chezmoi's source checkout; give it"));
   if (wt === main) fail(`${wt} is the main source; give a feature worktree`, 2);
 
@@ -67,7 +67,7 @@ function main([wtArg, mainArg]: string[]) {
     console.log(`Only ${wt} manages these, and they exist; they'd be left on this machine:`);
     for (const p of left) console.log(`  ${p}`);
     console.log("Delete the ones you don't want, then remove the worktree again");
-    console.log("(DOTFILES_CHECK_SKIP=1 workmux remove keeps them).");
+    console.log("(DOTFILES_CHECK_SKIP=1 bench wt remove keeps them).");
     rc = 1;
   }
 

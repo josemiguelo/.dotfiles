@@ -33,7 +33,7 @@ const out = (argv: string[]) => {
 };
 const onPath = (cmd: string) => Bun.which(cmd, { PATH: process.env.PATH }) !== null;
 
-/** The worktrees of the repo `dir` is in (git's list; `workmux list` is slow): { path, handle, project }, the bare repo and detached ones left out. */
+/** The worktrees of the repo `dir` is in (git's list): { path, handle, project }, the bare repo and detached ones left out. */
 export function worktreesOf(dir: string): { path: string; handle: string; project: string }[] {
   const list = out(["git", "-C", dir, "worktree", "list", "--porcelain"]);
   const first = list.split("\n").find((line) => line.startsWith("worktree "));
