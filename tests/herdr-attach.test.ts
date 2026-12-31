@@ -1,7 +1,8 @@
 // Tests herdr-attach (loadouts/herdr/.loadout/bin/herdr-attach.ts), what the
-// attach mod lists and does: spaces, the repo's worktrees with no space, zoxide's
-// directories. git is the real one, over a throwaway bare repo with worktrees;
-// `herdr-app` and `zoxide` are fakes in a throwaway $HOME.
+// attach mod lists and does: spaces, bench's sessions, the repo's worktrees with
+// no space, zoxide's directories. git is the real one, over a throwaway bare repo
+// and a normal clone, both with worktrees; `herdr-app`, `zoxide` and bench
+// (BENCH_BIN) are fakes.
 // Run: loadout bun test tests/herdr-attach.test.ts
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -12,6 +13,10 @@ import { command } from "./command-fixture.ts";
 const WORK = realpathSync(mkdtempSync(join(tmpdir(), "herdr-attach-")));
 const H = `${WORK}/home`;
 const LOG = `${WORK}/log`;
+const BENCH = `${WORK}/fake-bench`;
+const BENCH_LOG = `${WORK}/bench-log`;
+/** Where the tests run herdr-attach. */
+const HERE = process.cwd();
 const BARE = `${WORK}/proj`;
 const WT = (name: string) => `${BARE}/all_worktrees/${name}`;
 
@@ -20,6 +25,7 @@ const git = (...args: string[]) => {
     throw new Error(`git ${args.join(" ")} failed`);
 };
 const cat = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : "");
+const benchLog = () => cat(BENCH_LOG).replace(/\n+$/, "");
 const log = () => cat(LOG).replace(/\n+$/, "");
 
 beforeAll(() => {
@@ -37,24 +43,36 @@ esac
 `,
   );
   writeFileSync(`${H}/.local/bin/zoxide`, `#!/bin/sh\ncat "${WORK}/zoxide" 2>/dev/null\n`);
-  for (const f of ["herdr-app", "zoxide"]) chmodSync(`${H}/.local/bin/${f}`, 0o755);
+  writeFileSync(
+    BENCH,
+    `#!/usr/bin/env bash
+if [[ "$1 $2" == "session list" ]]; then cat "${WORK}/sessions.json" 2>/dev/null
+else printf '%s:' "$PWD" >> "${BENCH_LOG}"; printf ' [%s]' "$@" >> "${BENCH_LOG}"; echo >> "${BENCH_LOG}"; fi
+if [[ -e "${WORK}/bench-fails" ]]; then echo 'error: a conflict' >&2; exit 1; fi
+`,
+  );
+  for (const f of [`${H}/.local/bin/herdr-app`, `${H}/.local/bin/zoxide`, BENCH]) chmodSync(f, 0o755);
   git("init", "--bare", "-q", BARE);
   git("init", "-q", "-b", "main", `${WORK}/seed`);
   git("-C", `${WORK}/seed`, "commit", "-q", "--allow-empty", "-m", "seed");
   git("-C", `${WORK}/seed`, "push", "-q", BARE, "HEAD:main");
+  git("-C", `${WORK}/seed`, "worktree", "add", "-q", "-b", "linked", `${WORK}/linked`);
   for (const name of ["main", "feat", "wip"]) git("-C", BARE, "worktree", "add", "-q", ...(name === "main" ? [] : ["-b", name]), WT(name), "main");
 });
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
 beforeEach(() => {
-  for (const f of ["log", "ls.json", "no-window", "zoxide"]) rmSync(`${WORK}/${f}`, { force: true });
+  for (const f of ["bench-log", "bench-fails", "sessions.json", "ls.json", "no-window", "zoxide"]) rmSync(`${WORK}/${f}`, { force: true });
   writeFileSync(LOG, "");
+  bench = BENCH;
 });
 
 let out = "";
 let err = "";
+/** The bench herdr-attach runs. */
+let bench = BENCH;
 function run(...args: string[]) {
   const p = Bun.spawnSync(command("herdr", "herdr-attach", ...args), {
-    env: { HOME: H, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
+    env: { HOME: H, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin", BENCH_BIN: bench },
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -105,6 +123,26 @@ describe("herdr-attach list", () => {
     writeFileSync(`${WORK}/zoxide`, " 5.0 /z/code\n");
     expect(summary("/nowhere")).toEqual(["space:code"]);
   });
+  test("bench's saved sessions with no open space come after the spaces", () => {
+    spaces({ id: "sp1", name: "hq/open", folder: "/x/hq" });
+    const session = (id: string, space_id?: string) => ({ id, home_repo: { reading_cwd: "/x/hq" }, space: space_id ? { space_id } : null });
+    const all = { sessions: [session("hq/open", "sp1"), session("hq/closed", "sp9"), session("hq/never")] };
+    writeFileSync(`${WORK}/sessions.json`, JSON.stringify({ ok: true, data: all }));
+    expect(summary()).toEqual(["space:hq/open", "session:hq/closed", "session:hq/never", "worktree:proj feat", "worktree:proj main", "worktree:proj wip"]);
+    expect(listed()[1]).toEqual({ kind: "session", label: "hq/closed", detail: "/x/hq", value: "hq/closed", current: false });
+    // One it can't read: exit 1, the rest listed.
+    writeFileSync(`${WORK}/bench-fails`, "");
+    expect(summary("/nowhere")).toEqual(["space:hq/open", "session:hq/closed", "session:hq/never"]);
+  });
+  test("no bench, or one that fails or prints no JSON: no sessions, the rest listed", () => {
+    spaces({ id: "sp1", name: "api" });
+    for (const printed of ["", "oops", '{"ok":false,"error":{"code":"STATE_ERROR"}}']) {
+      writeFileSync(`${WORK}/sessions.json`, printed);
+      expect(summary("/nowhere")).toEqual(["space:api"]);
+    }
+    bench = "no-such-bench";
+    expect(summary("/nowhere")).toEqual(["space:api"]);
+  });
   test("no Herdr window: an error", () => {
     writeFileSync(`${WORK}/no-window`, "");
     expect(run("list")).toBe(1);
@@ -129,27 +167,43 @@ describe("herdr-attach open", () => {
     expect(err).toContain("no Herdr space sp9");
     expect(log()).not.toContain("space.select");
   });
-  test("worktree: its space made, as herdr-open makes it, and shown", () => {
+  test("session: bench opens it, by its home and topic", () => {
+    expect(run("open", "session", "hq/search")).toBe(0);
+    expect(benchLog()).toBe(`${HERE}: [session] [open] [search] [--home] [hq]`);
+    for (const bad of ["hq", "/x", "hq/", "a/b/c"]) {
+      expect(run("open", "session", bad)).toBe(1);
+      expect(err).toContain("isn't a session");
+    }
+  });
+  test("worktree: bench opens it from inside; only a normal clone's main worktree is named", () => {
     expect(run("open", "worktree", WT("wip"))).toBe(0);
-    expect(log()).toContain(`[space.new] [--name] [proj wip] [--folder] [${WT("wip")}] [--tab] [shell]`);
-    expect(log()).toContain("[space.select] [--id] [sp-new]");
+    expect(run("open", "worktree", `${WT("main")}/`)).toBe(0);
+    expect(run("open", "worktree", `${WORK}/seed`)).toBe(0);
+    expect(run("open", "worktree", `${WORK}/linked`)).toBe(0);
+    expect(benchLog().split("\n")).toEqual([
+      `${WT("wip")}: [session] [open]`,
+      `${WT("main")}: [session] [open]`,
+      `${WORK}/seed: [session] [open] [seed]`,
+      `${WORK}/linked: [session] [open]`,
+    ]);
+    expect(log()).toBe("");
   });
-  test("worktree with a space already: shown, not rebuilt", () => {
-    spaces({ id: "sp1", name: "proj wip", folder: WT("wip") });
-    expect(run("open", "worktree", WT("wip"))).toBe(0);
-    expect(log()).not.toContain("space.new");
-    expect(log()).toContain("[space.select] [--id] [sp1]");
+  test("a worktree that's gone: an error, bench not run", () => {
+    expect(run("open", "worktree", `${WORK}/gone`)).toBe(1);
+    expect(err).toContain("doesn't exist");
+    expect(benchLog()).toBe("");
   });
-  test("dir: a space named for it, a shell in it, shown", () => {
-    expect(run("open", "dir", "/z/code/")).toBe(0);
-    expect(log()).toContain("[space.new] [--name] [code] [--folder] [/z/code] [--tab] [shell]");
-    expect(log()).toContain("[space.select] [--id] [sp-new]");
+  test("dir: bench opens it", () => {
+    expect(run("open", "dir", "/z/my code")).toBe(0);
+    expect(benchLog()).toBe(`${HERE}: [session] [open] [--cwd] [/z/my code]`);
   });
-  test("dir whose space exists: shown, no second one", () => {
-    spaces({ id: "sp1", name: "code", folder: "/z/code" });
-    expect(run("open", "dir", "/z/code")).toBe(0);
-    expect(log()).not.toContain("space.new");
-    expect(log()).toContain("[space.select] [--id] [sp1]");
+  test("bench's error is passed on; without bench it says so", () => {
+    writeFileSync(`${WORK}/bench-fails`, "");
+    expect(run("open", "dir", "/z/code")).toBe(1);
+    expect(err).toBe("herdr-attach: error: a conflict\n");
+    bench = "no-such-bench";
+    expect(run("open", "dir", "/z/code")).toBe(1);
+    expect(err).toContain("no-such-bench isn't on PATH");
   });
   test("an unknown kind, or a missing value, is the usage", () => {
     expect(run("open", "tab", "x")).toBe(1);

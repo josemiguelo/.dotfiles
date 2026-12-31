@@ -65,9 +65,9 @@ The `commands` mod uses `herdr-commands` to read `~/.config/command-palette/comm
 
 ## The attach picker
 
-Open the `attach` mod from the palette ("Attach: spaces, worktrees, folders") or press `ctrl-cmd-a` on macOS or `ctrl-shift-a` on Omarchy (the profiles' `herdrKeys`). One filtered list in three sections: the open spaces (the shown one marked), the worktrees of the focused terminal's repo that have no space, and zoxide's folders (score 2 or more) that no space or worktree already is. Type to filter (every word must match the name or path), up/down to move, `ctrl-j`/`ctrl-k` to jump a section, enter to open, esc to close.
+Open the `attach` mod from the palette ("Attach: spaces, worktrees, folders") or press `ctrl-cmd-a` on macOS or `ctrl-shift-a` on Omarchy (the profiles' `herdrKeys`). One filtered list in four sections: the open spaces (the shown one marked), bench's saved sessions whose space isn't open, the worktrees of the focused terminal's repo that have no space, and zoxide's folders (score 2 or more) that no space or worktree already is. Type to filter (every word must match the name or path), up/down to move, `ctrl-j`/`ctrl-k` to jump a section, enter to open, esc to close.
 
-The mod is only the dialog. `herdr-attach list [--cwd <dir>]` makes the entries as JSON and `herdr-attach open (space|worktree|dir) <value>` does what picking one means: shows a space; makes a worktree's space as `herdr-open worktree` does and shows it; shows the space named after a folder, or makes one with a shell in it. Worktree spaces are labelled `<project> <worktree>`, and a folder counts as open when a space is in it, whatever it's called.
+The mod is only the dialog. `herdr-attach list [--cwd <dir>]` makes the entries as JSON and `herdr-attach open (space|session|worktree|dir) <value>` does what picking one means: shows a space, or runs `bench session open`, which shows the entry's space or makes it: a session by its home and topic, a worktree with its repo's `.bench.toml` layout, a folder by its name. `BENCH_BIN` names another bench. Without bench there are no sessions, and only spaces open. Worktree spaces are labelled `<project> <worktree>`, and a folder counts as open when a space is in it, whatever it's called.
 
 ## loadout-hq sessions
 
@@ -89,10 +89,14 @@ The shell's `workmux()` sends `remove`, `rm` and `merge` to `workmux-run`. It li
 
 ## Tests
 
-`tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`), `tests/herdr-agent-status.test.ts` (on a pty of its own) and `tests/herdr-agent-context.test.ts` (`herdr-agent-context` across all four harnesses, Herdr gating and Claude chunking): `loadout bun test tests/herdr-open.test.ts tests/herdr-agent-status.test.ts tests/herdr-agent-context.test.ts`; `tests/command-registry.test.ts` (`#command-registry`: the registry, `steps` and their errors, and that `commands.tmpl` offers the agents `#home-session` runs) and `tests/herdr-commands.test.ts` (`list`, `probe`, `run` and the tab's script); `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh`, `tests/test-herdr-agent-hooks.sh`, `tests/test-herdr-omarchy-layout.sh` and `tests/test-herdr-omarchy-theme.sh` cover the scripts of those names.
+`tests/herdr-open.test.ts` (`herdr-open` and `#herdr`'s `tabsFor`, with a fake `herdr-app`), `tests/herdr-agent-status.test.ts` (on a pty of its own) and `tests/herdr-agent-context.test.ts` (`herdr-agent-context` across all four harnesses, Herdr gating and Claude chunking): `loadout bun test tests/herdr-open.test.ts tests/herdr-agent-status.test.ts tests/herdr-agent-context.test.ts`; `tests/command-registry.test.ts` (`#command-registry`: the registry, `steps` and their errors, and that `commands.tmpl` offers the agents `#home-session` runs) `tests/bench-session-open.test.ts` (what they run) and `tests/herdr-commands.test.ts` (`list`, `probe`, `run` and the tab's script); `tests/test-herdr-settings.sh`, `tests/test-herdr-keys.sh`, `tests/test-herdr-core-skill.sh`, `tests/test-herdr-agent-hooks.sh`, `tests/test-herdr-omarchy-layout.sh` and `tests/test-herdr-omarchy-theme.sh` cover the scripts of those names.
 
 Herdr's `programs.json` adds Antigravity (HQ), Claude (HQ) and Codex (HQ)
-to the `+` menu. In a registered HQ worktree, `hq-agent <agy|claude|codex>`
-starts that agent with the session's permissions. `start-dotfiles-change --swap
+to the `+` menu: `bench agent swap <agent>`, in the space of a bench session.
+The palette's New dotfiles change and New T2 change run `bench-session-open
+<home> <topic> [--agent <agent>]` (`loadouts/bench/.loadout/bin/`), which opens
+the home's bench session; its `--probe` skips the agent prompt when the session
+exists. In a registered HQ worktree, `hq-agent <agy|claude|codex>` starts that
+agent with the session's permissions. `start-dotfiles-change --swap
 <agent>` does the same; `--fresh` starts a new conversation and `--no-handoff`
 skips the private handoff prompt.

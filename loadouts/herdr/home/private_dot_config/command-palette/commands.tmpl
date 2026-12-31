@@ -13,6 +13,5 @@
 # command gets (`$id` is an answer, a flag goes with its answer or not at all).
 # `skipIf` runs the command with those arguments: exit 0 skips the prompt, 1
 # asks it. A session launcher asks its name, then a new session's agent.
-{{- $hqSteps := `{"prompts":[{"id":"name","ask":"Session name"},{"id":"agent","choose":"Agent","from":["agy","claude","codex"],"skipIf":["--agent-of","$name"]}],"args":[{"flag":"-a","value":"$agent"},"--","$name"]}` }}
-New dotfiles change	A loadout session in loadout-hq, named by its topic	start-dotfiles-change	steps	{{ $hqSteps }}
-New T2 change	A T2 Macs on Omarchy session in omarchy-t2-hq, named by its topic	start-t2-change	steps	{{ $hqSteps }}
+New dotfiles change	A loadout session in loadout-hq, named by its topic	bench-session-open	steps	{"prompts":[{"id":"name","ask":"Session name"},{"id":"agent","choose":"Agent","from":["agy","claude","codex"],"skipIf":["--probe","loadout-hq","$name"]}],"args":["loadout-hq","$name",{"flag":"--agent","value":"$agent"}]}
+New T2 change	A T2 Macs on Omarchy session in omarchy-t2-hq, named by its topic	bench-session-open	steps	{"prompts":[{"id":"name","ask":"Session name"},{"id":"agent","choose":"Agent","from":["agy","claude","codex"],"skipIf":["--probe","omarchy-t2-hq","$name"]}],"args":["omarchy-t2-hq","$name",{"flag":"--agent","value":"$agent"}]}

@@ -1,5 +1,5 @@
-// The attach picker lists open spaces, worktrees without a space in the focused terminal's repo,
-// and zoxide's folders in one filtered list. `herdr-attach list` makes the
+// The attach picker lists open spaces, bench's saved sessions that aren't open, worktrees without a
+// space in the focused terminal's repo, and zoxide's folders in one filtered list. `herdr-attach list` makes the
 // entries and `herdr-attach open` does what picking one means (the logic and its tests live there);
 // this is only the dialog. Type to filter (every word must match), up/down to move, ctrl-j/ctrl-k to
 // jump a section, enter to open, esc to close. `mod.open:attach` again closes it.
@@ -9,6 +9,7 @@ import { closeOverlay, exec, focused, home, notify, props, shared, theme } from 
 
 const SECTIONS = [
   ["space", "Spaces"],
+  ["session", "Sessions"],
   ["worktree", "Worktrees"],
   ["dir", "Folders"],
 ];
@@ -24,7 +25,7 @@ export default class Attach extends View {
     this.error = "";
     this.text = "";
     this.at = 0;
-    this.input = InputState.new({ value: "", placeholder: "filter spaces, worktrees and folders" });
+    this.input = InputState.new({ value: "", placeholder: "filter spaces, sessions, worktrees and folders" });
     this.input.on("change", (_e, cx) => {
       this.text = this.input.value();
       this.at = 0;

@@ -140,17 +140,19 @@ test("the dotfiles' registry: both session launchers ask a name, then a new sess
   });
   expect(p.stderr.toString()).toBe("");
   const entries = parseRegistryFile(p.stdout.toString(), "commands");
-  for (const [name, command] of [["New dotfiles change", "start-dotfiles-change"], ["New T2 change", "start-t2-change"]]) {
+  for (const [name, home] of [["New dotfiles change", "loadout-hq"], ["New T2 change", "omarchy-t2-hq"]] as const) {
     const { description: _, ...entry } = entries.find((e) => e.name === name)!;
     expect(entry).toEqual({
-      name: name!,
-      command: command!,
+      name,
+      command: "bench-session-open",
       mode: "steps",
       prompts: [
         { id: "name", ask: "Session name" },
-        { id: "agent", choose: "Agent", from: [...AGENTS], skipIf: ["--agent-of", "$name"] },
+        { id: "agent", choose: "Agent", from: [...AGENTS], skipIf: ["--probe", home, "$name"] },
       ],
-      args: [{ flag: "-a", value: "$agent" }, "--", "$name"],
+      args: [home, "$name", { flag: "--agent", value: "$agent" }],
     });
+    expect(expandStepsArgs(entry as unknown as StepsSpec, { name: "my-fix", agent: "codex" })).toBe(`${home} my-fix --agent codex`);
+    expect(expandStepsArgs(entry as unknown as StepsSpec, { name: "my-fix" })).toBe(`${home} my-fix`);
   }
 });
