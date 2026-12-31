@@ -1,7 +1,8 @@
 // bench-install (../bench.loadout.ts): the bench CLI, built from its repo (a
 // bare clone with its default branch's worktree, #bare-repo) and linked into
-// ~/.local/bin. It builds on loadout's bun, so a machine needs no other. New
-// commits are an update to pick (outdated-bench.ts).
+// ~/.local/bin. It builds on mise's bun: loadout's own can't `bun build
+// --compile` (it fails writing the standalone module graph). New commits are
+// an update to pick (outdated-bench.ts).
 //
 // Fetched over https, so a fresh machine clones it before GitHub knows its ssh
 // key, and pushed over ssh.
@@ -24,9 +25,9 @@ export async function checkout() {
 
 const binary = (dir: string) => `${dir}/build/bench`;
 
-/** bun in dir: the one this runs in, loadout's own, which BUN_BE_BUN makes act as bun. */
-const bun = (dir: string, ...args: string[]) =>
-  $`${process.execPath} ${args}`.cwd(dir).env({ ...process.env, BUN_BE_BUN: "1" });
+/** bun in dir: mise's, `mise which bun` failing when it has none (mise-tools-later installs it). */
+const bun = async (dir: string, ...args: string[]) =>
+  $`${(await $`mise which bun`.text()).trim()} ${args}`.cwd(dir);
 
 const linked = (target: string) =>
   lstatSync(LINK, { throwIfNoEntry: false })?.isSymbolicLink() === true && readlinkSync(LINK) === target;

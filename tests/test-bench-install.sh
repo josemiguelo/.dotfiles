@@ -8,12 +8,19 @@ set -u
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODULES="$REPO/loadouts/bench/.loadout"
+BUN="$(mise which bun 2>/dev/null || command -v bun)" # before $HOME changes: a mise shim needs the real one
 WORK="$(mktemp -d)"
 trap 'rm -rf -- "${WORK:?}"' EXIT
 export LOADOUT_REPO="$REPO" GIT_CONFIG_GLOBAL="$WORK/gitconfig" GIT_CONFIG_NOSYSTEM=1 HOME="$WORK/home"
 mkdir -p "$HOME"
 git config --global user.name test
 git config --global user.email test@example.com
+# The build runs on mise's bun (`mise which bun`); this home has no mise, so a
+# stub answers with the real bun.
+mkdir -p "$WORK/bin"
+printf '#!/bin/sh\n[ "$1 $2" = "which bun" ] && echo %s\n' "$BUN" > "$WORK/bin/mise"
+chmod +x "$WORK/bin/mise"
+export PATH="$WORK/bin:$PATH"
 URL="https://github.com/josemiguelo/bench.git"
 PUSH="git@github.com:josemiguelo/bench.git"
 git config --global url."$WORK/origin.git".insteadOf "$URL"
