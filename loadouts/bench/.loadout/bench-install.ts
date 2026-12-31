@@ -25,9 +25,15 @@ export async function checkout() {
 
 const binary = (dir: string) => `${dir}/build/bench`;
 
-/** bun in dir: mise's, `mise which bun` failing when it has none (mise-tools-later installs it). */
-const bun = async (dir: string, ...args: string[]) =>
-  $`${(await $`mise which bun`.text()).trim()} ${args}`.cwd(dir);
+/**
+ * bun in dir: mise's, `mise which bun` failing when it has none
+ * (mise-tools-later installs it). Its folder leads PATH: the build script runs
+ * `bun` again, and loadout's wrapper, ahead on PATH, would compile it.
+ */
+const bun = async (dir: string, ...args: string[]) => {
+  const exe = (await $`mise which bun`.text()).trim();
+  return $`${exe} ${args}`.cwd(dir).env({ ...process.env, PATH: `${dirname(exe)}:${process.env.PATH}` });
+};
 
 const linked = (target: string) =>
   lstatSync(LINK, { throwIfNoEntry: false })?.isSymbolicLink() === true && readlinkSync(LINK) === target;

@@ -20,7 +20,12 @@ git config --global user.email test@example.com
 mkdir -p "$WORK/bin"
 printf '#!/bin/sh\n[ "$1 $2" = "which bun" ] && echo %s\n' "$BUN" > "$WORK/bin/mise"
 chmod +x "$WORK/bin/mise"
-export PATH="$WORK/bin:$PATH"
+# Ahead of everything, as loadout's own `bun` is in a script: a build that runs
+# `bun` again must still get mise's.
+mkdir -p "$WORK/shadow"
+printf '#!/bin/sh\necho "loadout bun" >&2\nexit 99\n' > "$WORK/shadow/bun"
+chmod +x "$WORK/shadow/bun"
+export PATH="$WORK/shadow:$WORK/bin:$PATH"
 URL="https://github.com/josemiguelo/bench.git"
 PUSH="git@github.com:josemiguelo/bench.git"
 git config --global url."$WORK/origin.git".insteadOf "$URL"
