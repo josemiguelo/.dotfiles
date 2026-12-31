@@ -1,7 +1,8 @@
 // Tests #command-registry (loadouts/herdr/.loadout/lib/registry.ts) for
 // herdr-commands. It parses the registry, validates steps, expands answers into
 // arguments, and checks whether a prompt is skipped. The registry (commands.tmpl,
-// rendered by the real chezmoi) has to open the sessions with bench.
+// rendered by the real chezmoi) has to open the sessions with bench, and save a
+// space's layout.
 // Run: loadout bun test tests/command-registry.test.ts
 import { afterAll, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -129,8 +130,8 @@ describe("probeStep", () => {
   });
 });
 
-// A launcher's agents are written in the template, apart from the code that runs them.
-test("the dotfiles' registry: both session launchers ask a name, then a new session's agent, one of bench's", () => {
+/** The dotfiles' registry, rendered. */
+function dotfilesRegistry() {
   const p = Bun.spawnSync(["chezmoi", "execute-template", "--source", WORK], {
     env: { HOME: WORK, PATH: process.env.PATH },
     stdin: readFileSync(join(REPO, "loadouts/herdr/home/private_dot_config/command-palette/commands.tmpl")),
@@ -138,7 +139,12 @@ test("the dotfiles' registry: both session launchers ask a name, then a new sess
     stderr: "pipe",
   });
   expect(p.stderr.toString()).toBe("");
-  const entries = parseRegistryFile(p.stdout.toString(), "commands");
+  return parseRegistryFile(p.stdout.toString(), "commands");
+}
+
+// A launcher's agents are written in the template, apart from the code that runs them.
+test("the dotfiles' registry: both session launchers ask a name, then a new session's agent, one of bench's", () => {
+  const entries = dotfilesRegistry();
   for (const [name, home] of [["New dotfiles change", "loadout-hq"], ["New T2 change", "omarchy-t2-hq"]] as const) {
     const { description: _, ...entry } = entries.find((e) => e.name === name)!;
     expect(entry).toEqual({
@@ -154,4 +160,8 @@ test("the dotfiles' registry: both session launchers ask a name, then a new sess
     expect(expandStepsArgs(entry as unknown as StepsSpec, { name: "my-fix", agent: "codex" })).toBe(`${home} my-fix --agent codex`);
     expect(expandStepsArgs(entry as unknown as StepsSpec, { name: "my-fix" })).toBe(`${home} my-fix`);
   }
+});
+
+test("the dotfiles' registry: 'Save session layout' runs at once", () => {
+  expect(dotfilesRegistry().find((e) => e.name === "Save session layout")).toMatchObject({ command: "bench-save-layout", mode: "no-args" });
 });
